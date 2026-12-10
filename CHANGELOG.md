@@ -10,6 +10,8 @@ Transliteration output changes for some characters and languages (no public meth
 - output change: complete the Ukrainian (`uk`) map following the 2010 national transliteration rules (e.g. `ж` -> `zh` instead of `z`, `Київ` -> `Kyiv`, `Україна` -> `Ukraina`); upper-case `Є`/`Ї`/`Й`/`Ю`/`Я` use the word-initial forms, lower case the other forms. In the default language, upper-case `Ю`/`Я` now give `Yu`/`Ya` (was `Iu`/`Ia`) and `ї` gives `i` (was `yi`) (#120, #14, thanks to @parnas)
 - output change: Bulgarian (`bg`) `Ц`/`ц` -> `Ts`/`ts` (was `C`/`c`) as the Bulgarian Transliteration Act specifies (#122, #121, thanks to @boyanraichev)
 - output change: Austrian (`de_at`, `fr_at`) `ß`/`ẞ` -> `ss`/`SS` (was `sz`/`SZ`), consistent with `de` and `de_ch` (#114, #113, thanks to @vladimir-chmykov-scayle)
+- output change: Armenian (`hy`) `ու` -> `u` (was `vou`) and mid-word `ո` -> `o` (was `vo`; upper-case `Ո` keeps `Vo`); Greek (`el`) upper case now matches lower case (`Β` -> `V`, `Η` -> `I`, `Χ` -> `Kh`, `Ώ`/`ώ` -> `O`/`o`); the Armenian and Greek changes also apply to the default language. Greeklish (`el__greeklish`) only: typo `Π` -> `N` fixed to `P` (#177)
+- precompute the all-languages replacement map at build time (`build/generate_data.php`), so the first `ASCII::to_ascii()`/`to_slugify()` call per request is back to about 182 µs / 184 KB; README, CHANGELOG and docs are no longer shipped in the Composer package (#176)
 - ci: keep the PHPStan `possiblyImpure.functionCall` ignore working with PHPStan 2.4 (#175)
 
 - fix `ASCII::to_transliterate()` dropping certain Unicode word separators (U+1680, U+3000, U+FFA0) with the default fallback; retain 2.1.1 whitespace semantics without changing custom fallback behavior (#166, #165)
