@@ -130,7 +130,7 @@ jobs:
 
       - name: Replace the mapping data like an application would
         run: |
-          php -r '$c = json_decode(file_get_contents("composer.json"), true); unset($c["require"]["voku/portable-ascii-mapping-data"], $c["repositories"]); $c["replace"]["voku/portable-ascii-mapping-data"] = "*"; file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
+          php -r '$c = json_decode(file_get_contents("composer.json"), true); unset($c["require"]["voku/portable-ascii-mapping-data"]); $c["replace"]["voku/portable-ascii-mapping-data"] = "*"; file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
           composer update --prefer-dist --no-interaction
           test ! -d vendor/voku/portable-ascii-mapping-data
 
