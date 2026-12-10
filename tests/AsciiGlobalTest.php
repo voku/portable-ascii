@@ -37,7 +37,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['an_odd_string', '--   An odd__   string-_', '_'],
             ['Stoynostta-tryabva-da-bade-lazha', 'Стойността трябва да бъде лъжа', '-', 'bg', false],
             ['Dieser-Wert-sollte-groesser-oder-gleich', 'Dieser Wert sollte größer oder gleich', '-', 'de', false],
-            ['Dieser-Wert-sollte-groeszer-oder-gleich', 'Dieser Wert sollte größer oder gleich', '-', 'de_AT', false],
+            ['Dieser-Wert-sollte-groesser-oder-gleich', 'Dieser Wert sollte größer oder gleich', '-', 'de_AT', false],
             ['Auti-i-timi-prepi-na-inai-psefdis', 'Αυτή η τιμή πρέπει να είναι ψευδής', '-', 'el', false],
             ['Gai-Bian-Liang-De-Zhi-Ying-Wei', '该变量的值应为', '-', ASCII::CHINESE_LANGUAGE_CODE, false, false, true],
             ['Gai-Bian-Shu-De-Zhi-Ying-Wei', '該變數的值應為', '-', 'zh_TW', false, false, true],
@@ -56,11 +56,12 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame(
             [
                 0 => 'б',
-                1 => 'բ',
-                2 => 'ဗ',
-                3 => 'ბ',
-                4 => 'ب',
-                5 => 'ব',
+                1 => 'ब्',
+                2 => 'բ',
+                3 => 'ဗ',
+                4 => 'ბ',
+                5 => 'ب',
+                6 => 'ব',
             ],
             $array['b']
         );
@@ -72,11 +73,12 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame(
             [
                 0 => 'б',
-                1 => 'բ',
-                2 => 'ဗ',
-                3 => 'ბ',
-                4 => 'ب',
-                5 => 'ব',
+                1 => 'ब्',
+                2 => 'բ',
+                3 => 'ဗ',
+                4 => 'ბ',
+                5 => 'ب',
+                6 => 'ব',
             ],
             $array['b']
         );
@@ -88,11 +90,12 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame(
             [
                 0 => 'б',
-                1 => 'բ',
-                2 => 'ဗ',
-                3 => 'ბ',
-                4 => 'ب',
-                5 => 'ব',
+                1 => 'ब्',
+                2 => 'բ',
+                3 => 'ဗ',
+                4 => 'ბ',
+                5 => 'ب',
+                6 => 'ব',
             ],
             $array['b']
         );
@@ -113,12 +116,13 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame(
             [
                 0 => 'б',
-                1 => 'բ',
-                2 => 'ဗ',
-                3 => 'ბ',
-                4 => 'ب',
-                5 => 'پ',
-                5 => 'ব',
+                1 => 'ब्',
+                2 => 'բ',
+                3 => 'ဗ',
+                4 => 'ბ',
+                5 => 'ب',
+                6 => 'پ',
+                6 => 'ব',
             ],
             $array['b']
         );
@@ -152,8 +156,8 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         $array = ASCII::charsArrayWithOneLanguage('de_at');
 
         static::assertContains('Ae', $array['replace']);
-        static::assertContains('sz', $array['replace']);
-        static::assertNotContains('ss', $array['replace']);
+        static::assertContains('ss', $array['replace']);
+        static::assertNotContains('sz', $array['replace']);
         static::assertContains('ß', $array['orig']);
 
         // ---
@@ -509,7 +513,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 ASCII::GREEKLISH_LANGUAGE_CODE,
             ],
             ['Elliniko alfavito', 'Ελληνικό αλφάβητο', ASCII::GREEK_LANGUAGE_CODE],
-            ['uThaHaRaNae', 'उदाहरण', ASCII::HINDI_LANGUAGE_CODE],
+            ['udaharana', 'उदाहरण', ASCII::HINDI_LANGUAGE_CODE],
             ['IGAR', 'IGÅR', ASCII::SWEDISH_LANGUAGE_CODE],
             ['Gronland', 'Grø̈nland', ASCII::SWEDISH_LANGUAGE_CODE],
             ['gorusmek', 'görüşmek', ASCII::TURKISH_LANGUAGE_CODE],
@@ -527,6 +531,16 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['shchastia', 'щастя', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['Chernivtsi', 'Чернівці', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['shtany', 'штани', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['zhovten', 'жовтень', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['mol', 'моль', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['Yevropeiets', 'Європеєць', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['Kyiv', 'Київ', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['Ukraina', 'Україна', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['Yurii', 'Юрій', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['Yahotyn', 'Яготин', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['Yizhakevych', 'Їжакевич', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['Hlukhiv', 'Глухів', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['Galagan', 'Ґалаґан', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['universitet', 'университет', ASCII::KAZAKH_LANGUAGE_CODE],
             ['univerzitni', 'univerzitní', ASCII::CZECH_LANGUAGE_CODE],
             ['besoegende', 'besøgende', ASCII::DANISH_LANGUAGE_CODE],
@@ -571,10 +585,10 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['aeoeueAeOeUess (r)', 'äöüÄÖÜß ®', 'de_DE', true, false, true],
             ['aeoeueAeOeUess (r)', 'äöüÄÖÜß ®', 'de_DE', false, false, true],
             ['aeoeueAeOeUess', 'äöüÄÖÜß', ASCII::GERMAN_LANGUAGE_CODE],
-            ['aeoeueAeOeUesz', 'äöüÄÖÜß', ASCII::GERMAN_AUSTRIAN_LANGUAGE_CODE],
+            ['aeoeueAeOeUess', 'äöüÄÖÜß', ASCII::GERMAN_AUSTRIAN_LANGUAGE_CODE],
             ['aeoeueAeOeUess', 'äöüÄÖÜß', ASCII::GERMAN_SWITZERLAND_LANGUAGE_CODE],
             ['aouAOUss', 'äöüÄÖÜß', ASCII::FRENCH_LANGUAGE_CODE],
-            ['aouAOUsz', 'äöüÄÖÜß', ASCII::FRENCH_AUSTRIAN_LANGUAGE_CODE],
+            ['aouAOUss', 'äöüÄÖÜß', ASCII::FRENCH_AUSTRIAN_LANGUAGE_CODE],
             ['aouAOUss', 'äöüÄÖÜß', ASCII::FRENCH_SWITZERLAND_LANGUAGE_CODE],
             ['h H sht Sht a A ia yo', 'х Х щ Щ ъ Ъ иа йо', 'bg'],
             // Valid ASCII + Invalid Chars
@@ -658,6 +672,56 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         );
 
         static::assertCount(0, $notFound, \print_r($notFound, true));
+    }
+
+    /**
+     * An upper-case char must not return a lower-case replacement while its
+     * lower-case counterpart exists in the same language.
+     */
+    public function testLanguageFilesUpperCaseReplacements()
+    {
+        if (\extension_loaded('mbstring') === false) {
+            static::markTestSkipped('"mbstring" is not available');
+        }
+
+        $notUpperCase = [];
+        foreach (ASCII::charsArray() as $lang => $tmp) {
+            foreach ($tmp as $orig => $replace) {
+                $origLower = \mb_strtolower((string) $orig);
+
+                // only check upper-case chars that also exist as lower-case char
+                if (
+                    $replace === ''
+                    ||
+                    $origLower === $orig
+                    ||
+                    isset($tmp[$origLower]) === false
+                ) {
+                    continue;
+                }
+
+                $first = \mb_substr($replace, 0, 1);
+                if ($first === \mb_strtolower($first)) {
+                    $notUpperCase[$lang . ' | ' . $orig] = $replace;
+                }
+            }
+        }
+
+        static::assertCount(0, $notUpperCase, \print_r($notUpperCase, true));
+    }
+
+    /**
+     * The two Russian standards transliterate "й" differently:
+     * GOST 7.79-2000 system B uses "j", ICAO Doc 9303 (passport 2013) uses "i".
+     */
+    public function testRussianShortIReplacements()
+    {
+        $charsArray = ASCII::charsArray();
+
+        static::assertSame('J', $charsArray['ru__gost_2000_b']['Й']);
+        static::assertSame('j', $charsArray['ru__gost_2000_b']['й']);
+        static::assertSame('I', $charsArray['ru__passport_2013']['Й']);
+        static::assertSame('i', $charsArray['ru__passport_2013']['й']);
     }
 
     public function testNormalizeMsword()
