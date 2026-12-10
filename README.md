@@ -78,6 +78,8 @@ root `composer.json`:
 `to_transliterate()` then uses the language maps of `to_ascii()`, then intl's
 `Transliterator` (if installed), then `$unknown`. The output is different but reasonable; it
 is not identical to the bank tables. `to_ascii()` and `to_slugify()` are not affected.
+Creating intl's transliterator adds about 0.7 ms to the first non-ASCII `to_transliterate()`
+call of each request.
 
 ##  Why Portable ASCII?[]()
 I need ASCII char handling in different classes and before I added this functions into "Portable UTF-8",
