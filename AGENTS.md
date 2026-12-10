@@ -32,6 +32,11 @@
 - Regenerate it from the repository root with `php build/generate_docs.php`.
 - The generator reads `build/docs/base.md` and `src/voku/helper/ASCII.php`.
 
+## Generated data
+
+- `src/voku/helper/data/ascii_all_languages*.php` are generated. After changing `ascii_by_languages.php` or `ascii_extras_by_languages.php`, run `php build/generate_data.php`; `GeneratedDataTest` fails while they are outdated.
+- Keep data files as plain array literals (no closures, loops or `array_map()`), so OPcache can store them as immutable arrays.
+
 ## Notes
 
 - Keep changes focused and minimal.

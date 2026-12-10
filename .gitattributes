@@ -22,3 +22,9 @@
 /phpunit.xml export-ignore
 /psalm.xml export-ignore
 /renovate.json export-ignore
+/.deepsource.toml export-ignore
+/CHANGELOG.md export-ignore
+/README.md export-ignore
+/docs export-ignore
+/infection.json5 export-ignore
+/phpunit-legacy.xml export-ignore
