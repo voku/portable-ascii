@@ -451,6 +451,22 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         $languages = ASCII::getAllLanguages();
         static::assertSame('de', $languages['german']);
         static::assertSame('latin', $languages['extra_latin_chars_language_code']);
+
+        // only the "*_LANGUAGE_CODE" constants, not the private helper constants
+        static::assertArrayNotHasKey('regex_printable_ascii', $languages);
+        static::assertArrayNotHasKey('unknown_transliteration_markers', $languages);
+        static::assertArrayNotHasKey('utf8_multibyte_sequence_rx', $languages);
+        static::assertContainsOnly('string', $languages);
+
+        $reflection = new \ReflectionClass(ASCII::class);
+        $codes = \array_filter(
+            $reflection->getConstants(),
+            static function (string $name): bool {
+                return \substr($name, -14) === '_LANGUAGE_CODE';
+            },
+            \ARRAY_FILTER_USE_KEY
+        );
+        static::assertSame(\array_values($codes), \array_values($languages));
     }
 
     public function testInvalidCharToAscii()
