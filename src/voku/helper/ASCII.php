@@ -446,23 +446,10 @@ final class ASCII
         static $CHARS_ARRAY = [];
 
         if (!isset($CHARS_ARRAY[$replace_extra_symbols][$asOrigReplaceArray])) {
-            if ($replace_extra_symbols) {
-                self::prepareAsciiAndExtrasMaps();
-
-                /* @noinspection AlterInForeachInspection | ok here */
-                foreach (self::$ASCII_MAPS_AND_EXTRAS ?? [] as &$map) {
-                    $CHARS_ARRAY[$replace_extra_symbols][$asOrigReplaceArray][] = $map;
-                }
-            } else {
-                self::prepareAsciiMaps();
-
-                /* @noinspection AlterInForeachInspection | ok here */
-                foreach (self::$ASCII_MAPS ?? [] as &$map) {
-                    $CHARS_ARRAY[$replace_extra_symbols][$asOrigReplaceArray][] = $map;
-                }
-            }
-
-            $CHARS_ARRAY[$replace_extra_symbols][$asOrigReplaceArray] = \array_merge([], ...$CHARS_ARRAY[$replace_extra_symbols][$asOrigReplaceArray]);
+            // precomputed by build/generate_data.php: all language maps merged (later languages win)
+            $CHARS_ARRAY[$replace_extra_symbols][$asOrigReplaceArray] = self::getData(
+                $replace_extra_symbols ? 'ascii_all_languages_extras' : 'ascii_all_languages'
+            );
 
             if ($asOrigReplaceArray) {
                 $CHARS_ARRAY[$replace_extra_symbols][$asOrigReplaceArray] = [
