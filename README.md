@@ -130,7 +130,7 @@ The API from the "ASCII"-Class is written as small static methods.
 </td><td><a href="#static-to_transliteratestring-str-stringnull-unknown-bool-strict-string">to_transliterate</a>
 </td></tr></table>
 
-#### static charsArray(bool $replace_extra_symbols): array<string, array<string, string>>
+#### `static charsArray(bool $replace_extra_symbols): array<string, array<string, string>>`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an replacement array for ASCII methods.
 
@@ -147,7 +147,7 @@ var_dump($array['ru']['б']); // 'b'
 
 --------
 
-#### static charsArrayWithMultiLanguageValues(bool $replace_extra_symbols): array<string, list<string>>
+#### `static charsArrayWithMultiLanguageValues(bool $replace_extra_symbols): array<string, list<string>>`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an replacement array for ASCII methods with a mix of multiple languages.
 
@@ -164,7 +164,7 @@ var_dump($array['b']); // ['β', 'б', 'ဗ', 'ბ', 'ب']
 
 --------
 
-#### static charsArrayWithOneLanguage(string $language, bool $replace_extra_symbols, bool $asOrigReplaceArray): ($asOrigReplaceArray is true ? array{orig: list<string>, replace: list<string>} : array<string, string>)
+#### `static charsArrayWithOneLanguage(string $language, bool $replace_extra_symbols, bool $asOrigReplaceArray): ($asOrigReplaceArray is true ? array{orig: list<string>, replace: list<string>} : array<string, string>)`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an replacement array for ASCII methods with one language.
 
@@ -187,7 +187,7 @@ echo $array['orig'][$tmpKey]; // 'ё'
 
 --------
 
-#### static charsArrayWithSingleLanguageValues(bool $replace_extra_symbols, bool $asOrigReplaceArray): ($asOrigReplaceArray is true ? array{orig: list<string>, replace: list<string>} : array<string, string>)
+#### `static charsArrayWithSingleLanguageValues(bool $replace_extra_symbols, bool $asOrigReplaceArray): ($asOrigReplaceArray is true ? array{orig: list<string>, replace: list<string>} : array<string, string>)`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an replacement array for ASCII methods with multiple languages.
 
@@ -206,7 +206,7 @@ echo $array['orig'][$tmpKey]; // '၌'
 
 --------
 
-#### static clean(string $str, bool $normalize_whitespace, bool $keep_non_breaking_space, bool $normalize_msword, bool $remove_invisible_characters, bool $remove_invalid_utf8): string
+#### `static clean(string $str, bool $normalize_whitespace, bool $keep_non_breaking_space, bool $normalize_msword, bool $remove_invisible_characters, bool $remove_invalid_utf8): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Accepts a string and removes all non-UTF-8 characters from it + extras if needed.
 
@@ -223,7 +223,7 @@ Accepts a string and removes all non-UTF-8 characters from it + extras if needed
 
 --------
 
-#### static getAllLanguages(): array<string, string>
+#### `static getAllLanguages(): array<string, string>`
 <a href="#voku-php-readme-class-methods">↑</a>
 Get all languages from the constants "ASCII::.*LANGUAGE_CODE".
 
@@ -231,11 +231,11 @@ Get all languages from the constants "ASCII::.*LANGUAGE_CODE".
 __nothing__
 
 **Return:**
-- `array<string, string> <p>An associative array where the key is the language code in lowercase and the value is the corresponding language string.</p>`
+- `array<string, string> <p>An associative array where the key is the constant name in lowercase, without "_LANGUAGE_CODE" (e.g. "german_austrian"; the "EXTRA_*" constants keep their full name), and the value is the language code (e.g. "de_at").</p>`
 
 --------
 
-#### static is_ascii(string $str): bool
+#### `static is_ascii(string $str): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks if a string is 7-bit ASCII.
 
@@ -251,7 +251,7 @@ ASCII::is_ascii('白'); // false
 
 --------
 
-#### static normalize_msword(string $str): string
+#### `static normalize_msword(string $str): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a string with smart quotes, ellipsis characters, and dashes from
 Windows-1252 (commonly used in Word documents) replaced by their ASCII
@@ -269,7 +269,7 @@ ASCII::normalize_msword('„Abcdef…”'); // '"Abcdef..."'
 
 --------
 
-#### static normalize_whitespace(string $str, bool $keepNonBreakingSpace, bool $keepBidiUnicodeControls, bool $normalize_control_characters): string
+#### `static normalize_whitespace(string $str, bool $keepNonBreakingSpace, bool $keepBidiUnicodeControls, bool $normalize_control_characters): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Normalize the whitespace.
 
@@ -288,7 +288,7 @@ ASCII::normalize_whitespace("abc-\xc2\xa0-öäü-\xe2\x80\xaf-\xE2\x80\xAC", tru
 
 --------
 
-#### static remove_invisible_characters(string $str, bool $url_encoded, string $replacement, bool $keep_basic_control_characters): string
+#### `static remove_invisible_characters(string $str, bool $url_encoded, string $replacement, bool $keep_basic_control_characters): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove invisible characters from a string.
 
@@ -307,7 +307,7 @@ copy&past from https://github.com/bcit-ci/CodeIgniter/blob/develop/system/core/C
 
 --------
 
-#### static to_ascii(string $str, string $language, bool $remove_unsupported_chars, bool $replace_extra_symbols, bool $use_transliterate, bool $replace_single_chars_only): string
+#### `static to_ascii(string $str, string $language, bool $remove_unsupported_chars, bool $replace_extra_symbols, bool $use_transliterate, bool $replace_single_chars_only): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an ASCII version of the string. A set of non-ASCII characters are
 replaced with their closest ASCII counterparts, and the rest are removed
@@ -333,7 +333,7 @@ ASCII::to_ascii('�Düsseldorf�', 'en'); // Dusseldorf
 
 --------
 
-#### static to_ascii_remap(string $str1, string $str2): array{0: string, 1: string}
+#### `static to_ascii_remap(string $str1, string $str2): array{0: string, 1: string}`
 <a href="#voku-php-readme-class-methods">↑</a>
 WARNING: This method will return broken characters and is only for special cases.
 
@@ -353,7 +353,7 @@ the range [128-255] in order of appearance.
 
 --------
 
-#### static to_filename(string $str, bool $use_transliterate, string $fallback_char): string
+#### `static to_filename(string $str, bool $use_transliterate, string $fallback_char): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert given string to safe filename (and keep string case).
 
@@ -371,7 +371,7 @@ ASCII::to_filename('שדגשדג.png', true)); // 'shdgshdg.png'
 
 --------
 
-#### static to_slugify(string $str, string $separator, string $language, array<string, string> $replacements, bool $replace_extra_symbols, bool $use_str_to_lower, bool $use_transliterate): string
+#### `static to_slugify(string $str, string $separator, string $language, array<string, string> $replacements, bool $replace_extra_symbols, bool $use_str_to_lower, bool $use_transliterate): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Converts a string into a URL-friendly slug.
 
@@ -394,7 +394,7 @@ Converts a string into a URL-friendly slug.
 
 --------
 
-#### static to_transliterate(string $str, string|null $unknown, bool $strict): string
+#### `static to_transliterate(string $str, string|null $unknown, bool $strict): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an ASCII version of the string. A set of non-ASCII characters are
 replaced with their closest ASCII counterparts, and the rest are removed
