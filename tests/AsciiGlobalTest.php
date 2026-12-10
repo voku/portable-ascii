@@ -56,11 +56,12 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame(
             [
                 0 => 'б',
-                1 => 'բ',
-                2 => 'ဗ',
-                3 => 'ბ',
-                4 => 'ب',
-                5 => 'ব',
+                1 => 'ब्',
+                2 => 'բ',
+                3 => 'ဗ',
+                4 => 'ბ',
+                5 => 'ب',
+                6 => 'ব',
             ],
             $array['b']
         );
@@ -72,11 +73,12 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame(
             [
                 0 => 'б',
-                1 => 'բ',
-                2 => 'ဗ',
-                3 => 'ბ',
-                4 => 'ب',
-                5 => 'ব',
+                1 => 'ब्',
+                2 => 'բ',
+                3 => 'ဗ',
+                4 => 'ბ',
+                5 => 'ب',
+                6 => 'ব',
             ],
             $array['b']
         );
@@ -88,11 +90,12 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame(
             [
                 0 => 'б',
-                1 => 'բ',
-                2 => 'ဗ',
-                3 => 'ბ',
-                4 => 'ب',
-                5 => 'ব',
+                1 => 'ब्',
+                2 => 'բ',
+                3 => 'ဗ',
+                4 => 'ბ',
+                5 => 'ب',
+                6 => 'ব',
             ],
             $array['b']
         );
@@ -113,12 +116,13 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame(
             [
                 0 => 'б',
-                1 => 'բ',
-                2 => 'ဗ',
-                3 => 'ბ',
-                4 => 'ب',
-                5 => 'پ',
-                5 => 'ব',
+                1 => 'ब्',
+                2 => 'բ',
+                3 => 'ဗ',
+                4 => 'ბ',
+                5 => 'ب',
+                6 => 'پ',
+                6 => 'ব',
             ],
             $array['b']
         );
@@ -509,7 +513,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 ASCII::GREEKLISH_LANGUAGE_CODE,
             ],
             ['Elliniko alfavito', 'Ελληνικό αλφάβητο', ASCII::GREEK_LANGUAGE_CODE],
-            ['uThaHaRaNae', 'उदाहरण', ASCII::HINDI_LANGUAGE_CODE],
+            ['udaharana', 'उदाहरण', ASCII::HINDI_LANGUAGE_CODE],
             ['IGAR', 'IGÅR', ASCII::SWEDISH_LANGUAGE_CODE],
             ['Gronland', 'Grø̈nland', ASCII::SWEDISH_LANGUAGE_CODE],
             ['gorusmek', 'görüşmek', ASCII::TURKISH_LANGUAGE_CODE],
