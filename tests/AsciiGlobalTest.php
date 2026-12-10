@@ -492,7 +492,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['Elliniko alfavito', 'Ελληνικό αλφάβητο', ASCII::GREEK_LANGUAGE_CODE],
             ['Athina', 'Αθήνα', ASCII::GREEK_LANGUAGE_CODE],
             [
-                'As prostheso ki eghw oti ta teleftaia dyo khronia pu ekana Xristoughenna stin Thessaloniki ta mona paidia',
+                'As prostheso ki egho oti ta teleftaia dyo khronia pu ekana Khristoughenna stin Thessaloniki ta mona paidia',
                 'Ας προσθέσω κι εγώ ότι τα τελευταία δύο χρόνια που έκανα Χριστούγεννα στην Θεσσαλονίκη τα μόνα παιδιά',
                 ASCII::GREEK_LANGUAGE_CODE,
             ],
@@ -528,6 +528,9 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['shhuka', 'щука', ASCII::RUSSIAN_GOST_2000_B_LANGUAGE_CODE],
             ['dity', 'діти', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['horokh', 'горох', ASCII::UKRAINIAN_LANGUAGE_CODE],
+            ['Ilias Volos Khania Ora', 'Ηλίας Βόλος Χανιά Ώρα', ASCII::GREEK_LANGUAGE_CODE],
+            ['Patra', 'Πάτρα', ASCII::GREEKLISH_LANGUAGE_CODE],
+            ['urakh Gor Voski Urakh', 'ուրախ Գոռ Ոսկի Ուրախ', ASCII::ARMENIAN_LANGUAGE_CODE],
             ['shchastia', 'щастя', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['Chernivtsi', 'Чернівці', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['shtany', 'штани', ASCII::UKRAINIAN_LANGUAGE_CODE],
