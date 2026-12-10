@@ -1128,8 +1128,10 @@ final class ASCII
                     $str = self::clean($str);
                 }
 
+                $hasBanks = self::hasTransliterationBanks();
+
                 if (
-                    !self::hasTransliterationBanks()
+                    !$hasBanks
                     &&
                     \preg_match('/[^\x00-\x7F]/', $str) === 1
                 ) {
@@ -1142,7 +1144,7 @@ final class ASCII
                         $strict
                         ||
                         // without "voku/portable-ascii-mapping-data", intl replaces the banks
-                        !self::hasTransliterationBanks()
+                        !$hasBanks
                     )
                     &&
                     $SUPPORT_INTL === true
@@ -1204,7 +1206,7 @@ final class ASCII
 
                             $bank = $ord >> 8;
                             if (!isset($UTF8_TO_TRANSLIT[$bank])) {
-                                $UTF8_TO_TRANSLIT[$bank] = self::getTransliterationBank($bank);
+                                $UTF8_TO_TRANSLIT[$bank] = $hasBanks ? \Voku\PortableAsciiMappingData\BankMap::load(\sprintf('x%03x', $bank)) : [];
                             }
 
                             $bankPos = $ord & 255;
@@ -1535,20 +1537,6 @@ final class ASCII
         }
 
         return $HAS_BANKS;
-    }
-
-    /**
-     * Get the transliteration bank for "U+xx00" - "U+xxFF" (empty without the banks).
-     *
-     * @return array<int, string>
-     */
-    private static function getTransliterationBank(int $bank): array
-    {
-        if (!self::hasTransliterationBanks()) {
-            return [];
-        }
-
-        return \Voku\PortableAsciiMappingData\BankMap::load(\sprintf('x%03x', $bank));
     }
 
     /**
