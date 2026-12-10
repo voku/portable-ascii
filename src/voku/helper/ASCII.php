@@ -1129,7 +1129,21 @@ final class ASCII
                 }
 
                 if (
-                    $strict
+                    !self::hasTransliterationBanks()
+                    &&
+                    \preg_match('/[^\x00-\x7F]/', $str) === 1
+                ) {
+                    // without the banks: first the language maps of to_ascii(), then intl (below) for the rest
+                    $str = \strtr($str, self::charsArrayWithSingleLanguageValues(false, false));
+                }
+
+                if (
+                    (
+                        $strict
+                        ||
+                        // without "voku/portable-ascii-mapping-data", intl replaces the banks
+                        !self::hasTransliterationBanks()
+                    )
                     &&
                     $SUPPORT_INTL === true
                 ) {
@@ -1190,7 +1204,7 @@ final class ASCII
 
                             $bank = $ord >> 8;
                             if (!isset($UTF8_TO_TRANSLIT[$bank])) {
-                                $UTF8_TO_TRANSLIT[$bank] = self::getDataIfExists(\sprintf('x%03x', $bank));
+                                $UTF8_TO_TRANSLIT[$bank] = self::getTransliterationBank($bank);
                             }
 
                             $bankPos = $ord & 255;
@@ -1509,18 +1523,32 @@ final class ASCII
     }
 
     /**
-     * Get data from "/data/*.php".
-     *
-     * @return array<array-key,mixed>
+     * Whether "voku/portable-ascii-mapping-data" is installed. Applications can
+     * leave it out via "replace" in their root composer.json; resolved once.
      */
-    private static function getDataIfExists(string $file): array
+    private static function hasTransliterationBanks(): bool
     {
-        $file = __DIR__ . '/data/' . $file . '.php';
-        if (\is_file($file)) {
-            return include $file;
+        static $HAS_BANKS = null;
+
+        if ($HAS_BANKS === null) {
+            $HAS_BANKS = \class_exists(\Voku\PortableAsciiMappingData\BankMap::class);
         }
 
-        return [];
+        return $HAS_BANKS;
+    }
+
+    /**
+     * Get the transliteration bank for "U+xx00" - "U+xxFF" (empty without the banks).
+     *
+     * @return array<int, string>
+     */
+    private static function getTransliterationBank(int $bank): array
+    {
+        if (!self::hasTransliterationBanks()) {
+            return [];
+        }
+
+        return \Voku\PortableAsciiMappingData\BankMap::load(\sprintf('x%03x', $bank));
     }
 
     /**
