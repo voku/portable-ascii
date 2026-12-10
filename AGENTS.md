@@ -37,6 +37,10 @@
 - `src/voku/helper/data/ascii_all_languages*.php` are generated. After changing `ascii_by_languages.php` or `ascii_extras_by_languages.php`, run `php build/generate_data.php`; `GeneratedDataTest` fails while they are outdated.
 - Keep data files as plain array literals (no closures, loops or `array_map()`), so OPcache can store them as immutable arrays.
 
+## Transliteration banks
+
+- The Unicode banks (`x*.php`) live in `voku/portable-ascii-mapping-data`, not in this repository. `ASCII::to_transliterate()` must keep working without that package (opt-out via root `replace`); `tests/MappingDataOptOutTest.php` covers that mode and runs in CI's `tests-without-mapping-data` job.
+
 ## Notes
 
 - Keep changes focused and minimal.

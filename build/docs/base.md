@@ -30,6 +30,7 @@ The project based on ...
 
 * [Alternative](#alternative)
 * [Install](#install-portable-ascii-via-composer-require)
+* [Leaving out the transliteration banks](#leaving-out-the-transliteration-banks)
 * [Why Portable ASCII?](#why-portable-ascii)
 * [Requirements and Recommendations](#requirements-and-recommendations)
 * [Usage](#usage)
@@ -56,6 +57,28 @@ $stringy->toTransliterate();              // 'deja sss iiii'
 ```shell
 composer require voku/portable-ascii
 ```
+
+## Leaving out the transliteration banks
+
+`ASCII::to_transliterate()` uses the Unicode transliteration banks from
+[`voku/portable-ascii-mapping-data`](https://github.com/voku/portable-ascii-mapping-data),
+which `composer require voku/portable-ascii` installs automatically. Applications that have
+the `intl` extension, or do not use `to_transliterate()`, can leave the banks out in their
+root `composer.json`:
+
+```json
+{
+    "replace": {
+        "voku/portable-ascii-mapping-data": "*"
+    }
+}
+```
+
+`to_transliterate()` then uses the language maps of `to_ascii()`, then intl's
+`Transliterator` (if installed), then `$unknown`. The output is different but reasonable; it
+is not identical to the bank tables. `to_ascii()` and `to_slugify()` are not affected.
+Creating intl's transliterator adds about 0.7 ms to the first non-ASCII `to_transliterate()`
+call of each request.
 
 ##  Why Portable ASCII?[]()
 I need ASCII char handling in different classes and before I added this functions into "Portable UTF-8",

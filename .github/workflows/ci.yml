@@ -104,6 +104,46 @@ jobs:
           path: |
             build/logs
 
+  tests-without-mapping-data:
+    # Applications can leave out voku/portable-ascii-mapping-data via "replace" in
+    # their root composer.json; to_transliterate() then falls back to the language
+    # maps, intl and $unknown. Only MappingDataOptOutTest runs here: the other tests
+    # pin the exact bank output.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [7.2, 8.4]
+        intl: [intl, ':intl']
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: zip, ${{ matrix.intl }}
+          tools: composer
+
+      - name: Replace the mapping data like an application would
+        run: |
+          php -r '$c = json_decode(file_get_contents("composer.json"), true); unset($c["require"]["voku/portable-ascii-mapping-data"]); $c["replace"]["voku/portable-ascii-mapping-data"] = "*"; file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
+          composer update --prefer-dist --no-interaction
+          test ! -d vendor/voku/portable-ascii-mapping-data
+
+      - name: Run opt-out tests
+        run: |
+          phpunit_major="$(php vendor/bin/phpunit --version | awk 'NR == 1 { print $2 }')"
+          phpunit_config="phpunit.xml"
+          if [[ "${phpunit_major%%.*}" -lt 10 ]]; then
+            phpunit_config="phpunit-legacy.xml"
+          fi
+          php -r 'exit(extension_loaded("intl") === ($argv[1] === "intl") ? 0 : 1);' '${{ matrix.intl }}'
+          php vendor/bin/phpunit -c "$phpunit_config" --filter MappingDataOptOutTest
+
   phpstan:
     runs-on: ubuntu-latest
     strategy:
