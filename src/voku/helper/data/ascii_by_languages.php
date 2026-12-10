@@ -1267,6 +1267,13 @@ return [
     // Ukrainian
     // -> https://zakon.rada.gov.ua/laws/show/55-2010-%D0%BF?lang=en
     'uk' => [
+        // Є, Ї, Й, Ю and Я have a word-initial form (Ye, Yi, Y, Yu, Ya) and a
+        // form for all other positions (ie, i, i, iu, ia). A character map cannot
+        // see word boundaries, so upper-case letters (usually word-initial) use
+        // the initial form and lower-case letters use the other form, e.g.
+        // Київ -> Kyiv, Україна -> Ukraina, Юрій -> Yurii.
+        // The 'зг' -> 'zgh' rule is not mapped: multi-character keys are shared
+        // with other Cyrillic languages via the fallback (e.g. Russian 'мозг').
         'А' => 'A',
         'а' => 'a',
         'Б' => 'B',
@@ -1282,7 +1289,7 @@ return [
         'Е' => 'E',
         'е' => 'e',
         'Є' => 'Ye',
-        'є' => 'ye',
+        'є' => 'ie',
         'Ж' => 'Zh',
         'ж' => 'zh',
         'З' => 'Z',
@@ -1292,9 +1299,9 @@ return [
         'І' => 'I',
         'і' => 'i',
         'Ї' => 'Yi',
-        'ї' => 'yi',
+        'ї' => 'i',
         'Й' => 'Y',
-        'й' => 'y',
+        'й' => 'i',
         'К' => 'K',
         'к' => 'k',
         'Л' => 'L',
@@ -1330,12 +1337,9 @@ return [
         'Ь' => '',
         'ь' => '',
         'Ю' => 'Yu',
-        'ю' => 'yu',
+        'ю' => 'iu',
         'Я' => 'Ya',
-        'я' => 'ya',
-        'ЗГ' => 'ZGH',
-        'Зг' => 'Zgh',
-        'зг' => 'zgh',
+        'я' => 'ia',
     ],
     // Kazakh
     'kk' => [
