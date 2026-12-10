@@ -29,7 +29,8 @@
 ## Documentation
 
 - `README.md` is generated. Do not edit the generated API section by hand.
-- Regenerate it from the repository root with `php build/generate_docs.php`.
+- Regenerate it from the repository root with `php build/generate_docs.php`, after `composer install --working-dir=build`. The generator version is pinned in `build/composer.lock`, and the CI job `readme` fails when `README.md` is outdated.
+- Edit the text around the API section in `build/docs/base.md`, not in `README.md`: the next regeneration overwrites `README.md`.
 - The generator reads `build/docs/base.md` and `src/voku/helper/ASCII.php`.
 
 ## Generated data

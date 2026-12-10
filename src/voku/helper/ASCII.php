@@ -241,8 +241,9 @@ final class ASCII
      * Get all languages from the constants "ASCII::.*LANGUAGE_CODE".
      *
      * @return array<string, string>
-     *                                 <p>An associative array where the key is the language code in lowercase
-     *                                 and the value is the corresponding language string.</p>
+     *                                 <p>An associative array where the key is the constant name in lowercase,
+     *                                 without "_LANGUAGE_CODE" (e.g. "german_austrian"; the "EXTRA_*" constants
+     *                                 keep their full name), and the value is the language code (e.g. "de_at").</p>
      */
     public static function getAllLanguages(): array
     {

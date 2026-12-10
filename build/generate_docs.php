@@ -5,7 +5,7 @@ require __DIR__ . '/vendor/autoload.php';
 
 $readmeGenerator = new \voku\PhpReadmeHelper\GenerateApi();
 $readmeGenerator->templateMethod = <<<RAW
-#### %name%
+#### `%name%`
 <a href="#voku-php-readme-class-methods">↑</a>
 %description%
 
