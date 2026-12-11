@@ -1,8 +1,8 @@
 # Changelog
 
-### 2.2.0 (unreleased)
+### 3.0.0 (unreleased)
 
-Transliteration output changes for some characters and languages (no public method signatures change); see the entries marked "output change".
+A major release because files were removed from `src/` (see the upgrade note) and the transliteration output changes for some characters and languages; see the entries marked "output change". No public method signatures change. Packages that require `voku/portable-ascii` `^2.0` keep installing 2.1.x until they also allow `^3.0`.
 
 Upgrade note: the Unicode transliteration banks `src/voku/helper/data/x*.php` are no longer part of this package (internal data, never public API); code that included them directly can use `\Voku\PortableAsciiMappingData\BankMap::load('x0ff')` (bank name without `.php`) from the new required package `voku/portable-ascii-mapping-data` instead. The language maps (`ascii_*.php`) stay here.
 
