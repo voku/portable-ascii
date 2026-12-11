@@ -1059,7 +1059,7 @@ final class ASCII
             $str = (string) \preg_replace('/\\B([A-Z])/', '-\1', $str);
         }
 
-        $str = (string) \preg_replace('/(?:^[\'\\s]+)|(?:[\'\\s]+$)/', '', $str);
+        $str = (string) \preg_replace(['/^[\'\\s]+/', '/[\'\\s]+$/'], '', $str);
         $str = (string) \preg_replace('/[\\-_\\s]+/', $separator, $str);
 
         $l = \strlen($separator);
