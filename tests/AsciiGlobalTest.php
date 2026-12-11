@@ -661,8 +661,8 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
 
     public function testLanguageFiles()
     {
-        $ascii_by_languages = include __DIR__ . '/../src/voku/helper/data/ascii_by_languages.php';
-        $ascii_extras_by_languages = include __DIR__ . '/../src/voku/helper/data/ascii_extras_by_languages.php';
+        $ascii_by_languages = include __DIR__ . '/../src/voku/helper/data/ascii_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
+        $ascii_extras_by_languages = include __DIR__ . '/../src/voku/helper/data/ascii_extras_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 
         $notFound = [];
         foreach ($ascii_by_languages as $lang => $tmp) {

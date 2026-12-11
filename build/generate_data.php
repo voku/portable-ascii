@@ -62,8 +62,8 @@ function export_scalar($value): string
 }
 
 // same merge as ASCII::prepareAsciiAndExtrasMaps(), then all languages into one map (later languages win)
-$maps = include $targetDir . 'ascii_by_languages.php';
-$extras = include $targetDir . 'ascii_extras_by_languages.php';
+$maps = include $targetDir . 'ascii_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
+$extras = include $targetDir . 'ascii_extras_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 
 $generated = [
     'ascii_all_languages'        => \array_merge([], ...\array_values($maps)),
@@ -84,7 +84,7 @@ foreach ($generated as $name => $data) {
     }
 
     // the generated file must load to exactly the generated array (keys, values, order)
-    if (!$check && (include $file) !== $data) {
+    if (!$check && (include $file) !== $data) { // NOSONAR: include returns the data array; include_once would return true on a second load
         \fwrite(\STDERR, "Generated {$file} does not round-trip.\n");
         exit(1);
     }
