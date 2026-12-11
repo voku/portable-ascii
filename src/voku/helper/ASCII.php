@@ -254,6 +254,11 @@ final class ASCII
             $LANGUAGES = [];
 
             foreach ((new \ReflectionClass(__CLASS__))->getConstants() as $constant => $lang) {
+                // getConstants() also returns the private helper constants (regexes, marker lists)
+                if (\substr($constant, -14) !== '_LANGUAGE_CODE') {
+                    continue;
+                }
+
                 if (\strpos($constant, 'EXTRA') !== false) {
                     $LANGUAGES[\strtolower($constant)] = $lang;
                 } else {
