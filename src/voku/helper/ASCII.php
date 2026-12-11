@@ -1059,7 +1059,7 @@ final class ASCII
             $str = (string) \preg_replace('/\\B([A-Z])/', '-\1', $str);
         }
 
-        $str = (string) \preg_replace('/^[\'\\s]+|[\'\\s]+$/', '', $str);
+        $str = (string) \preg_replace(['/^[\'\\s]+/', '/[\'\\s]+$/'], '', $str);
         $str = (string) \preg_replace('/[\\-_\\s]+/', $separator, $str);
 
         $l = \strlen($separator);
@@ -1542,7 +1542,7 @@ final class ASCII
      */
     private static function getData(string $file)
     {
-        return include __DIR__ . '/data/' . $file . '.php';
+        return include __DIR__ . '/data/' . $file . '.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
     }
 
     /**

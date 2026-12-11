@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           coverage: xdebug
@@ -59,9 +59,9 @@ jobs:
       - name: Install dependencies
         run: |
           if [[ "${{ matrix.composer }}" == "lowest" ]]; then
-            composer update --prefer-dist --no-interaction --prefer-lowest --prefer-stable
+            composer update --prefer-dist --no-interaction --prefer-lowest --prefer-stable # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           elif [[ "${{ matrix.composer }}" == "basic" ]]; then
-            composer update --prefer-dist --no-interaction
+            composer update --prefer-dist --no-interaction # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           fi;
 
           composer dump-autoload -o
@@ -159,7 +159,7 @@ jobs:
       - name: Replace the mapping data like an application would
         run: |
           php -r '$c = json_decode(file_get_contents("composer.json"), true); unset($c["require"]["voku/portable-ascii-mapping-data"]); $c["replace"]["voku/portable-ascii-mapping-data"] = "*"; file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
-          composer update --prefer-dist --no-interaction
+          composer update --prefer-dist --no-interaction # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           test ! -d vendor/voku/portable-ascii-mapping-data
 
       - name: Run opt-out tests
@@ -190,7 +190,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           coverage: none
@@ -210,7 +210,7 @@ jobs:
 
       - name: Install runtime dependencies
         run: |
-          composer update --prefer-dist --no-interaction --no-dev
+          composer update --prefer-dist --no-interaction --no-dev # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           composer dump-autoload -o
 
       - name: Install PHPStan
@@ -229,7 +229,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: 8.3
           coverage: xdebug
@@ -249,7 +249,7 @@ jobs:
 
       - name: Install runtime dependencies
         run: |
-          composer update --prefer-dist --no-interaction --no-dev
+          composer update --prefer-dist --no-interaction --no-dev # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           composer dump-autoload -o
 
       - name: Install Infection and PHPStan
