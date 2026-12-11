@@ -386,6 +386,14 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         $this->assertRemoveInvisibleCharactersSame('κόσμε 	 | tes%20öäü%20\u00edtest', "κόσ\0με 	%00 | tes%20öäü%20\u00edtest", true, '');
         static::assertSame('%00foo', ASCII::remove_invisible_characters('%00foo'));
         static::assertSame('foo', ASCII::remove_invisible_characters('%00foo', true));
+
+        // documented limits: url-encoded tab / newline / carriage return stay ...
+        static::assertSame('a%09b%0Ac%0Dd', ASCII::remove_invisible_characters('a%09b%0Ac%0Dd', true));
+        // ... and only the strict mode removes C1 controls and format characters
+        foreach (["\u{0080}", "\u{200B}", "\u{200D}", "\u{FEFF}", "\u{00AD}"] as $char) {
+            static::assertSame('a' . $char . 'b', ASCII::remove_invisible_characters('a' . $char . 'b'));
+            static::assertSame('ab', \str_replace(' ', '', ASCII::remove_invisible_characters('a' . $char . 'b', false, '', false)));
+        }
     }
 
     private function assertRemoveInvisibleCharactersSame(

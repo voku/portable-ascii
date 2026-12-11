@@ -311,8 +311,10 @@ final class ASCII
      *
      * @psalm-pure
      *
-     * @return array<string, list<string>>
-     *                                     <p>An array of replacements.</p>
+     * @return array<int|string, list<string>>
+     *                                         <p>An array where the key is the replacement and the value is the list of
+     *                                         characters replaced by it. Numeric replacements such as "0" or "1000"
+     *                                         become integer keys, as PHP stores numeric string keys as integers.</p>
      */
     public static function charsArrayWithMultiLanguageValues(bool $replace_extra_symbols = false): array
     {
@@ -678,14 +680,27 @@ final class ASCII
     /**
      * Remove invisible characters from a string.
      *
-     * This prevents malicious code injection through null bytes or other control characters.
+     * By default, this removes the ASCII control characters (00-08, 11, 12, 14-31 and 127, e.g. null bytes) and keeps
+     * tab, newline and carriage return. It does not remove C1 control characters or Unicode format characters such
+     * as the zero width space; use $keep_basic_control_characters = false for those.
      *
-     * copy&past from https://github.com/bcit-ci/CodeIgniter/blob/develop/system/core/Common.php
+     * URL-encoded control characters (e.g. "%00") stay unless $url_encoded is true, so a later URL decode can still
+     * restore them. This is one step of input cleaning, not a complete protection against code injection.
      *
-     * @param string $str
-     * @param bool   $url_encoded
-     * @param string $replacement
-     * @param bool   $keep_basic_control_characters
+     * Based on remove_invisible_characters() from CodeIgniter:
+     * https://github.com/bcit-ci/CodeIgniter/blob/develop/system/core/Common.php
+     *
+     * @param string $str                           <p>The input string.</p>
+     * @param bool   $url_encoded                   [optional] <p>Also remove URL-encoded control characters ("%00" to
+     *                                              "%08", "%0B", "%0C", "%0E" to "%1F"); "%09", "%0A" and "%0D"
+     *                                              stay.</p>
+     * @param string $replacement                   [optional] <p>The string to insert instead of the removed
+     *                                              characters.</p>
+     * @param bool   $keep_basic_control_characters [optional] <p>true (default): remove only the ASCII control
+     *                                              characters listed above. false: normalize all whitespace first
+     *                                              (see normalize_whitespace()), then remove every remaining Unicode
+     *                                              control, format, private-use, surrogate or unassigned character
+     *                                              (category "C").</p>
      *
      * @psalm-pure
      *
