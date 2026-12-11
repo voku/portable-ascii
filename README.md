@@ -114,7 +114,7 @@ The API from the "ASCII"-Class is written as small static methods.
 ## Class methods
 
 <p id="voku-php-readme-class-methods"></p><table><tr><td><a href="#static-charsarraybool-replace_extra_symbols-arraystring-arraystring-string">charsArray</a>
-</td><td><a href="#static-charsarraywithmultilanguagevaluesbool-replace_extra_symbols-arraystring-liststring">charsArrayWithMultiLanguageValues</a>
+</td><td><a href="#static-charsarraywithmultilanguagevaluesbool-replace_extra_symbols-arrayintstring-liststring">charsArrayWithMultiLanguageValues</a>
 </td><td><a href="#static-charsarraywithonelanguagestring-language-bool-replace_extra_symbols-bool-asorigreplacearray-asorigreplacearray-is-true--arrayorig-liststring-replace-liststring--arraystring-string">charsArrayWithOneLanguage</a>
 </td><td><a href="#static-charsarraywithsinglelanguagevaluesbool-replace_extra_symbols-bool-asorigreplacearray-asorigreplacearray-is-true--arrayorig-liststring-replace-liststring--arraystring-string">charsArrayWithSingleLanguageValues</a>
 </td></tr><tr><td><a href="#static-cleanstring-str-bool-normalize_whitespace-bool-keep_non_breaking_space-bool-normalize_msword-bool-remove_invisible_characters-bool-remove_invalid_utf8-string">clean</a>
@@ -147,7 +147,7 @@ var_dump($array['ru']['б']); // 'b'
 
 --------
 
-#### `static charsArrayWithMultiLanguageValues(bool $replace_extra_symbols): array<string, list<string>>`
+#### `static charsArrayWithMultiLanguageValues(bool $replace_extra_symbols): array<int|string, list<string>>`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an replacement array for ASCII methods with a mix of multiple languages.
 
@@ -160,7 +160,7 @@ var_dump($array['b']); // ['β', 'б', 'ဗ', 'ბ', 'ب']
 - `bool $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " pound ".</p>`
 
 **Return:**
-- `array<string, list<string>> <p>An array of replacements.</p>`
+- `array<int|string, list<string>> <p>An array where the key is the replacement and the value is the list of characters replaced by it. Numeric replacements such as "0" or "1000" become integer keys, as PHP stores numeric string keys as integers.</p>`
 
 --------
 
@@ -292,15 +292,21 @@ ASCII::normalize_whitespace("abc-\xc2\xa0-öäü-\xe2\x80\xaf-\xE2\x80\xAC", tru
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove invisible characters from a string.
 
-This prevents malicious code injection through null bytes or other control characters.
+By default, this removes the ASCII control characters (00-08, 11, 12, 14-31 and 127, e.g. null bytes) and keeps
+tab, newline and carriage return. It does not remove C1 control characters or Unicode format characters such
+as the zero width space; use $keep_basic_control_characters = false for those.
 
-copy&past from https://github.com/bcit-ci/CodeIgniter/blob/develop/system/core/Common.php
+URL-encoded control characters (e.g. "%00") stay unless $url_encoded is true, so a later URL decode can still
+restore them. This is one step of input cleaning, not a complete protection against code injection.
+
+Based on remove_invisible_characters() from CodeIgniter:
+https://github.com/bcit-ci/CodeIgniter/blob/develop/system/core/Common.php
 
 **Parameters:**
-- `string $str`
-- `bool $url_encoded`
-- `string $replacement`
-- `bool $keep_basic_control_characters`
+- `string $str <p>The input string.</p>`
+- `bool $url_encoded [optional] <p>Also remove URL-encoded control characters ("%00" to "%08", "%0B", "%0C", "%0E" to "%1F"); "%09", "%0A" and "%0D" stay.</p>`
+- `string $replacement [optional] <p>The string to insert instead of the removed characters.</p>`
+- `bool $keep_basic_control_characters [optional] <p>true (default): remove only the ASCII control characters listed above. false: normalize all whitespace first (see normalize_whitespace()), then remove every remaining Unicode control, format, private-use, surrogate or unassigned character (category "C").</p>`
 
 **Return:**
 - `string`

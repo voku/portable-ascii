@@ -66,6 +66,11 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             $array['b']
         );
 
+        // numeric replacements become integer keys (documented in the return type)
+        static::assertArrayHasKey(0, $array);
+        static::assertArrayHasKey(1000, $array);
+        static::assertContains('०', $array[0]);
+
         // -- check the static cache
 
         $array = ASCII::charsArrayWithMultiLanguageValues();
