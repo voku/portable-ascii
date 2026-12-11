@@ -1,6 +1,6 @@
 # Changelog
 
-### 3.0.0 (unreleased)
+### 3.0.0 (2026-12-11)
 
 A major release because files were removed from `src/` (see the upgrade note) and the transliteration output changes for some characters and languages; see the entries marked "output change". No public method signatures change. Packages that require `voku/portable-ascii` `^2.0` keep installing 2.1.x until they also allow `^3.0`.
 
