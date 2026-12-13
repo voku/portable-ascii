@@ -869,8 +869,28 @@ final class ASCII
             }
 
             $size -= \strlen($char);
-            for ($j = 0, $insert_length = \strlen($insert); $j < $insert_length; ++$j) {
-                $stack[$size++] = $insert[$j];
+            // INFO: an escape that starts before the inserted replacement and ends in it is removed too (e.g.
+            //       "%0%00" with "0" as replacement => "0"), an escape wholly inside it is not
+            $insert_start = $size;
+            $inserts = [$insert];
+            $inserts_count = 1;
+            while ($inserts_count > 0) {
+                $insert = $inserts[--$inserts_count];
+                for ($j = 0, $insert_length = \strlen($insert); $j < $insert_length; ++$j) {
+                    $stack[$size++] = $insert[$j];
+
+                    if ($size - 3 < $insert_start && $size >= 3) {
+                        $char = (string) \substr($stack, $size - 3, 3);
+                        if (isset($replacements[$char])) {
+                            $size -= 3;
+                            $insert_start = $size;
+                            $inserts[$inserts_count++] = (string) \substr($insert, $j + 1);
+                            $inserts[$inserts_count++] = $replacements[$char];
+
+                            break;
+                        }
+                    }
+                }
             }
         }
 

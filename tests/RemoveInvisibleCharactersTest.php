@@ -29,6 +29,11 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
 
         // the replacement itself is not checked again, so it cannot loop
         static::assertSame('a%00b', ASCII::remove_invisible_characters('a%01b', true, '%00'));
+
+        // an escape that the replacement completes with what is before it is removed, too
+        static::assertSame('0', ASCII::remove_invisible_characters('%0%00', true, '0'));
+        static::assertSame('a0b', ASCII::remove_invisible_characters('a%0%00b', true, '0'));
+        static::assertSame('000x', ASCII::remove_invisible_characters('%0%0%0000x', true, '0'));
     }
 
     /**
@@ -48,6 +53,7 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
             \str_repeat('%0', $levels - 1) . '?' . \str_repeat('0', $levels - 1) . 'x',
             ASCII::remove_invisible_characters($str, true, '?')
         );
+        static::assertSame(\str_repeat('0', $levels) . 'x', ASCII::remove_invisible_characters($str, true, '0'));
         static::assertLessThan(5.0, \microtime(true) - $start);
     }
 
