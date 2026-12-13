@@ -639,6 +639,8 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
     /**
      * clean() removes every invalid UTF-8 sequence and keeps the valid characters around it,
      * whether mbstring or the regex fallback does the work.
+     *
+     * @return void
      */
     public function testCleanRemovesInvalidUtf8()
     {
@@ -665,6 +667,8 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
 
     /**
      * clean() must not change the caller's mbstring substitute character.
+     *
+     * @return void
      */
     public function testCleanKeepsMbSubstituteCharacter()
     {
@@ -685,6 +689,8 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Only tab, LF and CR count as ASCII control characters; DLE (\x10) and DC3 (\x13) are removed like the others.
+     *
+     * @return void
      */
     public function testControlCharactersDleAndDc3()
     {
