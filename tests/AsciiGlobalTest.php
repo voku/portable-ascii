@@ -634,11 +634,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * @noinspection DuplicatedCode
-     */
-    /**
-     * clean() removes every invalid UTF-8 sequence and keeps the valid characters around it,
-     * and the chunked fallback gives the same result.
+     * clean() removes every invalid UTF-8 sequence and keeps the valid characters around it.
      *
      * @return void
      */
@@ -778,6 +774,9 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertTrue(ASCII::is_ascii("a\tb\nc\rd"));
     }
 
+    /**
+     * @noinspection DuplicatedCode
+     */
     public function testCleanParameter()
     {
         $dirtyTestString = "\xEF\xBB\xBF„Abcdef\xc2\xa0\x20…” — 😃";
