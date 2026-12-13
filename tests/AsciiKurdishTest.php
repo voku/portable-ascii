@@ -74,12 +74,14 @@ final class AsciiKurdishTest extends TestCase
     }
 
     /**
-     * Laravel's Str::slug() and Str::ascii() call to_ascii() with "en" by default.
+     * Laravel's Str::slug() and Str::ascii() call to_ascii() with "en" by default: the Kurdish letters are kept, but
+     * the Kurdish rules for multiple letters (و and ی as w and y next to a vowel) need "ckb", e.g.
+     * Str::slug($title, '-', 'ckb'), because in the all-languages map they would slow down long Arabic and Persian text.
      */
     public function testKurdishLettersAreKeptForTheDefaultLanguage(): void
     {
         $cases = [
-            ['هەولێر', 'hewler'],
+            ['هەولێر', 'heoler'],
             ['دهۆک', 'dhok'],
             ['سلێمانی', 'slemany'],
             ['ڕۆژ', 'rozh'],

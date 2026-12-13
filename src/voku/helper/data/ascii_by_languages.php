@@ -2887,16 +2887,6 @@ return [
         '٧' => '7',
         '٨' => '8',
         '٩' => '9',
-        // Same output as letter by letter, so the 'ckb' values for these sequences apply to Kurdish only
-        'وا' => 'oa',
-        'او' => 'ao',
-        'وو' => 'oo',
-        'یی' => 'yy',
-        'وای' => 'oay',
-        'واو' => 'oao',
-        'یاو' => 'yao',
-        'ووا' => 'ooa',
-        'ووی' => 'ooy',
     ],
     // Serbian
     'sr' => [
