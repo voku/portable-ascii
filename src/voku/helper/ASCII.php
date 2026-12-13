@@ -538,7 +538,6 @@ final class ASCII
      * truncated sequences and stray bytes) and keep everything else.
      *
      * mbstring does this faster than the regex; both give the same result (checked on PHP 7.3-8.5).
-     * The mbstring substitute character is restored afterwards.
      *
      * @param string $str
      *
@@ -546,17 +545,38 @@ final class ASCII
      */
     private static function remove_invalid_utf8(string $str): string
     {
-        if (\extension_loaded('mbstring')) {
-            $substituteCharacter = \mb_substitute_character();
-            \mb_substitute_character('none');
-            $result = \mb_convert_encoding($str, 'UTF-8', 'UTF-8');
-            \mb_substitute_character($substituteCharacter);
+        $result = \extension_loaded('mbstring') ? self::remove_invalid_utf8_mbstring($str) : false;
 
-            if (\is_string($result)) {
-                return $result;
-            }
-        }
+        return $result !== false ? $result : self::remove_invalid_utf8_regex($str);
+    }
 
+    /**
+     * "remove_invalid_utf8()" with mbstring; the caller's substitute character is restored afterwards.
+     *
+     * @param string $str
+     *
+     * @return false|string
+     *                      <p>false if mbstring could not convert the string</p>
+     */
+    private static function remove_invalid_utf8_mbstring(string $str)
+    {
+        $substituteCharacter = \mb_substitute_character();
+        \mb_substitute_character('none');
+        $result = \mb_convert_encoding($str, 'UTF-8', 'UTF-8');
+        \mb_substitute_character($substituteCharacter);
+
+        return \is_string($result) ? $result : false;
+    }
+
+    /**
+     * "remove_invalid_utf8()" without mbstring.
+     *
+     * @param string $str
+     *
+     * @return string
+     */
+    private static function remove_invalid_utf8_regex(string $str): string
+    {
         // http://stackoverflow.com/questions/1401317/remove-non-utf8-characters-from-string
         // ({1,100} keeps large strings from hitting the PCRE stack limit)
         $regex = '/

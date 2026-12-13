@@ -638,7 +638,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      */
     /**
      * clean() removes every invalid UTF-8 sequence and keeps the valid characters around it,
-     * whether mbstring or the regex fallback does the work.
+     * and the regex fallback (without mbstring) gives the same result.
      *
      * @return void
      */
@@ -657,8 +657,15 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             'ä€𝄞 valid'                      => 'ä€𝄞 valid',
         ];
 
+        // the regex fallback (used without mbstring) gives the same result
+        $regex = new \ReflectionMethod(ASCII::class, 'remove_invalid_utf8_regex');
+        if (\PHP_VERSION_ID < 80100) {
+            $regex->setAccessible(true);
+        }
+
         foreach ($cases as $input => $expected) {
             static::assertSame($expected, ASCII::clean((string) $input, false, false, false, false), \bin2hex((string) $input));
+            static::assertSame($expected, $regex->invoke(null, (string) $input), 'regex ' . \bin2hex((string) $input));
         }
 
         // the invalid bytes stay when $remove_invalid_utf8 is false
