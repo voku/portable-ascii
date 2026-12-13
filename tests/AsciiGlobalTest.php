@@ -638,7 +638,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      */
     /**
      * clean() removes every invalid UTF-8 sequence and keeps the valid characters around it,
-     * and the regex fallback (without mbstring) gives the same result.
+     * and the chunked fallback gives the same result.
      *
      * @return void
      */
@@ -657,15 +657,15 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             'ä€𝄞 valid'                      => 'ä€𝄞 valid',
         ];
 
-        // the regex fallback (used without mbstring) gives the same result
-        $regex = new \ReflectionMethod(ASCII::class, 'remove_invalid_utf8_regex');
+        // the chunked fallback (used if PCRE fails) gives the same result
+        $regex = new \ReflectionMethod(ASCII::class, 'remove_invalid_utf8_chunked');
         if (\PHP_VERSION_ID < 80100) {
             $regex->setAccessible(true);
         }
 
         foreach ($cases as $input => $expected) {
             static::assertSame($expected, ASCII::clean((string) $input, false, false, false, false), \bin2hex((string) $input));
-            static::assertSame($expected, $regex->invoke(null, (string) $input), 'regex ' . \bin2hex((string) $input));
+            static::assertSame($expected, $regex->invoke(null, (string) $input), 'chunked ' . \bin2hex((string) $input));
         }
 
         // the invalid bytes stay when $remove_invalid_utf8 is false
@@ -673,24 +673,39 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * clean() must not change the caller's mbstring substitute character.
+     * Long input: whole valid runs are skipped, the invalid bytes at the start, in the middle and at the end go.
      *
      * @return void
      */
-    public function testCleanKeepsMbSubstituteCharacter()
+    public function testCleanRemovesInvalidUtf8FromLongInput()
     {
-        if (!\extension_loaded('mbstring')) {
-            static::markTestSkipped('mbstring is not loaded');
-        }
+        $valid = \str_repeat('日本語 Ελληνικά 𝄞 abc ', 20000); // about 600 KB
 
-        $before = \mb_substitute_character();
-        \mb_substitute_character(0x3F);
+        static::assertSame(
+            $valid . $valid,
+            ASCII::clean("\xC3" . $valid . "\xED\xA0\x80" . $valid . "\xE2\x82", false, false, false, false)
+        );
+    }
+
+    /**
+     * If PCRE fails (here: a low "pcre.backtrack_limit" without JIT), clean() uses bounded chunks and gives the
+     * same result.
+     *
+     * @return void
+     */
+    public function testCleanRemovesInvalidUtf8IfPcreFails()
+    {
+        $jit = (string) \ini_get('pcre.jit');
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        \ini_set('pcre.jit', '0');
+        \ini_set('pcre.backtrack_limit', '5000');
 
         try {
-            static::assertSame('ab', ASCII::clean("a\xFFb", false, false, false, false));
-            static::assertSame(0x3F, \mb_substitute_character());
+            $valid = \str_repeat('日本語', 2000);
+            static::assertSame($valid . $valid, ASCII::clean("\xC3" . $valid . "\xFF" . $valid, false, false, false, false));
         } finally {
-            \mb_substitute_character($before);
+            \ini_set('pcre.jit', $jit);
+            \ini_set('pcre.backtrack_limit', $limit);
         }
     }
 

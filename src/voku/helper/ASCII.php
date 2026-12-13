@@ -244,7 +244,13 @@ final class ASCII
      *
      * @var string
      */
-    private const UTF8_MULTIBYTE_SEQUENCE_RX = '/[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE-\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}/';
+    /**
+     * A valid multibyte UTF-8 sequence (no overlong forms, no surrogates, nothing above U+10FFFF); the alternatives
+     * start with different lead bytes, the common 2- and 3-byte ones are tried first.
+     */
+    private const UTF8_MULTIBYTE_SEQUENCE = '[\xC2-\xDF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xE0[\xA0-\xBF][\x80-\xBF]|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}';
+
+    private const UTF8_MULTIBYTE_SEQUENCE_RX = '/' . self::UTF8_MULTIBYTE_SEQUENCE . '/';
 
 
     /**
@@ -537,7 +543,7 @@ final class ASCII
      * Remove invalid UTF-8 byte sequences (overlong forms, surrogates, code points above U+10FFFF,
      * truncated sequences and stray bytes) and keep everything else.
      *
-     * mbstring does this faster than the regex; both give the same result (checked on PHP 7.3-8.5).
+     * Only the invalid bytes are matches: the valid characters before them (whole ASCII runs at once) are skipped.
      *
      * @param string $str
      *
@@ -545,43 +551,21 @@ final class ASCII
      */
     private static function remove_invalid_utf8(string $str): string
     {
-        static $SUPPORT_MBSTRING = null;
+        $result = \preg_replace('/\G(?:[\x00-\x7F]++|' . self::UTF8_MULTIBYTE_SEQUENCE . ')*+\K[\x80-\xFF]/', '', $str);
 
-        if ($SUPPORT_MBSTRING === null) {
-            $SUPPORT_MBSTRING = \extension_loaded('mbstring');
-        }
-
-        $result = $SUPPORT_MBSTRING === true ? self::remove_invalid_utf8_mbstring($str) : false;
-
-        return $result !== false ? $result : self::remove_invalid_utf8_regex($str);
+        // PCRE can fail on very long input (e.g. "pcre.backtrack_limit" without JIT): use bounded chunks instead
+        return $result ?? self::remove_invalid_utf8_chunked($str);
     }
 
     /**
-     * "remove_invalid_utf8()" with mbstring; the caller's substitute character is restored afterwards.
-     *
-     * @param string $str
-     *
-     * @return false|string
-     *                      <p>false if mbstring could not convert the string</p>
-     */
-    private static function remove_invalid_utf8_mbstring(string $str)
-    {
-        $substituteCharacter = \mb_substitute_character();
-        \mb_substitute_character('none');
-        $result = \mb_convert_encoding($str, 'UTF-8', 'UTF-8');
-        \mb_substitute_character($substituteCharacter);
-
-        return \is_string($result) ? $result : false;
-    }
-
-    /**
-     * "remove_invalid_utf8()" without mbstring.
+     * "remove_invalid_utf8()" in chunks of at most 100 characters per match, so that no match hits a PCRE limit.
      *
      * @param string $str
      *
      * @return string
+     *                <p>The input unchanged if PCRE fails anyway ("preg_last_error()" reports it).</p>
      */
-    private static function remove_invalid_utf8_regex(string $str): string
+    private static function remove_invalid_utf8_chunked(string $str): string
     {
         // http://stackoverflow.com/questions/1401317/remove-non-utf8-characters-from-string
         // ({1,100} keeps large strings from hitting the PCRE stack limit)
@@ -601,7 +585,7 @@ final class ASCII
         | ( [\xC0-\xFF] )                             # invalid byte in range 11000000 - 11111111
         /x';
 
-        return (string) \preg_replace($regex, '$1', $str);
+        return \preg_replace($regex, '$1', $str) ?? $str;
     }
 
     /**
