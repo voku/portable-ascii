@@ -548,13 +548,13 @@ final class ASCII
      */
     private static function remove_invalid_utf8(string $str): string
     {
-        static $SUPPORT_FAST_UTF8_CHECK = null;
+        static $SUPPORT_MB_CHECK = null;
 
-        if ($SUPPORT_FAST_UTF8_CHECK === null) {
-            $SUPPORT_FAST_UTF8_CHECK = \PHP_VERSION_ID >= 80300 && \extension_loaded('mbstring');
+        if ($SUPPORT_MB_CHECK === null) {
+            $SUPPORT_MB_CHECK = \PHP_VERSION_ID >= 80300 && \extension_loaded('mbstring');
         }
 
-        return $SUPPORT_FAST_UTF8_CHECK === true && \mb_check_encoding($str, 'UTF-8')
+        return $SUPPORT_MB_CHECK === true && \mb_check_encoding($str, 'UTF-8')
             ? $str
             : self::remove_invalid_utf8_regex($str);
     }
