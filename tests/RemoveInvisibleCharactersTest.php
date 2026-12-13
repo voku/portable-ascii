@@ -233,11 +233,18 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
         \ini_set('pcre.backtrack_limit', '0');
 
         $results = [];
+        $invalidResult = null;
+        $invalidError = null;
         try {
             foreach ([true, false] as $keepBasicControlCharacters) {
                 $result = ASCII::remove_invisible_characters($str, true, '', $keepBasicControlCharacters);
                 $results[] = [$result, \preg_last_error()];
             }
+
+            // invalid UTF-8: the valid parts are split with "preg_split()", which returns the rest of the string
+            // instead of false on PHP < 7.3 (before, there: "a\x01bc\xFF")
+            $invalidResult = ASCII::remove_invisible_characters($str . "\xFF", true, '', false);
+            $invalidError = \preg_last_error();
         } finally {
             \ini_set('pcre.jit', (string) $oldJit);
             \ini_set('pcre.backtrack_limit', (string) $oldLimit);
@@ -252,5 +259,8 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
                 static::assertContains($result, [$str, 'abc']);
             }
         }
+
+        static::assertSame($str . "\xFF", $invalidResult);
+        static::assertNotSame(\PREG_NO_ERROR, $invalidError);
     }
 }

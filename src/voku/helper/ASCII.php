@@ -781,7 +781,18 @@ final class ASCII
                         -1,
                         \PREG_SPLIT_DELIM_CAPTURE
                     );
-                    if ($parts === false) {
+                    // INFO: PHP < 7.3 returns the rest of the string as the last part (not false) if PCRE fails; on
+                    //       success, the last part holds only invalid bytes (or nothing), so a valid character there
+                    //       means PCRE failed
+                    if (
+                        $parts === false
+                        ||
+                        \str_replace(
+                            "\u{FFFD}",
+                            '',
+                            \htmlspecialchars($parts[\count($parts) - 1], \ENT_NOQUOTES | \ENT_SUBSTITUTE, 'UTF-8')
+                        ) !== ''
+                    ) {
                         return $str;
                     }
 
