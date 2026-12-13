@@ -636,6 +636,68 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
     /**
      * @noinspection DuplicatedCode
      */
+    /**
+     * clean() removes every invalid UTF-8 sequence and keeps the valid characters around it,
+     * whether mbstring or the regex fallback does the work.
+     */
+    public function testCleanRemovesInvalidUtf8()
+    {
+        $cases = [
+            "ab\xC3cd"                       => 'abcd',      // truncated 2-byte sequence
+            "\xC3\x28"                        => '(',         // lead byte + ASCII
+            "a\xC0\x80b"                      => 'ab',        // overlong NUL
+            "a\xE0\x80\xAFb"                  => 'ab',        // overlong "/"
+            "a\xED\xA0\x80b"                  => 'ab',        // UTF-16 surrogate
+            "a\xF4\x90\x80\x80b"              => 'ab',        // above U+10FFFF
+            "a\xF0\x9D\x84b"                  => 'ab',        // truncated 4-byte sequence
+            "\x80\xBF\xFE\xFF"                => '',          // stray bytes only
+            "ä\xFF€\xE2\x82𝄞"                => 'ä€𝄞',
+            'ä€𝄞 valid'                      => 'ä€𝄞 valid',
+        ];
+
+        foreach ($cases as $input => $expected) {
+            static::assertSame($expected, ASCII::clean((string) $input, false, false, false, false), \bin2hex((string) $input));
+        }
+
+        // the invalid bytes stay when $remove_invalid_utf8 is false
+        static::assertSame("ab\xC3cd", ASCII::clean("ab\xC3cd", false, false, false, false, false));
+    }
+
+    /**
+     * clean() must not change the caller's mbstring substitute character.
+     */
+    public function testCleanKeepsMbSubstituteCharacter()
+    {
+        if (!\extension_loaded('mbstring')) {
+            static::markTestSkipped('mbstring is not loaded');
+        }
+
+        $before = \mb_substitute_character();
+        \mb_substitute_character(0x3F);
+
+        try {
+            static::assertSame('ab', ASCII::clean("a\xFFb", false, false, false, false));
+            static::assertSame(0x3F, \mb_substitute_character());
+        } finally {
+            \mb_substitute_character($before);
+        }
+    }
+
+    /**
+     * Only tab, LF and CR count as ASCII control characters; DLE (\x10) and DC3 (\x13) are removed like the others.
+     */
+    public function testControlCharactersDleAndDc3()
+    {
+        foreach (["\x01", "\x10", "\x13", "\x1B", "\x7F"] as $char) {
+            static::assertFalse(ASCII::is_ascii('a' . $char . 'b'), \bin2hex($char));
+            static::assertSame('ab', ASCII::to_ascii('a' . $char . 'b'), \bin2hex($char));
+            static::assertSame('aab', ASCII::to_ascii('ä' . $char . 'ab'), \bin2hex($char));
+            static::assertSame(\str_repeat('a', 40) . 'b', ASCII::to_ascii(\str_repeat('ä', 40) . $char . 'b'), \bin2hex($char));
+        }
+
+        static::assertTrue(ASCII::is_ascii("a\tb\nc\rd"));
+    }
+
     public function testCleanParameter()
     {
         $dirtyTestString = "\xEF\xBB\xBF„Abcdef\xc2\xa0\x20…” — 😃";

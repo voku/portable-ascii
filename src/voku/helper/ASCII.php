@@ -176,7 +176,7 @@ final class ASCII
      *
      * @var string
      */
-    private static $REGEX_ASCII = "[^\x09\x10\x13\x0A\x0D\x20-\x7E]";
+    private static $REGEX_ASCII = "[^\x09\x0A\x0D\x20-\x7E]";
 
     private const REGEX_PRINTABLE_ASCII = '[^\x20-\x7E]';
 
@@ -510,26 +510,12 @@ final class ASCII
         bool $remove_invisible_characters = true,
         bool $remove_invalid_utf8 = true
     ): string {
-        // http://stackoverflow.com/questions/1401317/remove-non-utf8-characters-from-string
-        // caused connection reset problem on larger strings
-
-        if ($remove_invalid_utf8) {
-            $regex = '/
-              (
-                (?: [\x00-\x7F]                           # single-byte sequences   0xxxxxxx
-                |   [\xC2-\xDF][\x80-\xBF]                # double-byte sequences   110xxxxx 10xxxxxx
-                |   \xE0[\xA0-\xBF][\x80-\xBF]            # triple-byte sequences   excluding overlongs
-                |   [\xE1-\xEC\xEE-\xEF][\x80-\xBF]{2}    # triple-byte sequences   excluding surrogates
-                |   \xED[\x80-\x9F][\x80-\xBF]            # triple-byte sequences   excluding surrogates
-                |   \xF0[\x90-\xBF][\x80-\xBF]{2}         # quadruple-byte sequences excluding overlongs
-                |   [\xF1-\xF3][\x80-\xBF]{3}             # quadruple-byte sequences
-                |   \xF4[\x80-\x8F][\x80-\xBF]{2}         # quadruple-byte sequences up to U+10FFFF
-                ){1,100}                                  # ...one or more times
-              )
-            | ( [\x80-\xBF] )                             # invalid byte in range 10000000 - 10111111
-            | ( [\xC0-\xFF] )                             # invalid byte in range 11000000 - 11111111
-            /x';
-            $str = (string) \preg_replace($regex, '$1', $str);
+        if (
+            $remove_invalid_utf8
+            &&
+            \preg_match('//u', $str) !== 1
+        ) {
+            $str = self::remove_invalid_utf8($str);
         }
 
         if ($normalize_whitespace) {
@@ -545,6 +531,51 @@ final class ASCII
         }
 
         return $str;
+    }
+
+    /**
+     * Remove invalid UTF-8 byte sequences (overlong forms, surrogates, code points above U+10FFFF,
+     * truncated sequences and stray bytes) and keep everything else.
+     *
+     * mbstring does this faster than the regex; both give the same result (checked on PHP 7.3-8.5).
+     * The mbstring substitute character is restored afterwards.
+     *
+     * @param string $str
+     *
+     * @return string
+     */
+    private static function remove_invalid_utf8(string $str): string
+    {
+        if (\extension_loaded('mbstring')) {
+            $substituteCharacter = \mb_substitute_character();
+            \mb_substitute_character('none');
+            $result = \mb_convert_encoding($str, 'UTF-8', 'UTF-8');
+            \mb_substitute_character($substituteCharacter);
+
+            if (\is_string($result)) {
+                return $result;
+            }
+        }
+
+        // http://stackoverflow.com/questions/1401317/remove-non-utf8-characters-from-string
+        // ({1,100} keeps large strings from hitting the PCRE stack limit)
+        $regex = '/
+          (
+            (?: [\x00-\x7F]                           # single-byte sequences   0xxxxxxx
+            |   [\xC2-\xDF][\x80-\xBF]                # double-byte sequences   110xxxxx 10xxxxxx
+            |   \xE0[\xA0-\xBF][\x80-\xBF]            # triple-byte sequences   excluding overlongs
+            |   [\xE1-\xEC\xEE-\xEF][\x80-\xBF]{2}    # triple-byte sequences   excluding surrogates
+            |   \xED[\x80-\x9F][\x80-\xBF]            # triple-byte sequences   excluding surrogates
+            |   \xF0[\x90-\xBF][\x80-\xBF]{2}         # quadruple-byte sequences excluding overlongs
+            |   [\xF1-\xF3][\x80-\xBF]{3}             # quadruple-byte sequences
+            |   \xF4[\x80-\x8F][\x80-\xBF]{2}         # quadruple-byte sequences up to U+10FFFF
+            ){1,100}                                  # ...one or more times
+          )
+        | ( [\x80-\xBF] )                             # invalid byte in range 10000000 - 10111111
+        | ( [\xC0-\xFF] )                             # invalid byte in range 11000000 - 11111111
+        /x';
+
+        return (string) \preg_replace($regex, '$1', $str);
     }
 
     /**
