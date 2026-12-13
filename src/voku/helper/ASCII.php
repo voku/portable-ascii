@@ -181,6 +181,16 @@ final class ASCII
     private const REGEX_PRINTABLE_ASCII = '[^\x20-\x7E]';
 
     /**
+     * UTF-8 continuation bytes (10xxxxxx), e.g. for "strspn()".
+     *
+     * @var string
+     */
+    private static $UTF8_CONTINUATION_BYTES = "\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8A\x8B\x8C\x8D\x8E\x8F"
+        . "\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9A\x9B\x9C\x9D\x9E\x9F"
+        . "\xA0\xA1\xA2\xA3\xA4\xA5\xA6\xA7\xA8\xA9\xAA\xAB\xAC\xAD\xAE\xAF"
+        . "\xB0\xB1\xB2\xB3\xB4\xB5\xB6\xB7\xB8\xB9\xBA\xBB\xBC\xBD\xBE\xBF";
+
+    /**
      * bidirectional text chars
      *
      * url: https://www.w3.org/International/questions/qa-bidi-unicode-controls
@@ -687,13 +697,20 @@ final class ASCII
      * URL-encoded control characters (e.g. "%00") stay unless $url_encoded is true, so a later URL decode can still
      * restore them. This is one step of input cleaning, not a complete protection against code injection.
      *
+     * What a removal forms is removed, too: "%0%000" becomes "%00", then "", and (with
+     * $keep_basic_control_characters = false) "\xE2%00\x80\x8B" joins to a zero width space. This needs linear time,
+     * also for deeply nested input. Invalid UTF-8 is not erased: its valid parts are cleaned, also the characters that
+     * a removal joins, and the invalid bytes stay. If PCRE fails (see preg_last_error()), the input is returned
+     * unchanged.
+     *
      * Based on remove_invisible_characters() from CodeIgniter:
      * https://github.com/bcit-ci/CodeIgniter/blob/develop/system/core/Common.php
      *
      * @param string $str                           <p>The input string.</p>
      * @param bool   $url_encoded                   [optional] <p>Also remove URL-encoded control characters ("%00" to
      *                                              "%08", "%0B", "%0C", "%0E" to "%1F"); "%09", "%0A" and "%0D"
-     *                                              stay.</p>
+     *                                              stay. With $keep_basic_control_characters = false, "%0C" (form
+     *                                              feed, whitespace in HTML) becomes a space, not $replacement.</p>
      * @param string $replacement                   [optional] <p>The string to insert instead of the removed
      *                                              characters.</p>
      * @param bool   $keep_basic_control_characters [optional] <p>true (default): remove only the ASCII control
@@ -712,35 +729,141 @@ final class ASCII
         string $replacement = '',
         bool $keep_basic_control_characters = true
     ): string {
-        // init
-        $non_displayables = [];
-
-        // every control character except:
-        // - newline (dec 10),
-        // - carriage return (dec 13),
-        // - horizontal tab (dec 09)
-        if ($url_encoded) {
-            $non_displayables[] = '/%0[0-8bcefBCEF]/'; // url encoded 00-08, 11, 12, 14, 15
-            $non_displayables[] = '/%1[0-9a-fA-F]/'; // url encoded 16-31
-        }
-
-        if ($keep_basic_control_characters) {
-            $non_displayables[] = '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/S'; // 00-08, 11, 12, 14-31, 127
-        } else {
-            $str = self::normalize_whitespace($str, false, false, true);
-            $non_displayables[] = '/[^\P{C}\s]/u';
-        }
-
-        do {
-            $str_before_replace = $str;
-            $str = (string) \preg_replace($non_displayables, $replacement, $str, -1, $count);
-
-            if ($str === $str_before_replace) {
-                return $str;
+        /**
+         * @psalm-suppress ImpureStaticVariable
+         *
+         * @var array<string, string>|null
+         */
+        static $URL_ENCODED_CONTROL_CHARACTERS = null;
+        if ($URL_ENCODED_CONTROL_CHARACTERS === null) {
+            // url encoded 00-08, 11, 12, 14-31 (any case)
+            $URL_ENCODED_CONTROL_CHARACTERS = [];
+            foreach (['0' => '012345678bcefBCEF', '1' => '0123456789abcdefABCDEF'] as $first => $seconds) {
+                foreach (\str_split($seconds) as $second) {
+                    $URL_ENCODED_CONTROL_CHARACTERS['%' . $first . $second] = '';
+                }
             }
-        } while ($count !== 0);
+        }
 
-        return $str;
+        $replacements = [];
+        if ($url_encoded) {
+            $replacements = \array_fill_keys(\array_keys($URL_ENCODED_CONTROL_CHARACTERS), $replacement);
+            if (!$keep_basic_control_characters) {
+                // "%0C" (form feed) is whitespace in HTML
+                $replacements['%0C'] = ' ';
+                $replacements['%0c'] = ' ';
+            }
+        }
+
+        $invalid_utf8 = false;
+        if ($keep_basic_control_characters) {
+            // 00-08, 11, 12, 14-31, 127
+            $str_new = \preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/S', $replacement, $str);
+        } else {
+            $str_new = self::normalize_whitespace($str, false, false, true);
+
+            if (\preg_match('//u', $str_new) === 1) {
+                $str_new = \preg_replace('/[^\P{C}\s]/u', $replacement, $str_new);
+            } else {
+                // INFO: Invalid UTF-8 (before: "") or PCRE failed: the valid parts are cleaned on their own (in parts
+                //       of at most 64 characters, so that PCRE needs no deep recursion). Removing something between
+                //       invalid bytes can join them to a new character (e.g. "\xE2\x00\x80\x8B" => "\u{200B}"): if a
+                //       second pass still changes something, the stack below checks every character.
+                $invalid_utf8 = true;
+                $str_cleaned = $str_new;
+                foreach ([1, 2] as $_) {
+                    $str_before = $str_cleaned;
+                    $parts = \preg_split(
+                        '/((?:[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]'
+                        . '|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}'
+                        . '|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}){1,64}+)/',
+                        $str_cleaned,
+                        -1,
+                        \PREG_SPLIT_DELIM_CAPTURE
+                    );
+                    if ($parts === false) {
+                        return $str;
+                    }
+
+                    for ($i = 1, $count = \count($parts); $i < $count; $i += 2) {
+                        $part = \preg_replace(
+                            '/[^\P{C}\s]/u',
+                            $replacement,
+                            self::normalize_whitespace($parts[$i], false, false, true)
+                        );
+                        if ($part === null) {
+                            return $str;
+                        }
+
+                        $parts[$i] = $part;
+                    }
+
+                    $str_cleaned = \strtr(\implode('', $parts), $replacements);
+                    if ($str_cleaned === $str_before) {
+                        return $str_cleaned;
+                    }
+                }
+            }
+        }
+
+        if ($str_new === null) {
+            // INFO: PCRE failed (e.g. "pcre.backtrack_limit"): the input is returned unchanged (before: ""),
+            //       "preg_last_error()" tells the caller about it
+            return $str;
+        }
+
+        // INFO: One pass for the escapes of the input. Unless removing them formed a new escape (e.g. "%0%000"), this
+        //       is the result: in valid UTF-8, removing something cannot join bytes to a new character.
+        $str_escapes_removed = \strtr($str_new, $replacements);
+        if (!$invalid_utf8 && \strtr($str_escapes_removed, $replacements) === $str_escapes_removed) {
+            return $str_escapes_removed;
+        }
+
+        // INFO: A stack removes everything that a removal forms in the same pass, e.g. "%0%000" => "" or
+        //       "\xE2%00\x80\xAE" => "" (U+202E), so nested input needs linear time (before: one pass per level).
+        //       An inserted replacement is not checked by itself, so e.g. "%00" as replacement cannot loop.
+        $length = \strlen($str_new);
+        // INFO: the stack is overwritten from the start, and it grows by itself if a replacement is longer than what
+        //       it replaces
+        $stack = $str_new;
+        $size = 0;
+        for ($i = 0; $i < $length; ++$i) {
+            $stack[$size++] = $str_new[$i];
+
+            $char = (string) \substr($stack, $size - 3, 3);
+            if (isset($replacements[$char])) {
+                $insert = $replacements[$char];
+            } else {
+                $ord = \ord($str_new[$i]);
+                if (!$invalid_utf8 || ($ord >= 0x20 && $ord < 0x7F)) {
+                    continue;
+                }
+
+                // INFO: the character that ends here: its lead byte and at most 3 continuation bytes (10xxxxxx)
+                $char = (string) \substr($stack, \max(0, $size - 4), \min(4, $size));
+                $char = (string) \substr($char, -1 - \strspn(\strrev($char), self::$UTF8_CONTINUATION_BYTES));
+                if (\htmlspecialchars($char, \ENT_NOQUOTES, 'UTF-8') === '') {
+                    continue;
+                }
+
+                $insert = \preg_replace(
+                    '/[^\P{C}\s]/u',
+                    $replacement,
+                    self::normalize_whitespace($char, false, false, true)
+                );
+                if ($insert === null) {
+                    // INFO: PCRE failed, see above
+                    return $str;
+                }
+            }
+
+            $size -= \strlen($char);
+            for ($j = 0, $insert_length = \strlen($insert); $j < $insert_length; ++$j) {
+                $stack[$size++] = $insert[$j];
+            }
+        }
+
+        return (string) \substr($stack, 0, $size);
     }
 
     /**
