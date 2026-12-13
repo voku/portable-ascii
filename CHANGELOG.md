@@ -1,5 +1,12 @@
 # Changelog
 
+### 3.0.1 (unreleased)
+
+- fix `ASCII::remove_invisible_characters()` with `$url_encoded = true` needing quadratic time for nested escapes (`%0%0%000…`): what a removal forms (a new escape, or with `$keep_basic_control_characters = false` a new invisible character from the bytes around it) is now removed in the same linear pass (voku/anti-xss#232)
+- fix `ASCII::remove_invisible_characters()` with `$keep_basic_control_characters = false` returning `""` for invalid UTF-8: the valid parts are cleaned (also the characters that a removal joins), the invalid bytes stay
+- fix `ASCII::remove_invisible_characters()` returning `""` if PCRE fails (e.g. `pcre.backtrack_limit`): it returns the input unchanged, and `preg_last_error()` reports the failure
+- `ASCII::remove_invisible_characters()` with `$url_encoded = true` and `$keep_basic_control_characters = false` replaces `%0C` (form feed, whitespace in HTML) by a space, like a raw form feed stays whitespace
+
 ### 3.0.0 (2026-12-11)
 
 A major release because files were removed from `src/` (see the upgrade note) and the transliteration output changes for some characters and languages; see the entries marked "output change". No public method signatures change. Packages that require `voku/portable-ascii` `^2.0` keep installing 2.1.x until they also allow `^3.0`.
