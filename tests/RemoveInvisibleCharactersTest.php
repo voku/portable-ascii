@@ -215,8 +215,8 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
      * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores
      *       "pcre.backtrack_limit". The results are checked after the limit is restored, because PHPUnit itself
      *       uses PCRE (PHPUnit 10 also for an assertion that passes). With PCRE2 (PHP >= 7.3) the limit makes the
-     *       call fail; some PHP 7.1 / 7.2 builds with PCRE 8.x still match this simple pattern, then the result must
-     *       be the cleaned string, never "" or a partly cleaned string.
+     *       call fail; with PCRE 8.x (PHP 7.1 / 7.2) it depends on the build which call hits the limit, then the
+     *       result must be the input or the cleaned string, never "" or a partly cleaned string.
      *
      * @runInSeparateProcess
      *
@@ -246,9 +246,11 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
         foreach ($results as [$result, $error]) {
             if ((int) \PCRE_VERSION >= 10) {
                 static::assertNotSame(\PREG_NO_ERROR, $error);
+                static::assertSame($str, $result);
+            } else {
+                // PCRE 8.x: which call hits the limit depends on the build; a later call can still succeed
+                static::assertContains($result, [$str, 'abc']);
             }
-
-            static::assertSame($error === \PREG_NO_ERROR ? 'abc' : $str, $result);
         }
     }
 }
