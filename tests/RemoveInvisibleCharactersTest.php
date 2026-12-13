@@ -176,7 +176,7 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
 
         // bidi controls are removed, not replaced: U+202E => "" => U+202E => "" => U+202E => ""
         static::assertSame(
-            "a?b",
+            'a?b',
             ASCII::remove_invisible_characters("a\xE2\xE2\xE2\xE2\x80\xAE\x80\xAE\x80\xAE\x80\xAE\x01b", false, '?', false)
         );
     }
@@ -213,7 +213,10 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
      * A PCRE failure returns the input unchanged (before: ""), and "preg_last_error()" tells the caller about it.
      *
      * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores
-     *       "pcre.backtrack_limit".
+     *       "pcre.backtrack_limit". The results are checked after the limit is restored, because PHPUnit itself
+     *       uses PCRE (PHPUnit 10 also for an assertion that passes). With PCRE2 (PHP >= 7.3) the limit makes the
+     *       call fail; some PHP 7.1 / 7.2 builds with PCRE 8.x still match this simple pattern, then the result must
+     *       be the cleaned string, never "" or a partly cleaned string.
      *
      * @runInSeparateProcess
      *
@@ -222,20 +225,30 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
     public function testPcreFailureReturnsTheInputUnchanged()
     {
+        $str = "a\x01b%00c";
+
         $oldJit = \ini_get('pcre.jit');
         $oldLimit = \ini_get('pcre.backtrack_limit');
         \ini_set('pcre.jit', '0');
         \ini_set('pcre.backtrack_limit', '0');
 
+        $results = [];
         try {
             foreach ([true, false] as $keepBasicControlCharacters) {
-                $str = "a\x01b%00c";
-                static::assertSame($str, ASCII::remove_invisible_characters($str, true, '', $keepBasicControlCharacters));
-                static::assertNotSame(\PREG_NO_ERROR, \preg_last_error());
+                $result = ASCII::remove_invisible_characters($str, true, '', $keepBasicControlCharacters);
+                $results[] = [$result, \preg_last_error()];
             }
         } finally {
             \ini_set('pcre.jit', (string) $oldJit);
             \ini_set('pcre.backtrack_limit', (string) $oldLimit);
+        }
+
+        foreach ($results as [$result, $error]) {
+            if ((int) \PCRE_VERSION >= 10) {
+                static::assertNotSame(\PREG_NO_ERROR, $error);
+            }
+
+            static::assertSame($error === \PREG_NO_ERROR ? 'abc' : $str, $result);
         }
     }
 }
