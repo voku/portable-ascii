@@ -516,11 +516,7 @@ final class ASCII
         bool $remove_invisible_characters = true,
         bool $remove_invalid_utf8 = true
     ): string {
-        if (
-            $remove_invalid_utf8
-            &&
-            \preg_match('//u', $str) !== 1
-        ) {
+        if ($remove_invalid_utf8) {
             $str = self::remove_invalid_utf8($str);
         }
 
@@ -543,13 +539,35 @@ final class ASCII
      * Remove invalid UTF-8 byte sequences (overlong forms, surrogates, code points above U+10FFFF,
      * truncated sequences and stray bytes) and keep everything else.
      *
-     * Only the invalid bytes are matches: the valid characters before them (whole ASCII runs at once) are skipped.
+     * Since PHP 8.3, mb_check_encoding() checks UTF-8 fast enough to return valid input (the usual case) early;
+     * on older versions the regex alone is faster than any check before it.
      *
      * @param string $str
      *
      * @return string
      */
     private static function remove_invalid_utf8(string $str): string
+    {
+        static $SUPPORT_FAST_UTF8_CHECK = null;
+
+        if ($SUPPORT_FAST_UTF8_CHECK === null) {
+            $SUPPORT_FAST_UTF8_CHECK = \PHP_VERSION_ID >= 80300 && \extension_loaded('mbstring');
+        }
+
+        return $SUPPORT_FAST_UTF8_CHECK === true && \mb_check_encoding($str, 'UTF-8')
+            ? $str
+            : self::remove_invalid_utf8_regex($str);
+    }
+
+    /**
+     * "remove_invalid_utf8()" with a regex: only the invalid bytes are matches, the valid characters before them
+     * (whole ASCII runs at once) are skipped.
+     *
+     * @param string $str
+     *
+     * @return string
+     */
+    private static function remove_invalid_utf8_regex(string $str): string
     {
         $result = \preg_replace('/\G(?:[\x00-\x7F]++|' . self::UTF8_MULTIBYTE_SEQUENCE . ')*+\K[\x80-\xFF]/', '', $str);
 
