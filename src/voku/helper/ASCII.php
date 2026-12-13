@@ -581,7 +581,8 @@ final class ASCII
      * @param string $str
      *
      * @return string
-     *                <p>The input unchanged if PCRE fails anyway ("preg_last_error()" reports it).</p>
+     *                <p>"" if PCRE fails anyway, as before: "clean()" must never return invalid UTF-8, and its later
+     *                regex calls reset "preg_last_error()", so the caller could not notice the failure.</p>
      */
     private static function remove_invalid_utf8_chunked(string $str): string
     {
@@ -603,7 +604,7 @@ final class ASCII
         | ( [\xC0-\xFF] )                             # invalid byte in range 11000000 - 11111111
         /x';
 
-        return \preg_replace($regex, '$1', $str) ?? $str;
+        return \preg_replace($regex, '$1', $str) ?? '';
     }
 
     /**

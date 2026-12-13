@@ -710,6 +710,43 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * If PCRE fails even for the bounded chunks, clean() fails closed: it returns "" (as before 3.0.0) and never the
+     * invalid input. The later regex calls in clean() reset "preg_last_error()", so the caller could not notice.
+     *
+     * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores
+     *       "pcre.backtrack_limit". The result is checked after the limit is restored, because PHPUnit itself uses
+     *       PCRE. With PCRE 8.x (PHP 7.1 / 7.2) it depends on the build whether the limit is hit, then the result
+     *       must be "" or the cleaned string, never the invalid input.
+     *
+     * @runInSeparateProcess
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function testCleanReturnsEmptyStringIfPcreFailsTwice()
+    {
+        $valid = \str_repeat('ä', 3000);
+
+        $jit = (string) \ini_get('pcre.jit');
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        \ini_set('pcre.jit', '0');
+        \ini_set('pcre.backtrack_limit', '100');
+
+        try {
+            $result = ASCII::clean($valid . "\xFF");
+        } finally {
+            \ini_set('pcre.jit', $jit);
+            \ini_set('pcre.backtrack_limit', $limit);
+        }
+
+        if (\PHP_VERSION_ID >= 70300) {
+            static::assertSame('', $result);
+        } else {
+            static::assertContains($result, ['', $valid]);
+        }
+    }
+
+    /**
      * Only tab, LF and CR count as ASCII control characters; DLE (\x10) and DC3 (\x13) are removed like the others.
      *
      * @return void
