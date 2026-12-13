@@ -783,9 +783,12 @@ final class ASCII
                     );
                     // INFO: PHP < 7.3 returns the rest of the string as the last part (not false) if PCRE fails; on
                     //       success, the last part holds only invalid bytes (or nothing), so a valid character there
-                    //       means PCRE failed
+                    //       means PCRE failed: "ENT_SUBSTITUTE" turns invalid bytes into U+FFFD, so a U+FFFD that is
+                    //       already there is checked first
                     if (
                         $parts === false
+                        ||
+                        \strpos($parts[\count($parts) - 1], "\u{FFFD}") !== false
                         ||
                         \str_replace(
                             "\u{FFFD}",
@@ -869,13 +872,14 @@ final class ASCII
             }
 
             $size -= \strlen($char);
-            // INFO: an escape that starts before the inserted replacement and ends in it is removed too (e.g.
-            //       "%0%00" with "0" as replacement => "0"), an escape wholly inside it is not
-            $insert_start = $size;
+            // INFO: an escape that starts before an inserted part and ends in it is removed too (e.g. "%0%00" with
+            //       "0" as replacement => "0"), an escape wholly inside one part is not; if a removal cuts a
+            //       replacement, its rest is inserted as a part of its own after the new replacement
             $inserts = [$insert];
             $inserts_count = 1;
             while ($inserts_count > 0) {
                 $insert = $inserts[--$inserts_count];
+                $insert_start = $size;
                 for ($j = 0, $insert_length = \strlen($insert); $j < $insert_length; ++$j) {
                     $stack[$size++] = $insert[$j];
 
@@ -883,7 +887,6 @@ final class ASCII
                         $char = (string) \substr($stack, $size - 3, 3);
                         if (isset($replacements[$char])) {
                             $size -= 3;
-                            $insert_start = $size;
                             $inserts[$inserts_count++] = (string) \substr($insert, $j + 1);
                             $inserts[$inserts_count++] = $replacements[$char];
 

@@ -34,6 +34,8 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
         static::assertSame('0', ASCII::remove_invisible_characters('%0%00', true, '0'));
         static::assertSame('a0b', ASCII::remove_invisible_characters('a%0%00b', true, '0'));
         static::assertSame('000x', ASCII::remove_invisible_characters('%0%0%0000x', true, '0'));
+        // ... also if it ends in the rest of a replacement that a removal cut ("%11" from "11%1" and "1%1")
+        static::assertSame('1111%1%1', ASCII::remove_invisible_characters('%0%00', true, '11%1'));
     }
 
     /**
