@@ -545,7 +545,13 @@ final class ASCII
      */
     private static function remove_invalid_utf8(string $str): string
     {
-        $result = \extension_loaded('mbstring') ? self::remove_invalid_utf8_mbstring($str) : false;
+        static $SUPPORT_MBSTRING = null;
+
+        if ($SUPPORT_MBSTRING === null) {
+            $SUPPORT_MBSTRING = \extension_loaded('mbstring');
+        }
+
+        $result = $SUPPORT_MBSTRING === true ? self::remove_invalid_utf8_mbstring($str) : false;
 
         return $result !== false ? $result : self::remove_invalid_utf8_regex($str);
     }
