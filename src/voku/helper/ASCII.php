@@ -979,6 +979,33 @@ final class ASCII
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
+        // Central Kurdish: the letter sequences of "ckb" (see build/generate_ckb_sequences.php) need the Kurdish
+        // letters, not their Arabic keyboard forms, and they can not see the start of a word: there "و" before another
+        // letter (not "وو") is the consonant "w" and "ی" before "و" / "ی" is "y" (a word that starts with a vowel is
+        // written with "ئ", e.g. وڵات "wlat", but ئومێد "umed")
+        if (
+            $language === self::CENTRAL_KURDISH_LANGUAGE_CODE
+            &&
+            !$replace_single_chars_only
+        ) {
+            // "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")
+            if (\preg_match('/\xD9[\x83\x89\x8A]/', $str)) {
+                $str = \str_replace(['ي', 'ى', 'ك'], ['ی', 'ی', 'ک'], $str);
+            }
+            $strTmp = \preg_replace(
+                [
+                    '/(?<![\p{L}\p{M}\x{200C}])و(?=(?!و)\p{L})/u',
+                    '/(?<![\p{L}\p{M}\x{200C}])ی(?=[وی])/u',
+                ],
+                ['w', 'y'],
+                $str
+            );
+            // INFO: "null" for invalid UTF-8, then the replacement below works without the start of the words
+            if ($strTmp !== null) {
+                $str = $strTmp;
+            }
+        }
+
         if (
             !$replace_extra_symbols
             &&

@@ -59,10 +59,27 @@ final class AsciiKurdishTest extends TestCase
             ['مێژووی', 'mejuy'],
             ['بووە', 'buwe'],
             ['کوردییەکان', 'kurdiyekan'],
+            ['ووەی', 'uwey'],
+            ['هاتووە', 'hatuwe'],
+            ['کوردییە', 'kurdiye'],
+            ['ئەنستیتوی', 'enstituy'],
+            // the start of a word: "و" before another letter is "w", "ی" before "و" / "ی" is "y"
+            // (a word that starts with a vowel is written with "ئ")
+            ['وڵات', 'wlat'],
+            ['ویست', 'wist'],
+            ['یورد', 'yurd'],
+            ['و', 'u'],
+            ['نان و ئاو', 'nan u aw'],
+            ['ئومێد', 'umed'],
+            ['(وڵات)', '(wlat)'],
             // Arabic keyboard forms of ک and ی
             ['كوردي', 'kurdi'],
             ['كۆيە', 'koye'],
             ['ڤيان', 'vyan'],
+            ['پياو', 'pyaw'],
+            ['مێژووي', 'mejuy'],
+            ['كوردى', 'kurdi'], // dotless final yeh
+            ['يورد', 'yurd'],
             // sentence and digits
             ['ڕۆژی نەورۆز لە هەولێر', 'roji newroz le hewler'],
             ['١٢٣', '123'],
@@ -71,6 +88,59 @@ final class AsciiKurdishTest extends TestCase
         foreach ($cases as [$input, $expected]) {
             self::assertSame($expected, ASCII::to_ascii($input, ASCII::CENTRAL_KURDISH_LANGUAGE_CODE), $input);
         }
+    }
+
+    /**
+     * Every run of up to 4 vowel letters / و / ی gives the result of the rule in build/generate_ckb_sequences.php,
+     * between consonants, at the start and at the end of a word, also with the Arabic keyboard form "ي" of "ی".
+     */
+    public function testCentralKurdishLetterSequencesFollowTheRule(): void
+    {
+        require_once __DIR__ . '/../build/generate_ckb_sequences.php';
+
+        $alphabet = ['و', 'ی', 'ا', 'ە', 'ێ', 'ۆ'];
+        $inputs = [];
+        $expected = [];
+        $runs = [''];
+        for ($length = 1; $length <= 4; ++$length) {
+            $longerRuns = [];
+            foreach ($runs as $run) {
+                foreach ($alphabet as $letter) {
+                    $longerRuns[] = $run . $letter;
+                }
+            }
+            $runs = $longerRuns;
+
+            foreach ($runs as $run) {
+                $rule = \ckb_rule($run);
+
+                // the start of a word: "و" before another letter (not "وو") is "w", "ی" before "و" / "ی" is "y",
+                // then the rest of the run follows a consonant
+                $ruleAtTheStart = $rule;
+                if (\strpos($run, 'و') === 0 && \strpos($run, 'وو') !== 0) {
+                    $ruleAtTheStart = 'w' . \ckb_rule(\substr($run, \strlen('و')));
+                } elseif (\strpos($run, 'یو') === 0 || \strpos($run, 'یی') === 0) {
+                    $ruleAtTheStart = 'y' . \ckb_rule(\substr($run, \strlen('ی')));
+                }
+
+                foreach (
+                    [
+                        'ب' . $run . 'ب' => 'b' . $rule . 'b',
+                        'ب' . $run => 'b' . $rule,
+                        $run . 'ب' => $ruleAtTheStart . 'b',
+                        'ب' . \str_replace('ی', 'ي', $run) . 'ب' => 'b' . $rule . 'b',
+                    ] as $input => $output
+                ) {
+                    $input = (string) $input;
+                    self::assertSame($output, ASCII::to_ascii($input, 'ckb'), $input);
+                    $inputs[] = $input;
+                    $expected[] = $output;
+                }
+            }
+        }
+
+        // inputs longer than 64 bytes take a different replacement path
+        self::assertSame(\implode(' ', $expected), ASCII::to_ascii(\implode(' ', $inputs), 'ckb'));
     }
 
     /**
@@ -121,6 +191,9 @@ final class AsciiKurdishTest extends TestCase
             ['ar', 'كانوا', 'kanoa', 'kanoa'],
             ['ar', 'طاووس', 'taoos', 'taoos'],
             ['ar', 'السلام عليكم', 'alslam aalykm', 'alslam aalykm'],
+            // the start of a word and "ى" are Kurdish rules ("ckb") only
+            ['ar', 'وزير', 'ozyr', 'ozyr'],
+            ['ar', 'موسى', 'mos', 'mos'],
             ['ur', 'اور', 'aor', 'aor'],
             ['ur', 'ہوائی', 'hoayy', 'oayy'],
             ['ur', 'اردو زبان', 'ardo zban', 'ardo zban'],
