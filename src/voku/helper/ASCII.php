@@ -929,7 +929,8 @@ final class ASCII
      * by default. The language or locale of the source string can be supplied
      * for language-specific transliteration in any of the following formats:
      * en, en_GB, or en-GB. For example, passing "de" results in "äöü" mapping
-     * to "aeoeue" rather than "aou" as in other languages.
+     * to "aeoeue" rather than "aou" as in other languages. Malformed UTF-8 byte
+     * sequences are removed, the valid characters around them are converted.
      *
      * EXAMPLE: <code>
      * ASCII::to_ascii('�Düsseldorf�', 'en'); // Dusseldorf
@@ -1054,31 +1055,17 @@ final class ASCII
             return $str;
         }
 
-        // invalid UTF-8: apply replacement map first, then clean up.
-        // strtr() can match partial byte sequences from malformed UTF-8 against
-        // valid lookup keys, producing incorrect output, so we must fall back to
-        // the clean-then-transliterate path for invalid input.
+        // invalid UTF-8: strtr() could match a part of a malformed byte sequence against a valid key, so only the
+        // malformed byte sequences are removed (as in ASCII::clean()), then the valid characters are converted as usual
         if (\preg_match('//u', $str) !== 1) {
-            self::prepareAsciiMaps();
-
-            if (!isset(self::$ASCII_MAPS[$language])) {
-                $use_transliterate = true;
-            }
-
-            if ($use_transliterate) {
-                $str = self::to_transliterate($str, null, false);
-            }
-
-            if ($remove_unsupported_chars) {
-                if (!\preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str)) {
-                    return $str;
-                }
-
-                $str = (string) \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
-                $str = (string) \preg_replace('/' . self::$REGEX_ASCII . '/', '', $str);
-            }
-
-            return $str;
+            return self::to_ascii(
+                self::clean($str, false, false, false, false),
+                $language,
+                $remove_unsupported_chars,
+                $replace_extra_symbols,
+                $use_transliterate,
+                $replace_single_chars_only
+            );
         }
 
         self::prepareAsciiMaps();

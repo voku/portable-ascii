@@ -142,7 +142,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'deja vu'                                  => 'deja vu',
             'déjà vu'                                  => 'deja vu',
             'déjà σσς iıii'                            => 'deja sss iiii',
-            "test\x80-\xBFöäü"                         => 'test-',
+            "test\x80-\xBFöäü"                         => 'test-oau',
             'Internationalizaetion'                    => 'Internationalizaetion',
             "中 - &#20013; - %&? - \xc2\x80"            => ' - &#20013; - %&? - ',
             'Un été brûlant sur la côte'               => 'Un ete brulant sur la cote',
