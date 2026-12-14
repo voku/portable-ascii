@@ -160,6 +160,10 @@ if (\realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
         exit(0);
     }
 
-    \file_put_contents($file, $new);
+    if (\file_put_contents($file, $new) !== \strlen($new)) {
+        \fwrite(\STDERR, "could not write $file\n");
+        exit(1);
+    }
+
     echo 'written: ' . (\count($lines) - 2) . " keys\n";
 }
