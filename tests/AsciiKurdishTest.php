@@ -149,7 +149,7 @@ final class AsciiKurdishTest extends TestCase
     public function testSharedLetterSequencesStayLetterByLetterForOtherLanguages(): void
     {
         $sequences = ['وا', 'او', 'وو', 'یی', 'یا', 'ای', 'وای', 'واو', 'یای', 'یاو', 'ووا', 'ووی', 'ووو', 'اوا', 'ییا'];
-        foreach (ASCII::charsArrayWithSingleLanguageValues(false, false) as $key => $value) {
+        foreach (\array_keys(ASCII::charsArrayWithSingleLanguageValues(false, false)) as $key) {
             $key = (string) $key;
             if (
                 \preg_match('/^[\x{0600}-\x{06FF}]{2,}$/u', $key) === 1
