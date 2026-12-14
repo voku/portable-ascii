@@ -605,7 +605,7 @@ final class ASCII
             return true;
         }
 
-        return !\preg_match('/' . self::$REGEX_ASCII . '/', $str);
+        return \preg_match('/' . self::$REGEX_ASCII . '/', $str) === 0;
     }
 
     /**
@@ -1005,7 +1005,7 @@ final class ASCII
         if (
             !$replace_extra_symbols
             &&
-            !\preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str)
+            \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str) === 0
         ) {
             return $str;
         }
@@ -1059,7 +1059,7 @@ final class ASCII
                 }
 
                 if ($remove_unsupported_chars) {
-                    if (!\preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str)) {
+                    if (\preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str) === 0) {
                         return $str;
                     }
 
@@ -1078,7 +1078,7 @@ final class ASCII
         if (
             !$replace_extra_symbols
             &&
-            !\preg_match('/[\x80-\xFF]/', $str)
+            \preg_match('/[\x80-\xFF]/', $str) === 0
         ) {
             if ($remove_unsupported_chars) {
                 $str = (string) \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
@@ -1129,7 +1129,7 @@ final class ASCII
         }
 
         if ($remove_unsupported_chars) {
-            if (!\preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str)) {
+            if (\preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str) === 0) {
                 return $str;
             }
 
@@ -1234,7 +1234,7 @@ final class ASCII
             &&
             self::get_language($language) === self::ENGLISH_LANGUAGE_CODE
             &&
-            !\preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str)
+            \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str) === 0
         ) {
             // Pure printable ASCII does not need transliteration or remapping.
         } else {
@@ -1318,12 +1318,12 @@ final class ASCII
         if (
             isset($str[63])
             &&
-            !\preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str)
+            \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str) === 0
         ) {
             return $str;
         }
 
-        if (\preg_match('/' . self::$REGEX_ASCII . '/', $str) === 1) {
+        if (\preg_match('/' . self::$REGEX_ASCII . '/', $str) !== 0) {
             // Prefix the cache key so unknown=null does not collide with an
             // explicit fallback string such as "\x00".
             $unknownCacheKey = $unknown === null
@@ -1347,7 +1347,7 @@ final class ASCII
             }
 
             // Keep warm-path ASCII hits on the single return below for mutation stability.
-            if (\preg_match('/' . self::$REGEX_ASCII . '/', $str) === 1) {
+            if (\preg_match('/' . self::$REGEX_ASCII . '/', $str) !== 0) {
                 // only run the heavy clean() regex when the string has invalid UTF-8
                 if (\preg_match('//u', $str) === 1) {
                     $str = self::pre_clean_transliteration_input($str, $unknown);

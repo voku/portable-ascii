@@ -123,4 +123,56 @@ final class AsciiMalformedUtf8Test extends \PHPUnit\Framework\TestCase
         static::assertSame('ae中', ASCII::to_ascii("ä\xFF中", ASCII::GERMAN_LANGUAGE_CODE, false));
         static::assertSame('', ASCII::to_ascii("\xC0\xBC\xE0\x80\xAF\xC0\x80"));
     }
+
+    /**
+     * If PCRE fails (here: "pcre.recursion_limit" = 1 without JIT, where even "/[\x80-\xFF]/" fails), the ASCII
+     * fast paths must not take the failure for "no non-ASCII byte" and return the input unchanged: the result is ""
+     * (or, if the limit is not hit, the converted string), never malformed UTF-8, and is_ascii() is false.
+     *
+     * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores the limit. The results
+     *       are checked after the limits are restored, because PHPUnit itself uses PCRE.
+     *
+     * @runInSeparateProcess
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function testNoMalformedBytesAreReturnedIfPcreFails()
+    {
+        $inputs = ["ab\xFF", 'Düsseldorf' . "\xE2\x82", \str_repeat('a', 100) . "\xC0\xBC"];
+        $results = [];
+
+        $jit = (string) \ini_get('pcre.jit');
+        $limit = (string) \ini_get('pcre.recursion_limit');
+        \ini_set('pcre.jit', '0');
+        \ini_set('pcre.recursion_limit', '1');
+
+        try {
+            foreach ($inputs as $input) {
+                $results[] = [$input, 'is_ascii', ASCII::is_ascii($input)];
+                $results[] = [$input, 'to_ascii', ASCII::to_ascii($input, ASCII::GERMAN_LANGUAGE_CODE)];
+                $results[] = [$input, 'to_ascii (keep)', ASCII::to_ascii($input, ASCII::GERMAN_LANGUAGE_CODE, false)];
+                $results[] = [$input, 'to_transliterate', ASCII::to_transliterate($input)];
+                $results[] = [$input, 'to_slugify', ASCII::to_slugify($input)];
+                $results[] = [$input, 'to_filename', ASCII::to_filename($input)];
+            }
+        } finally {
+            \ini_set('pcre.jit', $jit);
+            \ini_set('pcre.recursion_limit', $limit);
+        }
+
+        foreach ($results as [$input, $method, $result]) {
+            $message = $method . '(' . \bin2hex($input) . ')';
+
+            if ($method === 'is_ascii') {
+                static::assertFalse($result, $message);
+
+                continue;
+            }
+
+            static::assertIsString($result, $message);
+            static::assertNotSame($input, $result, $message);
+            static::assertSame(1, \preg_match('//u', $result), $message);
+        }
+    }
 }
