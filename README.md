@@ -326,7 +326,8 @@ replaced with their closest ASCII counterparts, and the rest are removed
 by default. The language or locale of the source string can be supplied
 for language-specific transliteration in any of the following formats:
 en, en_GB, or en-GB. For example, passing "de" results in "äöü" mapping
-to "aeoeue" rather than "aou" as in other languages.
+to "aeoeue" rather than "aou" as in other languages. Malformed UTF-8 byte
+sequences are removed, the valid characters around them are converted.
 
 EXAMPLE: <code>
 ASCII::to_ascii('�Düsseldorf�', 'en'); // Dusseldorf

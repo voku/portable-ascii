@@ -65,4 +65,11 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Duesseldorf', ASCII::to_ascii('Düsseldorf', 'de'));
         static::assertSame('namaste', ASCII::to_slugify('नमस्ते'));
     }
+
+    public function testToAsciiKeepsValidCharactersNextToMalformedBytes()
+    {
+        static::assertSame('Duesseldorf', ASCII::to_ascii("Düsseldorf\xE2\x82", 'de'));
+        static::assertSame('hewler', ASCII::to_ascii("هەولێر\xFF", 'ckb'));
+        static::assertSame('b', ASCII::to_ascii("ب\xFF"));
+    }
 }
