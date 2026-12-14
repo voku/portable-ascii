@@ -41,14 +41,16 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     /**
      * Deeply nested escapes need one pass, not one pass per level (before: about 11 ms for 1500 levels, quadratic).
      *
+     * The time is compared between two input sizes, not with a fixed limit, which a slow runner (e.g. PHP 7.1 with
+     * code coverage) can exceed: 10 times the levels need about 10 times the time, quadratic time about 100 times.
+     *
      * @return void
      */
     public function testNestedUrlEncodedControlCharactersNeedLinearTime()
     {
-        $levels = 50000;
+        $levels = 20000;
         $str = \str_repeat('%0', $levels) . \str_repeat('0', $levels) . 'x';
 
-        $start = \microtime(true);
         static::assertSame('x', ASCII::remove_invisible_characters($str, true));
         static::assertSame('x', ASCII::remove_invisible_characters($str, true, '', false));
         static::assertSame(
@@ -56,7 +58,21 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
             ASCII::remove_invisible_characters($str, true, '?')
         );
         static::assertSame(\str_repeat('0', $levels) . 'x', ASCII::remove_invisible_characters($str, true, '0'));
-        static::assertLessThan(5.0, \microtime(true) - $start);
+
+        // the fastest of three runs, so that a pause of the runner does not count
+        $time = static function (int $levels): float {
+            $str = \str_repeat('%0', $levels) . \str_repeat('0', $levels) . 'x';
+            $fastest = \INF;
+            for ($run = 0; $run < 3; ++$run) {
+                $start = \microtime(true);
+                ASCII::remove_invisible_characters($str, true);
+                $fastest = \min($fastest, \microtime(true) - $start);
+            }
+
+            return $fastest;
+        };
+
+        static::assertLessThan(30.0, $time($levels) / $time(\intdiv($levels, 10)));
     }
 
     /**

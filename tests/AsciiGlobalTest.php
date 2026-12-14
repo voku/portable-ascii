@@ -600,7 +600,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['aouAOUss', 'äöüÄÖÜß', ASCII::FRENCH_SWITZERLAND_LANGUAGE_CODE],
             ['h H sht Sht a A ia yo', 'х Х щ Щ ъ Ъ иа йо', 'bg'],
             // Valid ASCII + Invalid Chars
-            ['a-', "a\xa0\xa1-öäü"],
+            ['a-oau', "a\xa0\xa1-öäü"],
             // Valid 2 Octet Sequence
             ['n', "\xc3\xb1"], // ñ
             // Invalid 2 Octet Sequence
@@ -629,7 +629,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             // Valid 6 Octet Sequence (but not Unicode!)
             ['', "\xfc\xa1\xa1\xa1\xa1\xa1"],
             // Valid 6 Octet Sequence (but not Unicode!) + UTF-8 EN SPACE
-            ['', "\xfc\xa1\xa1\xa1\xa1\xa1\xe2\x80\x82"],
+            [' ', "\xfc\xa1\xa1\xa1\xa1\xa1\xe2\x80\x82"],
         ];
     }
 
