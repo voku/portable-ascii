@@ -178,7 +178,7 @@ final class ASCII
      *
      * @var string
      */
-    private static $REGEX_ASCII = "[^\x09\x10\x13\x0A\x0D\x20-\x7E]";
+    private static $REGEX_ASCII = "[^\x09\x0A\x0D\x20-\x7E]";
 
     private const REGEX_PRINTABLE_ASCII = '[^\x20-\x7E]';
 
@@ -246,7 +246,13 @@ final class ASCII
      *
      * @var string
      */
-    private const UTF8_MULTIBYTE_SEQUENCE_RX = '/[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE-\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}/';
+    /**
+     * A valid multibyte UTF-8 sequence (no overlong forms, no surrogates, nothing above U+10FFFF); the alternatives
+     * start with different lead bytes, the common 2- and 3-byte ones are tried first.
+     */
+    private const UTF8_MULTIBYTE_SEQUENCE = '[\xC2-\xDF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xE0[\xA0-\xBF][\x80-\xBF]|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}';
+
+    private const UTF8_MULTIBYTE_SEQUENCE_RX = '/' . self::UTF8_MULTIBYTE_SEQUENCE . '/';
 
 
     /**
@@ -512,26 +518,53 @@ final class ASCII
         bool $remove_invisible_characters = true,
         bool $remove_invalid_utf8 = true
     ): string {
-        // http://stackoverflow.com/questions/1401317/remove-non-utf8-characters-from-string
-        // caused connection reset problem on larger strings
-
         if ($remove_invalid_utf8) {
-            $regex = '/
-              (
-                (?: [\x00-\x7F]                           # single-byte sequences   0xxxxxxx
-                |   [\xC2-\xDF][\x80-\xBF]                # double-byte sequences   110xxxxx 10xxxxxx
-                |   \xE0[\xA0-\xBF][\x80-\xBF]            # triple-byte sequences   excluding overlongs
-                |   [\xE1-\xEC\xEE-\xEF][\x80-\xBF]{2}    # triple-byte sequences   excluding surrogates
-                |   \xED[\x80-\x9F][\x80-\xBF]            # triple-byte sequences   excluding surrogates
-                |   \xF0[\x90-\xBF][\x80-\xBF]{2}         # quadruple-byte sequences excluding overlongs
-                |   [\xF1-\xF3][\x80-\xBF]{3}             # quadruple-byte sequences
-                |   \xF4[\x80-\x8F][\x80-\xBF]{2}         # quadruple-byte sequences up to U+10FFFF
-                ){1,100}                                  # ...one or more times
-              )
-            | ( [\x80-\xBF] )                             # invalid byte in range 10000000 - 10111111
-            | ( [\xC0-\xFF] )                             # invalid byte in range 11000000 - 11111111
-            /x';
-            $str = (string) \preg_replace($regex, '$1', $str);
+            /**
+             * @psalm-suppress ImpureStaticVariable
+             *
+             * @var bool|null
+             */
+            static $SUPPORT_MB_CHECK = null;
+
+            if ($SUPPORT_MB_CHECK === null) {
+                $SUPPORT_MB_CHECK = \PHP_VERSION_ID >= 80300 && \extension_loaded('mbstring');
+            }
+
+            // since PHP 8.3, "mb_check_encoding()" is fast enough to return valid input (the usual case) early;
+            // on older versions the regex alone is faster than any check before it
+            if ($SUPPORT_MB_CHECK !== true || !\mb_check_encoding($str, 'UTF-8')) {
+                // remove overlong forms, surrogates, code points above U+10FFFF, truncated sequences and stray bytes:
+                // only the invalid bytes match, the valid characters before them (whole ASCII runs at once) are skipped
+                $str_tmp = \preg_replace('/\G(?:[\x00-\x7F]++|' . self::UTF8_MULTIBYTE_SEQUENCE . ')*+\K[\x80-\xFF]/', '', $str);
+
+                if ($str_tmp === null) {
+                    // PCRE can fail on very long input (e.g. "pcre.backtrack_limit" without JIT): use the old regex,
+                    // its chunks of at most 100 characters per match keep it from hitting the limit
+                    //
+                    // http://stackoverflow.com/questions/1401317/remove-non-utf8-characters-from-string
+                    $regex = '/
+                      (
+                        (?: [\x00-\x7F]                           # single-byte sequences   0xxxxxxx
+                        |   [\xC2-\xDF][\x80-\xBF]                # double-byte sequences   110xxxxx 10xxxxxx
+                        |   \xE0[\xA0-\xBF][\x80-\xBF]            # triple-byte sequences   excluding overlongs
+                        |   [\xE1-\xEC\xEE-\xEF][\x80-\xBF]{2}    # triple-byte sequences   excluding surrogates
+                        |   \xED[\x80-\x9F][\x80-\xBF]            # triple-byte sequences   excluding surrogates
+                        |   \xF0[\x90-\xBF][\x80-\xBF]{2}         # quadruple-byte sequences excluding overlongs
+                        |   [\xF1-\xF3][\x80-\xBF]{3}             # quadruple-byte sequences
+                        |   \xF4[\x80-\x8F][\x80-\xBF]{2}         # quadruple-byte sequences up to U+10FFFF
+                        ){1,100}                                  # ...one or more times
+                      )
+                    | ( [\x80-\xBF] )                             # invalid byte in range 10000000 - 10111111
+                    | ( [\xC0-\xFF] )                             # invalid byte in range 11000000 - 11111111
+                    /x';
+
+                    // if PCRE fails anyway, return "" as before: never invalid UTF-8, and the regex calls below
+                    // reset "preg_last_error()", so the caller could not notice the failure
+                    $str_tmp = \preg_replace($regex, '$1', $str) ?? '';
+                }
+
+                $str = $str_tmp;
+            }
         }
 
         if ($normalize_whitespace) {

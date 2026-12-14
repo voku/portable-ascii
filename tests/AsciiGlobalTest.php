@@ -634,6 +634,147 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * clean() removes every invalid UTF-8 sequence and keeps the valid characters around it.
+     *
+     * @return void
+     */
+    public function testCleanRemovesInvalidUtf8()
+    {
+        foreach (self::invalidUtf8Cases() as $input => $expected) {
+            static::assertSame($expected, ASCII::clean((string) $input, false, false, false, false), \bin2hex((string) $input));
+        }
+
+        // the invalid bytes stay when $remove_invalid_utf8 is false
+        static::assertSame("ab\xC3cd", ASCII::clean("ab\xC3cd", false, false, false, false, false));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function invalidUtf8Cases(): array
+    {
+        return [
+            "ab\xC3cd"                       => 'abcd',      // truncated 2-byte sequence
+            "\xC3\x28"                        => '(',         // lead byte + ASCII
+            "a\xC0\x80b"                      => 'ab',        // overlong NUL
+            "a\xE0\x80\xAFb"                  => 'ab',        // overlong "/"
+            "a\xED\xA0\x80b"                  => 'ab',        // UTF-16 surrogate
+            "a\xF4\x90\x80\x80b"              => 'ab',        // above U+10FFFF
+            "a\xF0\x9D\x84b"                  => 'ab',        // truncated 4-byte sequence
+            "\x80\xBF\xFE\xFF"                => '',          // stray bytes only
+            "ä\xFF€\xE2\x82𝄞"                => 'ä€𝄞',
+            'ä€𝄞 valid'                      => 'ä€𝄞 valid',
+        ];
+    }
+
+    /**
+     * Long input: whole valid runs are skipped, the invalid bytes at the start, in the middle and at the end go.
+     *
+     * @return void
+     */
+    public function testCleanRemovesInvalidUtf8FromLongInput()
+    {
+        $valid = \str_repeat('日本語 Ελληνικά 𝄞 abc ', 20000); // about 600 KB
+
+        static::assertSame(
+            $valid . $valid,
+            ASCII::clean("\xC3" . $valid . "\xED\xA0\x80" . $valid . "\xE2\x82", false, false, false, false)
+        );
+    }
+
+    /**
+     * If PCRE fails (here: a low "pcre.backtrack_limit" without JIT, hit by the long valid prefix), clean() uses the
+     * old chunked regex and gives the same result for every case.
+     *
+     * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores
+     *       "pcre.backtrack_limit". The results are checked after the limit is restored, because PHPUnit itself uses
+     *       PCRE. With PCRE 8.x (PHP 7.1 / 7.2) it depends on the build whether the limit is hit, the result is the
+     *       same either way.
+     *
+     * @runInSeparateProcess
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function testCleanRemovesInvalidUtf8IfPcreFails()
+    {
+        $prefix = \str_repeat('日本語', 2000);
+        $results = [];
+
+        $jit = (string) \ini_get('pcre.jit');
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        \ini_set('pcre.jit', '0');
+        \ini_set('pcre.backtrack_limit', '5000');
+
+        try {
+            foreach (self::invalidUtf8Cases() as $input => $expected) {
+                $results[\bin2hex((string) $input)] = [$prefix . $expected, ASCII::clean($prefix . $input, false, false, false, false)];
+            }
+        } finally {
+            \ini_set('pcre.jit', $jit);
+            \ini_set('pcre.backtrack_limit', $limit);
+        }
+
+        foreach ($results as $message => [$expected, $actual]) {
+            static::assertSame($expected, $actual, (string) $message);
+        }
+    }
+
+    /**
+     * If PCRE fails even for the bounded chunks, clean() fails closed: it returns "" (as before 3.0.0) and never the
+     * invalid input. The later regex calls in clean() reset "preg_last_error()", so the caller could not notice.
+     *
+     * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores
+     *       "pcre.backtrack_limit". The result is checked after the limit is restored, because PHPUnit itself uses
+     *       PCRE. With PCRE 8.x (PHP 7.1 / 7.2) it depends on the build whether the limit is hit, then the result
+     *       must be "" or the cleaned string, never the invalid input.
+     *
+     * @runInSeparateProcess
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function testCleanReturnsEmptyStringIfPcreFailsTwice()
+    {
+        $valid = \str_repeat('ä', 3000);
+
+        $jit = (string) \ini_get('pcre.jit');
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        \ini_set('pcre.jit', '0');
+        \ini_set('pcre.backtrack_limit', '100');
+
+        try {
+            $result = ASCII::clean($valid . "\xFF");
+        } finally {
+            \ini_set('pcre.jit', $jit);
+            \ini_set('pcre.backtrack_limit', $limit);
+        }
+
+        if (\PHP_VERSION_ID >= 70300) {
+            static::assertSame('', $result);
+        } else {
+            static::assertContains($result, ['', $valid]);
+        }
+    }
+
+    /**
+     * Only tab, LF and CR count as ASCII control characters; DLE (\x10) and DC3 (\x13) are removed like the others.
+     *
+     * @return void
+     */
+    public function testControlCharactersDleAndDc3()
+    {
+        foreach (["\x01", "\x10", "\x13", "\x1B", "\x7F"] as $char) {
+            static::assertFalse(ASCII::is_ascii('a' . $char . 'b'), \bin2hex($char));
+            static::assertSame('ab', ASCII::to_ascii('a' . $char . 'b'), \bin2hex($char));
+            static::assertSame('aab', ASCII::to_ascii('ä' . $char . 'ab'), \bin2hex($char));
+            static::assertSame(\str_repeat('a', 40) . 'b', ASCII::to_ascii(\str_repeat('ä', 40) . $char . 'b'), \bin2hex($char));
+        }
+
+        static::assertTrue(ASCII::is_ascii("a\tb\nc\rd"));
+    }
+
+    /**
      * @noinspection DuplicatedCode
      */
     public function testCleanParameter()
