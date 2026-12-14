@@ -98,44 +98,29 @@ final class AsciiKurdishTest extends TestCase
     {
         require_once __DIR__ . '/../build/generate_ckb_sequences.php';
 
-        $alphabet = ['و', 'ی', 'ا', 'ە', 'ێ', 'ۆ'];
         $inputs = [];
         $expected = [];
-        $runs = [''];
-        for ($length = 1; $length <= 4; ++$length) {
-            $longerRuns = [];
-            foreach ($runs as $run) {
-                foreach ($alphabet as $letter) {
-                    $longerRuns[] = $run . $letter;
-                }
+        foreach (\ckbRuns() as $run) {
+            $rule = \ckbRule($run);
+
+            // the start of a word: "و" before another letter (not "وو") is "w", "ی" before "و" / "ی" is "y",
+            // then the rest of the run follows a consonant
+            $ruleAtTheStart = $rule;
+            if (\preg_match('/^(?:و(?!و)|ی[وی])/u', $run) === 1) {
+                $ruleAtTheStart = (\strpos($run, 'و') === 0 ? 'w' : 'y') . \ckbRule(\substr($run, 2)); // "و" and "ی" have 2 bytes
             }
-            $runs = $longerRuns;
 
-            foreach ($runs as $run) {
-                $rule = \ckb_rule($run);
-
-                // the start of a word: "و" before another letter (not "وو") is "w", "ی" before "و" / "ی" is "y",
-                // then the rest of the run follows a consonant
-                $ruleAtTheStart = $rule;
-                if (\strpos($run, 'و') === 0 && \strpos($run, 'وو') !== 0) {
-                    $ruleAtTheStart = 'w' . \ckb_rule(\substr($run, \strlen('و')));
-                } elseif (\strpos($run, 'یو') === 0 || \strpos($run, 'یی') === 0) {
-                    $ruleAtTheStart = 'y' . \ckb_rule(\substr($run, \strlen('ی')));
-                }
-
-                foreach (
-                    [
-                        'ب' . $run . 'ب' => 'b' . $rule . 'b',
-                        'ب' . $run => 'b' . $rule,
-                        $run . 'ب' => $ruleAtTheStart . 'b',
-                        'ب' . \str_replace('ی', 'ي', $run) . 'ب' => 'b' . $rule . 'b',
-                    ] as $input => $output
-                ) {
-                    $input = (string) $input;
-                    self::assertSame($output, ASCII::to_ascii($input, 'ckb'), $input);
-                    $inputs[] = $input;
-                    $expected[] = $output;
-                }
+            $cases = [
+                'ب' . $run . 'ب' => 'b' . $rule . 'b',
+                'ب' . $run => 'b' . $rule,
+                $run . 'ب' => $ruleAtTheStart . 'b',
+                'ب' . \str_replace('ی', 'ي', $run) . 'ب' => 'b' . $rule . 'b',
+            ];
+            foreach ($cases as $input => $output) {
+                $input = (string) $input;
+                self::assertSame($output, ASCII::to_ascii($input, 'ckb'), $input);
+                $inputs[] = $input;
+                $expected[] = $output;
             }
         }
 
