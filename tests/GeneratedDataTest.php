@@ -20,6 +20,7 @@ final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
 
     public function testCentralKurdishSequencesAreUpToDate()
     {
+        // skipcq: PHP-A1009 - fixed command: the PHP binary and a repository script, both escaped, no user input
         \exec(\escapeshellarg(\PHP_BINARY) . ' ' . \escapeshellarg(__DIR__ . '/../build/generate_ckb_sequences.php') . ' --check 2>&1', $output, $exitCode);
 
         static::assertSame(0, $exitCode, \implode("\n", $output));
