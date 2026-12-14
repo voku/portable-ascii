@@ -75,7 +75,9 @@ final class AsciiMalformedUtf8Test extends \PHPUnit\Framework\TestCase
             ASCII::GERMAN_LANGUAGE_CODE            => ['Düs', 'seldorf £'],
             ASCII::ARABIC_LANGUAGE_CODE            => ['السلام ', 'عليكم'],
             ASCII::CENTRAL_KURDISH_LANGUAGE_CODE   => ['ڕۆژی نەو', 'رۆز لە هەولێر'],
-            ASCII::ENGLISH_LANGUAGE_CODE           => ['déjà σσς ', 'iıii 中文 ①'],
+            // a control character, a bidi control and "‹" are kept (with $remove_unsupported_chars = false) or
+            // converted as in valid input: clean() is called only to remove the malformed byte sequences
+            ASCII::ENGLISH_LANGUAGE_CODE           => ['déjà σσς ', "iıii 中文 ①\x01\u{202A}‹"],
             'xx'                                   => ['déjà ', 'vu 中文'],
         ];
         $options = [
@@ -84,6 +86,7 @@ final class AsciiMalformedUtf8Test extends \PHPUnit\Framework\TestCase
             [true, true, false, false],
             [true, false, true, false],
             [true, false, false, true],
+            [false, true, false, false],
         ];
 
         foreach ($texts as $language => [$before, $after]) {
