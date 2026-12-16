@@ -47,6 +47,38 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame('? ok', ASCII::to_transliterate('😀 ok'));
     }
 
+    /**
+     * intl is skipped only if the language maps left no non-ASCII byte; if that check fails (here:
+     * "pcre.recursion_limit" = 1 without JIT), intl still runs.
+     *
+     * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores the limit.
+     *
+     * @runInSeparateProcess
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function testIntlRunsIfTheAsciiCheckFails()
+    {
+        if (!\extension_loaded('intl')) {
+            static::markTestSkipped('intl is not loaded');
+        }
+
+        $jit = (string) \ini_get('pcre.jit');
+        $limit = (string) \ini_get('pcre.recursion_limit');
+        \ini_set('pcre.jit', '0');
+        \ini_set('pcre.recursion_limit', '1');
+
+        try {
+            $result = ASCII::to_transliterate('中文');
+        } finally {
+            \ini_set('pcre.jit', $jit);
+            \ini_set('pcre.recursion_limit', $limit);
+        }
+
+        static::assertSame('zhong wen', $result);
+    }
+
     public function testWhitespaceNormalisationStillApplies()
     {
         static::assertSame('a b c d', ASCII::to_transliterate("a\u{3000}b\u{1680}c\u{FFA0}d"));
