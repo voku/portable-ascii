@@ -61,7 +61,7 @@ final class AsciiReplaceMapTest extends TestCase
      */
     public static function provideShortStrings(): iterable
     {
-        // up to 64 bytes and more than 8 non-ASCII characters: the map of long strings first, then narrowed
+        // up to 64 bytes and more than 8 non-ASCII characters: the map of long strings
         yield 'Greek, keys of two characters' => ['el', 'ουρανός άγγελος Ευρώπη ΑΥΤΟ'];
         yield 'Cyrillic and a key that starts with ASCII' => ['ru', "Съешь ещё S\u{0300} этих булок"];
         yield 'Latin, combining marks' => ['en', "S\u{0300}ö a\u{0327}ä i\u{0307}ü ßéèêë"];
@@ -80,8 +80,8 @@ final class AsciiReplaceMapTest extends TestCase
             return ASCII::to_ascii($word, $language, false);
         }, \explode(' ', $str)));
 
-        // the first call caches the map of long strings, the second narrows it, the third uses the narrowed map (the
-        // map is cached by the non-ASCII characters, the output by the whole string: a different number each time)
+        // the first call caches the map of long strings, the others use it (the map is cached by the non-ASCII
+        // characters, the output by the whole string: a different number each time)
         for ($i = 1; $i <= 3; ++$i) {
             self::assertSame($expected . ' ' . $i, ASCII::to_ascii($str . ' ' . $i, $language, false), 'call ' . $i);
         }

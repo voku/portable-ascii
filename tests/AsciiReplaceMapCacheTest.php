@@ -15,21 +15,18 @@ use voku\helper\ASCII;
 final class AsciiReplaceMapCacheTest extends TestCase
 {
     /**
-     * @param array<string, array<string, string>>|null $keysByFirstChar
-     *
      * @return array<string, string>
      */
     private static function replaceMap(
         string $str,
         string $cacheKey,
         array $mapByFirstByte,
-        ?array &$keysByFirstChar = null,
         ?bool $leaveOutAbsentKeys = null
     ): array {
         $method = new \ReflectionMethod(ASCII::class, 'to_ascii_replace_map');
         $method->setAccessible(true);
 
-        $args = [$str, $cacheKey, $mapByFirstByte, &$keysByFirstChar];
+        $args = [$str, $cacheKey, $mapByFirstByte];
         if ($leaveOutAbsentKeys !== null) {
             $args[] = $leaveOutAbsentKeys;
         }
@@ -100,23 +97,16 @@ final class AsciiReplaceMapCacheTest extends TestCase
         $present = $all;
         unset($present['a.'], $present['жа']);
 
-        static::assertSame($all, self::replaceMap($str, $cacheKey, $map, $keysByFirstChar));
-        static::assertSame($all, self::replaceMap($str, $cacheKey, $map, $keysByFirstChar, false));
-        static::assertSame(
-            [
-                ''  => ['1/2' => 'half', 'a.' => 'X', 'ab' => 'Y', 'c' => 'C'],
-                'ж' => ['жа' => 'ZHA', 'жо' => 'ZHO'],
-            ],
-            self::sortedGroups($keysByFirstChar)
-        );
+        static::assertSame($all, self::replaceMap($str, $cacheKey, $map));
+        static::assertSame($all, self::replaceMap($str, $cacheKey, $map, false));
 
         // twice: the second map comes from the cache
-        static::assertSame($present, self::replaceMap($str, $cacheKey, $map, $keysByFirstChar, true));
-        static::assertSame($present, self::replaceMap($str, $cacheKey, $map, $keysByFirstChar, true));
+        static::assertSame($present, self::replaceMap($str, $cacheKey, $map, true));
+        static::assertSame($present, self::replaceMap($str, $cacheKey, $map, true));
 
         // all keys occur: the map of the lead bytes, no variant
         $withAll = $str . 'a. жа';
-        static::assertSame($all, self::replaceMap($withAll, $cacheKey, $map, $keysByFirstChar, true));
+        static::assertSame($all, self::replaceMap($withAll, $cacheKey, $map, true));
         $variants = self::staticVariables('to_ascii_replace_map')['LONG_FILTERED_MAP_CACHE'][$cacheKey]["\xD0"]['variants'];
         static::assertArrayNotHasKey(0, $variants);
         static::assertCount(1, $variants);
@@ -131,7 +121,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
             }
             \ksort($all, \SORT_STRING);
 
-            $map = self::replaceMap(\str_repeat('q1 ', 30), $cacheKey, self::byFirstByte($all), $keysByFirstChar, true);
+            $map = self::replaceMap(\str_repeat('q1 ', 30), $cacheKey, self::byFirstByte($all), true);
 
             static::assertSame($count === 8 ? ['q1' => 'Q1'] : $all, $map, (string) $count);
         }
@@ -161,15 +151,14 @@ final class AsciiReplaceMapCacheTest extends TestCase
         for ($i = 0; $i < 33; ++$i) {
             $leadByte = \chr(0xC2 + $i);
             $signatures[] = $leadByte;
-            static::assertSame(['ab' => 'X'], self::replaceMap(\str_repeat($leadByte . "\x80 ab ", 10), $cacheKey, $map, $keysByFirstChar, true));
+            static::assertSame(['ab' => 'X'], self::replaceMap(\str_repeat($leadByte . "\x80 ab ", 10), $cacheKey, $map, true));
         }
 
         $statics = self::staticVariables('to_ascii_replace_map');
         static::assertSame(\array_slice($signatures, 1), \array_map('strval', \array_keys($statics['LONG_FILTERED_MAP_CACHE'][$cacheKey])));
-        // each entry has the map, its keys, the patterns and a variant without "ac"
+        // each entry has the map, the patterns and a variant without "ac"
         foreach ($statics['LONG_FILTERED_MAP_CACHE'][$cacheKey] as $entry) {
             static::assertSame(['ab' => 'X', 'ac' => 'Y'], $entry['map']);
-            static::assertSame(['' => ['ab' => 'X', 'ac' => 'Y']], $entry['keys']);
             static::assertSame(['ab' => '/ab/', 'ac' => '/ac/'], $entry['patterns']);
             static::assertSame([2 => ['ab' => 'X']], $entry['variants']);
         }
@@ -192,8 +181,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
         $replace = new \ReflectionMethod(ASCII::class, 'to_ascii_replace');
         $replace->setAccessible(true);
 
-        // 8 non-ASCII characters: the map of their character sequences; 9: the map of long strings, narrowed when the
-        // same string comes again
+        // 8 non-ASCII characters: the map of their character sequences; 9: the map of long strings
         $eight = 'Пиво урал';
         $nine = 'Привет ура';
         static::assertSame('Pivo ural', $replace->invoke(null, $eight, 'ru', false, false));
@@ -202,20 +190,17 @@ final class AsciiReplaceMapCacheTest extends TestCase
         $statics = self::staticVariables('to_ascii_replace');
         $eightKey = 'ru-0-0:' . \implode('|', \preg_split('//u', \str_replace(' ', '', $eight), -1, \PREG_SPLIT_NO_EMPTY));
         $nineKey = 'ru-0-0:' . \implode('|', \preg_split('//u', \str_replace(' ', '', $nine), -1, \PREG_SPLIT_NO_EMPTY));
-        static::assertArrayHasKey($eightKey, $statics['SHORT_FILTERED_MAP_CACHE']);
-        static::assertArrayNotHasKey($eightKey, $statics['SHORT_FILTERED_MAP_WIDE']);
-        static::assertTrue($statics['SHORT_FILTERED_MAP_WIDE'][$nineKey]);
+        $eightMap = $statics['SHORT_FILTERED_MAP_CACHE'][$eightKey];
+        \ksort($eightMap, \SORT_STRING);
+        static::assertSame(
+            ['П' => 'P', 'а' => 'a', 'в' => 'v', 'и' => 'i', 'л' => 'l', 'о' => 'o', 'р' => 'r', 'у' => 'u'],
+            $eightMap
+        );
         static::assertGreaterThan(20, \count($statics['SHORT_FILTERED_MAP_CACHE'][$nineKey]));
 
+        // the same characters again: the cached map
         static::assertSame('Privet ura', $replace->invoke(null, $nine, 'ru', false, false));
-        $statics = self::staticVariables('to_ascii_replace');
-        static::assertArrayNotHasKey($nineKey, $statics['SHORT_FILTERED_MAP_WIDE']);
-        $narrowed = $statics['SHORT_FILTERED_MAP_CACHE'][$nineKey];
-        \ksort($narrowed, \SORT_STRING);
-        static::assertSame(
-            ['П' => 'P', 'а' => 'a', 'в' => 'v', 'е' => 'e', 'и' => 'i', 'р' => 'r', 'т' => 't', 'у' => 'u'],
-            $narrowed
-        );
+        static::assertSame($statics['SHORT_FILTERED_MAP_CACHE'][$nineKey], self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE'][$nineKey]);
     }
 
     public function testShortStringsWithManyCharactersOfALargeLeadByteSkipTheMapOfLongStrings(): void
@@ -319,21 +304,5 @@ final class AsciiReplaceMapCacheTest extends TestCase
         $statics = self::staticVariables('to_ascii');
         static::assertSame(1, $statics['SHORT_RESULT_CACHE_COUNT']);
         static::assertSame(['ru' => [1 => ['ж 1000' . __FUNCTION__ => 'zh 1000' . __FUNCTION__]]], $statics['SHORT_RESULT_CACHE']);
-    }
-
-    /**
-     * @param array<string, array<string, string>>|null $groups
-     *
-     * @return array<string, array<string, string>>
-     */
-    private static function sortedGroups(?array $groups): array
-    {
-        static::assertNotNull($groups);
-        \ksort($groups, \SORT_STRING);
-        foreach ($groups as &$group) {
-            \ksort($group, \SORT_STRING);
-        }
-
-        return $groups;
     }
 }
