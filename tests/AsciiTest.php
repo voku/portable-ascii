@@ -599,7 +599,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     public function testToAsciiSingleCharOnlyUsesExpectedMappings()
     {
         static::assertSame('Aiti einai mia dokimi ', ASCII::to_ascii('Αυτή είναι μια δοκιμή ', 'el', true, false, false, true));
-        static::assertSame('ttyaniungyath ', ASCII::to_ascii('တတျနိုငျသ ', 'my', true, false, false, true));
+        static::assertSame('ttyniungyth ', ASCII::to_ascii('တတျနိုငျသ ', 'my', true, false, false, true));
     }
 
     /**

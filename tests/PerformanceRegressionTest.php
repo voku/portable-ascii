@@ -381,7 +381,7 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
                     'my',
                     true,
                 ],
-                'expected' => \str_repeat('ttyanongyath ', 32),
+                'expected' => \str_repeat('tatyanongyatha ', 32),
                 'iterations' => 50,
             ],
             'to_transliterate chinese long' => [

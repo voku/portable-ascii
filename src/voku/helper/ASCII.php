@@ -169,11 +169,6 @@ final class ASCII
     private static $ASCII_EXTRAS;
 
     /**
-     * @var array<string, int>|null
-     */
-    private static $ORD;
-
-    /**
      * url: https://en.wikipedia.org/wiki/Wikipedia:ASCII#ASCII_printable_characters
      *
      * @var string
@@ -254,6 +249,50 @@ final class ASCII
 
     private const UTF8_MULTIBYTE_SEQUENCE_RX = '/' . self::UTF8_MULTIBYTE_SEQUENCE . '/';
 
+
+    /**
+     * Rules for letters that depend on their position in the word or syllable, which a character map can not see.
+     * They run in this order before the language map, for the given language only (pattern => replacement).
+     *
+     * @var array<string, array<string, string>>
+     */
+    private const WORD_RULES = [
+        // Central Kurdish: at the start of a word "و" before another letter (not "وو") is the consonant "w" and "ی"
+        // before "و" / "ی" is "y" (a word that starts with a vowel is written with "ئ", e.g. وڵات "wlat", but
+        // ئومێد "umed")
+        self::CENTRAL_KURDISH_LANGUAGE_CODE => [
+            '/(?<![\p{L}\p{M}\x{200C}])و(?=(?!و)\p{L})/u' => 'w',
+            '/(?<![\p{L}\p{M}\x{200C}])ی(?=[وی])/u'       => 'y',
+        ],
+        // Bulgarian (Transliteration Act): "ия" at the end of a word is "ia", e.g. София "Sofia", but приятел "priyatel"
+        self::BULGARIAN_LANGUAGE_CODE => [
+            '/(?<=и)я(?![\p{L}\p{M}])/u' => 'a',
+            '/(?<=И)Я(?![\p{L}\p{M}])/u' => 'A',
+        ],
+        // Ukrainian (Resolution No. 55 of 2010): lower-case letters at the start of a word, then upper-case letters
+        // inside of an upper-case word (an apostrophe does not start a new word)
+        self::UKRAINIAN_LANGUAGE_CODE => [
+            '/(?<![\p{L}\p{M}])(?<![\p{L}\p{M}][\'’ʼ])є/u' => 'ye',
+            '/(?<![\p{L}\p{M}])(?<![\p{L}\p{M}][\'’ʼ])ї/u' => 'yi',
+            '/(?<![\p{L}\p{M}])(?<![\p{L}\p{M}][\'’ʼ])й/u' => 'y',
+            '/(?<![\p{L}\p{M}])(?<![\p{L}\p{M}][\'’ʼ])ю/u' => 'yu',
+            '/(?<![\p{L}\p{M}])(?<![\p{L}\p{M}][\'’ʼ])я/u' => 'ya',
+            '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Є/u'                 => 'IE',
+            '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])[ЇЙ]/u'              => 'I',
+            '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Ю/u'                 => 'IU',
+            '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Я/u'                 => 'IA',
+        ],
+        // Burmese
+        self::MYANMAR_LANGUAGE_CODE => [
+            // the tone mark "dot below" is not written, and it can separate a consonant from its "asat"
+            '/\x{1037}/u' => '',
+            // a consonant (with its medials) has the inherent vowel "a", if no vowel sign, virama, asat or final
+            // consonant follows
+            '/([\x{1000}-\x{1020}\x{103F}][\x{103B}-\x{103E}]*+)(?![\x{102B}-\x{1036}\x{1039}\x{103A}]|[\x{1000}-\x{1020}]\x{103A})/u' => '$1a',
+            // "အ" only carries the vowel that follows
+            '/\x{1021}(?=[\x{102B}-\x{1036}\x{103B}-\x{103E}]|[\x{1000}-\x{1020}]\x{103A})/u' => '',
+        ],
+    ];
 
     /**
      * Get all languages from the constants "ASCII::.*LANGUAGE_CODE".
@@ -1013,31 +1052,12 @@ final class ASCII
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
-        // Central Kurdish: the letter sequences of "ckb" (see build/generate_ckb_sequences.php) need the Kurdish
-        // letters, not their Arabic keyboard forms, and they can not see the start of a word: there "و" before another
-        // letter (not "وو") is the consonant "w" and "ی" before "و" / "ی" is "y" (a word that starts with a vowel is
-        // written with "ئ", e.g. وڵات "wlat", but ئومێد "umed")
         if (
-            $language === self::CENTRAL_KURDISH_LANGUAGE_CODE
-            &&
             !$replace_single_chars_only
+            &&
+            isset(self::WORD_RULES[$language])
         ) {
-            // "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")
-            if (\preg_match('/\xD9[\x83\x89\x8A]/', $str)) {
-                $str = \str_replace(['ي', 'ى', 'ك'], ['ی', 'ی', 'ک'], $str);
-            }
-            $strTmp = \preg_replace(
-                [
-                    '/(?<![\p{L}\p{M}\x{200C}])و(?=(?!و)\p{L})/u',
-                    '/(?<![\p{L}\p{M}\x{200C}])ی(?=[وی])/u',
-                ],
-                ['w', 'y'],
-                $str
-            );
-            // INFO: "null" for invalid UTF-8, then the replacement below works without the start of the words
-            if ($strTmp !== null) {
-                $str = $strTmp;
-            }
+            $str = self::apply_word_rules($str, $language);
         }
 
         if (
@@ -1389,15 +1409,6 @@ final class ASCII
                     }
                 }
 
-                if (self::$ORD === null) {
-                    self::$ORD = self::getData('ascii_ord');
-                }
-
-                // Copy the memoized ORD table into a local non-null alias so the hot
-                // callback can read it without repeated nullable static-property checks.
-                /** @var array<string, int> $ordMap */
-                $ordMap = self::$ORD;
-
                 // warm path: if we already built a map for this $unknown value, try it first
                 if (
                     !$warmPathAlreadyApplied
@@ -1420,15 +1431,15 @@ final class ASCII
                         $seenChars[$c] = true;
 
                         if (!\array_key_exists($c, $TRANSLIT_CHAR_CACHE)) {
-                            $ordC0 = $ordMap[$c[0]];
-                            $ordC1 = $ordMap[$c[1]];
+                            $ordC0 = \ord($c[0]);
+                            $ordC1 = \ord($c[1]);
 
                             if ($ordC0 < 224) {
                                 $ord = (($ordC0 - 192) << 6) + ($ordC1 - 128);
                             } elseif ($ordC0 < 240) {
-                                $ord = (($ordC0 - 224) << 12) + (($ordC1 - 128) << 6) + ($ordMap[$c[2]] - 128);
+                                $ord = (($ordC0 - 224) << 12) + (($ordC1 - 128) << 6) + (\ord($c[2]) - 128);
                             } else {
-                                $ord = (($ordC0 - 240) << 18) + (($ordC1 - 128) << 12) + (($ordMap[$c[2]] - 128) << 6) + ($ordMap[$c[3]] - 128);
+                                $ord = (($ordC0 - 240) << 18) + (($ordC1 - 128) << 12) + ((\ord($c[2]) - 128) << 6) + (\ord($c[3]) - 128);
                             }
 
                             $bank = $ord >> 8;
@@ -1525,6 +1536,28 @@ final class ASCII
         return \strtr($str, $map);
     }
 
+
+    /**
+     * Apply the rules of a language for letters that depend on their position in the word (see "WORD_RULES").
+     */
+    private static function apply_word_rules(string $str, string $language): string
+    {
+        // The Kurdish rules and letter sequences (see build/generate_ckb_sequences.php) need the Kurdish letters, not
+        // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")
+        if (
+            $language === self::CENTRAL_KURDISH_LANGUAGE_CODE
+            &&
+            \preg_match('/\xD9[\x83\x89\x8A]/', $str)
+        ) {
+            $str = \str_replace(['ي', 'ى', 'ك'], ['ی', 'ی', 'ک'], $str);
+        }
+
+        $rules = self::WORD_RULES[$language];
+        $strTmp = \preg_replace(\array_keys($rules), \array_values($rules), $str);
+
+        // INFO: "null" for invalid UTF-8, then the language map works without these rules
+        return $strTmp ?? $str;
+    }
 
     /**
      * Apply the cached ASCII replacement map to a string via strtr().
