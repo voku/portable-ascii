@@ -226,4 +226,52 @@ final class AsciiWordRulesTest extends TestCase
             self::assertSame('ingiltere-imalat', ASCII::to_slugify("i\u{0307}ngiltere i\u{0307}malat", '-', $language), $language);
         }
     }
+
+    public function testWordRulesSeeInvalidUtf8AsCleanedFirst(): void
+    {
+        // a malformed byte inside a word is removed before the rules run, so it does not start a new word
+        self::assertSame('aia', ASCII::to_ascii("а\x80я", 'uk'));
+        self::assertSame('Mariana', ASCII::to_ascii("Мар\x80яна", 'uk'));
+        self::assertSame('liniyata', ASCII::to_ascii("линия\xFFта", 'bg'));
+        self::assertSame('lampa', ASCII::to_ascii("λά\x80μπα", 'el'));
+        self::assertSame('lampa', ASCII::to_ascii("λά\x80μπα"));
+        self::assertSame(\str_repeat('x', 70) . 'lampa', ASCII::to_ascii(\str_repeat('x', 70) . "λά\x80μπα", 'el'));
+    }
+
+    /**
+     * The byte classes of the word rules must match the Unicode properties they stand for, for every code point with
+     * two UTF-8 bytes (U+0080 - U+07FF); a code point that is unassigned in the PCRE of this PHP version is skipped.
+     *
+     * @return iterable<string, array{0: string, 1: string}>
+     */
+    public static function provideWordRuleByteClasses(): iterable
+    {
+        yield 'WORD_RULE_LETTER_OR_MARK' => ['WORD_RULE_LETTER_OR_MARK', '[\p{L}\p{M}]'];
+        yield 'WORD_RULE_UPPER_LETTER' => ['WORD_RULE_UPPER_LETTER', '\p{Lu}'];
+        yield 'WORD_RULE_LETTER' => ['WORD_RULE_LETTER', '\p{L}'];
+    }
+
+    /**
+     * @dataProvider provideWordRuleByteClasses
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideWordRuleByteClasses')]
+    public function testWordRuleByteClasses(string $constant, string $property): void
+    {
+        $byteClass = (new \ReflectionClassConstant(ASCII::class, $constant))->getValue();
+        self::assertIsString($byteClass);
+
+        $wrong = [];
+        for ($codePoint = 0x80; $codePoint <= 0x7FF; ++$codePoint) {
+            $char = \mb_convert_encoding(\pack('N', $codePoint), 'UTF-8', 'UTF-32BE');
+            if (\preg_match('/^\p{Cn}$/u', $char) === 1) {
+                continue;
+            }
+
+            if (\preg_match('/^' . $byteClass . '$/', $char) !== \preg_match('/^' . $property . '$/u', $char)) {
+                $wrong[] = \sprintf('U+%04X', $codePoint);
+            }
+        }
+
+        self::assertSame([], $wrong);
+    }
 }
