@@ -86,6 +86,30 @@ final class AsciiReplaceMapTest extends TestCase
         }
     }
 
+    public function testKeysOfTwoCharactersOnlyWhereTheyOccur(): void
+    {
+        // the same lead bytes with and without the keys "ьо" (ru) and "зг" (uk), in turns: the map without a key that
+        // does not occur is cached by the keys that do not occur
+        $cases = [
+            ['ru', 'бульон и мягкие булки '],
+            ['ru', 'мягкие булки и чай '],
+            ['uk', 'згода і розгін '],
+            ['uk', 'гарна пісня '],
+            ['uk', 'ЗГОДА і пісня '],
+            // the same lead bytes (0xD4-0xD6), with "ու" or "Ու" (keys of the Armenian map: "ՈՒ", "Ու", "ու")
+            ['en', 'ու Ո Ի '],
+            ['en', 'Ու ո Ի '],
+        ];
+        self::assertSame('bulyon ', ASCII::to_ascii('бульон ', 'ru'));
+        self::assertSame('zghoda ', ASCII::to_ascii('згода ', 'uk'));
+        for ($round = 0; $round < 2; ++$round) {
+            foreach ($cases as [$language, $part]) {
+                $expected = ASCII::to_ascii($part, $language);
+                self::assertSame(\str_repeat($expected, 8), ASCII::to_ascii(\str_repeat($part, 8), $language), $part);
+            }
+        }
+    }
+
     public function testKeysWithoutEffectAreSkipped(): void
     {
         // the map has "i" => "i" and "j" => "j"; leaving them out must not change "i" + U+0307 or "j" + U+0301
