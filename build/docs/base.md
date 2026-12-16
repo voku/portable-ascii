@@ -77,8 +77,11 @@ root `composer.json`:
 `to_transliterate()` then uses the language maps of `to_ascii()`, then intl's
 `Transliterator` (if installed), then `$unknown`. The output is different but reasonable; it
 is not identical to the bank tables. `to_ascii()` and `to_slugify()` are not affected.
-Creating intl's transliterator adds about 0.7 ms to the first non-ASCII `to_transliterate()`
-call of each request.
+intl is only used for characters that the language maps do not convert (e.g. CJK, emoji, `ﬁ`):
+creating its transliterator then adds about 8 ms to the first such `to_transliterate()` call of a
+request, and ICU's data for Han characters about 100 ms more (measured on PHP 8.3 CLI without
+OPcache). Latin, Cyrillic and Greek text does not use intl (first call about 0.7 ms, later calls
+about 8 µs, instead of about 0.4 ms and 1 µs with the banks).
 
 ##  Why Portable ASCII?[]()
 I need ASCII char handling in different classes and before I added this functions into "Portable UTF-8",

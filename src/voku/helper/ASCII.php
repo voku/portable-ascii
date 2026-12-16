@@ -1375,6 +1375,10 @@ final class ASCII
                     )
                     &&
                     $SUPPORT_INTL === true
+                    &&
+                    // intl's rules leave ASCII unchanged: skip creating the transliterator (several ms per request)
+                    // when the language maps already converted every character; a PCRE failure is not "ASCII only"
+                    \preg_match('/[^\x00-\x7F]/', $str) !== 0
                 ) {
                     if (!isset($TRANSLITERATOR)) {
                         // INFO: see "*-Latin" rules via "transliterator_list_ids()"
