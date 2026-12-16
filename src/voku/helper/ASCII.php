@@ -1191,13 +1191,12 @@ final class ASCII
         $greekRulesForDefaultLanguage = false;
         if (!$replace_single_chars_only) {
             $wordRulesLanguage = null;
-            if (isset(self::WORD_RULES[$language])) {
-                $wordRulesLanguage = $language;
-            } elseif (
-                $language === self::ENGLISH_LANGUAGE_CODE
-                &&
-                (\strpos($str, "\xCE") !== false || \strpos($str, "\xCF") !== false)
-            ) {
+            // the default language first: it has no rules of its own (and is the most common)
+            if ($language !== self::ENGLISH_LANGUAGE_CODE) {
+                if (isset(self::WORD_RULES[$language])) {
+                    $wordRulesLanguage = $language;
+                }
+            } elseif (\strpos($str, "\xCE") !== false || \strpos($str, "\xCF") !== false) {
                 // the default language reads Greek letters (lead bytes 0xCE / 0xCF: U+0380-U+03FF) as "el" does;
                 // two strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us
                 $wordRulesLanguage = self::GREEK_LANGUAGE_CODE;
