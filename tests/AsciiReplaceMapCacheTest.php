@@ -187,20 +187,18 @@ final class AsciiReplaceMapCacheTest extends TestCase
         static::assertSame('Pivo ural', $replace->invoke(null, $eight, 'ru', false, false));
         static::assertSame('Privet ura', $replace->invoke(null, $nine, 'ru', false, false));
 
-        $statics = self::staticVariables('to_ascii_replace');
+        $shortCache = self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE'];
         $eightKey = 'ru-0-0:' . \implode('|', \preg_split('//u', \str_replace(' ', '', $eight), -1, \PREG_SPLIT_NO_EMPTY));
         $nineKey = 'ru-0-0:' . \implode('|', \preg_split('//u', \str_replace(' ', '', $nine), -1, \PREG_SPLIT_NO_EMPTY));
-        $eightMap = $statics['SHORT_FILTERED_MAP_CACHE'][$eightKey];
+        $eightMap = $shortCache[$eightKey];
         \ksort($eightMap, \SORT_STRING);
         static::assertSame(
             ['П' => 'P', 'а' => 'a', 'в' => 'v', 'и' => 'i', 'л' => 'l', 'о' => 'o', 'р' => 'r', 'у' => 'u'],
             $eightMap
         );
-        static::assertGreaterThan(20, \count($statics['SHORT_FILTERED_MAP_CACHE'][$nineKey]));
-
-        // the same characters again: the cached map
-        static::assertSame('Privet ura', $replace->invoke(null, $nine, 'ru', false, false));
-        static::assertSame($statics['SHORT_FILTERED_MAP_CACHE'][$nineKey], self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE'][$nineKey]);
+        // the map of long strings is cached by the lead bytes, not again by the characters
+        static::assertArrayNotHasKey($nineKey, $shortCache);
+        static::assertGreaterThan(20, \count(self::staticVariables('to_ascii_replace_map')['LONG_FILTERED_MAP_CACHE']['ru-0-0']["\xD1\xD0"]['map']));
     }
 
     public function testShortStringsWithManyCharactersOfALargeLeadByteSkipTheMapOfLongStrings(): void
@@ -222,6 +220,23 @@ final class AsciiReplaceMapCacheTest extends TestCase
         static::assertArrayNotHasKey("\xE0", $longCache);
         // the first character is Cyrillic: the map of long strings for 0xE0 and 0xD0 (more than 256 keys: not used)
         static::assertArrayHasKey("\xE0\xD0", $longCache);
+        // ... but the map of its character sequences
+        $shortKey = 'kk-0-0:' . \implode('|', \preg_split('//u', \str_replace(' ', '', $cyrillicFirst), -1, \PREG_SPLIT_NO_EMPTY));
+        static::assertArrayHasKey($shortKey, self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE']);
+    }
+
+    public function testShortStringsWithoutKeysInTheMapAreNotCached(): void
+    {
+        $replace = new \ReflectionMethod(ASCII::class, 'to_ascii_replace');
+        $replace->setAccessible(true);
+
+        // characters of a private use area: no key of any map
+        $str = "a \u{E000}\u{E001} b";
+        static::assertSame($str, $replace->invoke(null, $str, 'de', false, false));
+        static::assertArrayNotHasKey(
+            "de-0-0:\u{E000}|\u{E001}",
+            self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE']
+        );
     }
 
     public function testKeyPrefixesStartTheLongerKeysOfAllMaps(): void
