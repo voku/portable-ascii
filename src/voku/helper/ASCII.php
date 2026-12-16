@@ -1957,12 +1957,10 @@ final class ASCII
         ?array &$keysByFirstChar = null,
         bool $leaveOutAbsentKeys = false
     ): array {
+        // by the language and options, then by the lead bytes of the string: the map, its keys by their first
+        // character, a literal pattern for each key of more than one character (if there are up to 8) and the maps
+        // without the keys of more than one character that do not occur (by a bit mask of those keys)
         static $LONG_FILTERED_MAP_CACHE = [];
-        static $LONG_FILTERED_KEYS_CACHE = [];
-        // the keys of more than one character, with a literal pattern for each (if there are up to 8)
-        static $LONG_FILTERED_MULTI_CACHE = [];
-        // the maps without the keys of more than one character that do not occur, by a bit mask of those keys
-        static $LONG_FILTERED_VARIANT_CACHE = [];
         static $LONG_FILTERED_MAP_CACHE_QUEUE = [];
 
         // The map for this string only has the keys that start with ASCII or with a lead byte of the string, and of
@@ -1976,88 +1974,111 @@ final class ASCII
         }
 
         if (!isset($LONG_FILTERED_MAP_CACHE[$cacheKey][$signature])) {
-            $filteredMap = [];
-            $filteredKeys = [];
-            $multiCharKeys = [];
-            foreach ($mapByFirstByte as $byte => $entries) {
-                $byte = (string) $byte;
-                if ($byte >= "\x80" && \strpos($signature, $byte) === false) {
-                    continue;
-                }
-
-                // the length of the first UTF-8 character, from its lead byte
-                $lead = \ord($byte);
-                $firstCharLength = $lead < 0xC0 ? 1 : ($lead < 0xE0 ? 2 : ($lead < 0xF0 ? 3 : 4));
-                foreach ($entries as $k => $v) {
-                    $k = (string) $k;
-                    if (!isset($k[$firstCharLength])) {
-                        // a key without effect (e.g. "i" => "i") only makes strtr() stop at every "i"
-                        if ($k !== $v) {
-                            $filteredMap[$k] = $v;
-                            if ($firstCharLength === 1) {
-                                $filteredKeys[''][$k] = $v;
-                            }
-                        }
-                    } elseif ($k[$firstCharLength] < "\x80" || \strpos($signature, $k[$firstCharLength]) !== false) {
-                        $filteredMap[$k] = $v;
-                        $filteredKeys[$firstCharLength === 1 ? '' : \substr($k, 0, $firstCharLength)][$k] = $v;
-                        $multiCharKeys[] = $k;
-                    }
-                }
-            }
-
             if (\count($LONG_FILTERED_MAP_CACHE_QUEUE) >= 32) {
                 $oldest = \array_shift($LONG_FILTERED_MAP_CACHE_QUEUE);
-                unset(
-                    $LONG_FILTERED_MAP_CACHE[$oldest[0]][$oldest[1]],
-                    $LONG_FILTERED_KEYS_CACHE[$oldest[0]][$oldest[1]],
-                    $LONG_FILTERED_MULTI_CACHE[$oldest[0]][$oldest[1]],
-                    $LONG_FILTERED_VARIANT_CACHE[$oldest[0]][$oldest[1]]
-                );
+                unset($LONG_FILTERED_MAP_CACHE[$oldest[0]][$oldest[1]]);
             }
-            $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature] = $filteredMap;
-            $LONG_FILTERED_KEYS_CACHE[$cacheKey][$signature] = $filteredKeys;
-            $patterns = [];
-            if (\count($multiCharKeys) <= 8) {
-                foreach ($multiCharKeys as $k) {
-                    $patterns[$k] = '/' . \preg_quote($k, '/') . '/';
-                }
-            }
-            $LONG_FILTERED_MULTI_CACHE[$cacheKey][$signature] = $patterns;
+            $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature] = self::to_ascii_replace_map_for_lead_bytes($signature, $mapByFirstByte);
             $LONG_FILTERED_MAP_CACHE_QUEUE[] = [$cacheKey, $signature];
         }
 
-        $keysByFirstChar = $LONG_FILTERED_KEYS_CACHE[$cacheKey][$signature];
+        $keysByFirstChar = $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature]['keys'];
 
-        if ($leaveOutAbsentKeys && $LONG_FILTERED_MULTI_CACHE[$cacheKey][$signature] !== []) {
-            $absent = 0;
-            $bit = 1;
-            foreach ($LONG_FILTERED_MULTI_CACHE[$cacheKey][$signature] as $pattern) {
-                // only a key that is surely not in the string is left out (not on a PCRE error)
-                if (\preg_match($pattern, $str) === 0) {
-                    $absent |= $bit;
-                }
-                $bit <<= 1;
+        if ($leaveOutAbsentKeys) {
+            return self::to_ascii_replace_map_without_absent_keys($str, $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature]);
+        }
+
+        return $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature]['map'];
+    }
+
+    /**
+     * The map for strings with these lead bytes (see ASCII::to_ascii_replace_map()).
+     *
+     * @param string                                $signature      <p>the lead bytes (0xC0-0xFF) of the string</p>
+     * @param array<string, array<string, string>> $mapByFirstByte <p>the replacement map, by the first byte of the
+     *                                                              key</p>
+     *
+     * @return array{map: array<string, string>, keys: array<string, array<string, string>>, patterns: array<string, string>, variants: array<int, array<string, string>>}
+     */
+    private static function to_ascii_replace_map_for_lead_bytes(string $signature, array $mapByFirstByte): array
+    {
+        $filteredMap = [];
+        $filteredKeys = [];
+        $multiCharKeys = [];
+        foreach ($mapByFirstByte as $byte => $entries) {
+            $byte = (string) $byte;
+            if ($byte >= "\x80" && \strpos($signature, $byte) === false) {
+                continue;
             }
 
-            if ($absent !== 0) {
-                if (!isset($LONG_FILTERED_VARIANT_CACHE[$cacheKey][$signature][$absent])) {
-                    $variant = $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature];
-                    $bit = 1;
-                    foreach ($LONG_FILTERED_MULTI_CACHE[$cacheKey][$signature] as $k => $pattern) {
-                        if (($absent & $bit) !== 0) {
-                            unset($variant[$k]);
+            // the length of the first UTF-8 character, from its lead byte
+            $lead = \ord($byte);
+            $firstCharLength = $lead < 0xC0 ? 1 : ($lead < 0xE0 ? 2 : ($lead < 0xF0 ? 3 : 4));
+            foreach ($entries as $k => $v) {
+                $k = (string) $k;
+                if (!isset($k[$firstCharLength])) {
+                    // a key without effect (e.g. "i" => "i") only makes strtr() stop at every "i"
+                    if ($k !== $v) {
+                        $filteredMap[$k] = $v;
+                        if ($firstCharLength === 1) {
+                            $filteredKeys[''][$k] = $v;
                         }
-                        $bit <<= 1;
                     }
-                    $LONG_FILTERED_VARIANT_CACHE[$cacheKey][$signature][$absent] = $variant;
+                } elseif ($k[$firstCharLength] < "\x80" || \strpos($signature, $k[$firstCharLength]) !== false) {
+                    $filteredMap[$k] = $v;
+                    $filteredKeys[$firstCharLength === 1 ? '' : \substr($k, 0, $firstCharLength)][$k] = $v;
+                    $multiCharKeys[] = $k;
                 }
-
-                return $LONG_FILTERED_VARIANT_CACHE[$cacheKey][$signature][$absent];
             }
         }
 
-        return $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature];
+        $patterns = [];
+        if (\count($multiCharKeys) <= 8) {
+            foreach ($multiCharKeys as $k) {
+                $patterns[$k] = '/' . \preg_quote($k, '/') . '/';
+            }
+        }
+
+        return ['map' => $filteredMap, 'keys' => $filteredKeys, 'patterns' => $patterns, 'variants' => []];
+    }
+
+    /**
+     * The map without the keys of more than one character that do not occur in the string (see
+     * ASCII::to_ascii_replace_map()); the variants are cached in the entry.
+     *
+     * @param array{map: array<string, string>, keys: array<string, array<string, string>>, patterns: array<string, string>, variants: array<int, array<string, string>>} $entry
+     *
+     * @return array<string, string>
+     */
+    private static function to_ascii_replace_map_without_absent_keys(string $str, array &$entry): array
+    {
+        $absent = 0;
+        $bit = 1;
+        foreach ($entry['patterns'] as $pattern) {
+            // only a key that is surely not in the string is left out (not on a PCRE error)
+            if (\preg_match($pattern, $str) === 0) {
+                $absent |= $bit;
+            }
+            $bit <<= 1;
+        }
+
+        if ($absent === 0) {
+            return $entry['map'];
+        }
+
+        if (!isset($entry['variants'][$absent])) {
+            $variant = $entry['map'];
+            $bit = 1;
+            foreach ($entry['patterns'] as $k => $pattern) {
+                if (($absent & $bit) !== 0) {
+                    unset($variant[$k]);
+                }
+                $bit <<= 1;
+            }
+            $entry['variants'][$absent] = $variant;
+        }
+
+        return $entry['variants'][$absent];
     }
 
     /**

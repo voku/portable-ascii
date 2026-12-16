@@ -117,7 +117,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
         // all keys occur: the map of the lead bytes, no variant
         $withAll = $str . 'a. жа';
         static::assertSame($all, self::replaceMap($withAll, $cacheKey, $map, $keysByFirstChar, true));
-        $variants = self::staticVariables('to_ascii_replace_map')['LONG_FILTERED_VARIANT_CACHE'][$cacheKey]["\xD0"];
+        $variants = self::staticVariables('to_ascii_replace_map')['LONG_FILTERED_MAP_CACHE'][$cacheKey]["\xD0"]['variants'];
         static::assertArrayNotHasKey(0, $variants);
         static::assertCount(1, $variants);
     }
@@ -143,7 +143,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
         $str = \str_repeat('гарна пісня ', 8);
         static::assertSame(\str_repeat('harna pisnia ', 8), ASCII::to_ascii($str, 'uk'));
 
-        $variants = self::staticVariables('to_ascii_replace_map')['LONG_FILTERED_VARIANT_CACHE']['uk-0-0']["\xD1\xD0"] ?? [];
+        $variants = self::staticVariables('to_ascii_replace_map')['LONG_FILTERED_MAP_CACHE']['uk-0-0']["\xD1\xD0"]['variants'] ?? [];
         static::assertNotSame([], $variants);
         foreach ($variants as $variant) {
             static::assertArrayHasKey('г', $variant);
@@ -165,8 +165,13 @@ final class AsciiReplaceMapCacheTest extends TestCase
         }
 
         $statics = self::staticVariables('to_ascii_replace_map');
-        foreach (['LONG_FILTERED_MAP_CACHE', 'LONG_FILTERED_KEYS_CACHE', 'LONG_FILTERED_MULTI_CACHE', 'LONG_FILTERED_VARIANT_CACHE'] as $name) {
-            static::assertSame(\array_slice($signatures, 1), \array_map('strval', \array_keys($statics[$name][$cacheKey])), $name);
+        static::assertSame(\array_slice($signatures, 1), \array_map('strval', \array_keys($statics['LONG_FILTERED_MAP_CACHE'][$cacheKey])));
+        // each entry has the map, its keys, the patterns and a variant without "ac"
+        foreach ($statics['LONG_FILTERED_MAP_CACHE'][$cacheKey] as $entry) {
+            static::assertSame(['ab' => 'X', 'ac' => 'Y'], $entry['map']);
+            static::assertSame(['' => ['ab' => 'X', 'ac' => 'Y']], $entry['keys']);
+            static::assertSame(['ab' => '/ab/', 'ac' => '/ac/'], $entry['patterns']);
+            static::assertSame([2 => ['ab' => 'X']], $entry['variants']);
         }
         static::assertSame([$cacheKey, $signatures[32]], $statics['LONG_FILTERED_MAP_CACHE_QUEUE'][31]);
         static::assertCount(32, $statics['LONG_FILTERED_MAP_CACHE_QUEUE']);
