@@ -1963,7 +1963,7 @@ final class ASCII
                     } elseif ($k[$firstCharLength] < "\x80" || \strpos($signature, $k[$firstCharLength]) !== false) {
                         $filteredMap[$k] = $v;
                         $filteredKeys[$lead < 0x80 ? '' : \substr($k, 0, $firstCharLength)][$k] = $v;
-                        $multiCharKeys[$k] = '/' . \preg_quote($k, '/') . '/';
+                        $multiCharKeys[] = $k;
                     }
                 }
             }
@@ -1979,7 +1979,13 @@ final class ASCII
             }
             $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature] = $filteredMap;
             $LONG_FILTERED_KEYS_CACHE[$cacheKey][$signature] = $filteredKeys;
-            $LONG_FILTERED_MULTI_CACHE[$cacheKey][$signature] = \count($multiCharKeys) <= 8 ? $multiCharKeys : [];
+            $patterns = [];
+            if (\count($multiCharKeys) <= 8) {
+                foreach ($multiCharKeys as $k) {
+                    $patterns[$k] = '/' . \preg_quote($k, '/') . '/';
+                }
+            }
+            $LONG_FILTERED_MULTI_CACHE[$cacheKey][$signature] = $patterns;
             $LONG_FILTERED_MAP_CACHE_QUEUE[] = [$cacheKey, $signature];
         }
 
