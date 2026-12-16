@@ -15,6 +15,59 @@ use voku\helper\ASCII;
 final class AsciiWordRulesTest extends TestCase
 {
     /**
+     * ELOT 743 (#4)
+     */
+    private const GREEK_CASES = [
+        // μπ: "b" at the start and the end of a word, "mp" inside
+        'μπάλα'        => 'bala',
+        'λάμπα'        => 'lampa',
+        'Μπάμπης'      => 'Bampis',
+        'ΜΠΑΜΠΑΣ'      => 'BAMPAS',
+        '«μπάλα»'      => '<<bala>>',
+        'λάμπ.'        => 'lab.',
+        // αυ, ευ, ηυ: "v" before a vowel or β γ δ ζ λ μ ν ρ, else "f" (also at the end of a word)
+        'αυτός'        => 'aftos',
+        'αυγό'         => 'avgo',
+        'Ευρώπη'       => 'Evropi',
+        'ΕΥΡΩΠΗ'       => 'EVROPI',
+        'ευχαριστώ'    => 'efcharisto',
+        'αύριο'        => 'avrio',
+        'εφηύρε'       => 'efivre',
+        'ταυ'          => 'taf',
+        // a diaeresis or an accent on the first vowel separates the two vowels
+        'άυλος'        => 'aylos',
+        'αϋπνία'       => 'aypnia',
+        'Ευρωπαϊκή'    => 'Evropaiki',
+        'κοροϊδεύω'    => 'koroidevo',
+        'πρωτεΐνη'     => 'proteini',
+        'διυλιστήρια'  => 'diylistiria',
+        // vowel pairs
+        'του'          => 'tou',
+        'είναι'        => 'einai',
+        'Πειραιάς'     => 'Peiraias',
+        'Ηράκλειο'     => 'Irakleio',
+        'υιοθεσία'     => 'yiothesia',
+        // γ before γ κ ξ χ
+        'άγγελος'      => 'angelos',
+        'ανάγκη'       => 'anagki',
+        'σφίγξ'        => 'sfinx',
+        'έλεγχος'      => 'elenchos',
+        'ΕΛΕΓΧΟΣ'      => 'ELENCHOS',
+        // letters
+        'Αγορά'        => 'Agora',
+        'Ξάνθη'        => 'Xanthi',
+        'Κέρκυρα'      => 'Kerkyra',
+        'ντομάτα τσάι τζάκι' => 'ntomata tsai tzaki',
+        // Θ Χ Ψ in upper-case words
+        'Θεσσαλονίκη'  => 'Thessaloniki',
+        'ΘΕΣΣΑΛΟΝΙΚΗ'  => 'THESSALONIKI',
+        'ΧΑΝΙΑ'        => 'CHANIA',
+        'Χανιά'        => 'Chania',
+        'ΨΥΧΗ'         => 'PSYCHI',
+        'Θ'            => 'Th',
+    ];
+
+    /**
      * @return array<string, array{0: string, 1: array<string, string>}>
      */
     public static function languageProvider(): array
@@ -77,104 +130,8 @@ final class AsciiWordRulesTest extends TestCase
                 'eĥoŝanĝo ĉiuĵaŭde' => 'ehxosxangxo cxiujxauxde',
             ]],
             // ELOT 743 (#4); the default language reads Greek letters the same way
-            'el' => ['el', [
-                // μπ: "b" at the start and the end of a word, "mp" inside
-                'μπάλα'        => 'bala',
-                'λάμπα'        => 'lampa',
-                'Μπάμπης'      => 'Bampis',
-                'ΜΠΑΜΠΑΣ'      => 'BAMPAS',
-                '«μπάλα»'      => '<<bala>>',
-                'λάμπ.'        => 'lab.',
-                // αυ, ευ, ηυ: "v" before a vowel or β γ δ ζ λ μ ν ρ, else "f" (also at the end of a word)
-                'αυτός'        => 'aftos',
-                'αυγό'         => 'avgo',
-                'Ευρώπη'       => 'Evropi',
-                'ΕΥΡΩΠΗ'       => 'EVROPI',
-                'ευχαριστώ'    => 'efcharisto',
-                'αύριο'        => 'avrio',
-                'εφηύρε'       => 'efivre',
-                'ταυ'          => 'taf',
-                // a diaeresis or an accent on the first vowel separates the two vowels
-                'άυλος'        => 'aylos',
-                'αϋπνία'       => 'aypnia',
-                'Ευρωπαϊκή'    => 'Evropaiki',
-                'κοροϊδεύω'    => 'koroidevo',
-                'πρωτεΐνη'     => 'proteini',
-                'διυλιστήρια'  => 'diylistiria',
-                // vowel pairs
-                'του'          => 'tou',
-                'είναι'        => 'einai',
-                'Πειραιάς'     => 'Peiraias',
-                'Ηράκλειο'     => 'Irakleio',
-                'υιοθεσία'     => 'yiothesia',
-                // γ before γ κ ξ χ
-                'άγγελος'      => 'angelos',
-                'ανάγκη'       => 'anagki',
-                'σφίγξ'        => 'sfinx',
-                'έλεγχος'      => 'elenchos',
-                'ΕΛΕΓΧΟΣ'      => 'ELENCHOS',
-                // letters
-                'Αγορά'        => 'Agora',
-                'Ξάνθη'        => 'Xanthi',
-                'Κέρκυρα'      => 'Kerkyra',
-                'ντομάτα τσάι τζάκι' => 'ntomata tsai tzaki',
-                // Θ Χ Ψ in upper-case words
-                'Θεσσαλονίκη'  => 'Thessaloniki',
-                'ΘΕΣΣΑΛΟΝΙΚΗ'  => 'THESSALONIKI',
-                'ΧΑΝΙΑ'        => 'CHANIA',
-                'Χανιά'        => 'Chania',
-                'ΨΥΧΗ'         => 'PSYCHI',
-                'Θ'            => 'Th',
-            ]],
-            'en' => ['en', [
-                // μπ: "b" at the start and the end of a word, "mp" inside
-                'μπάλα'        => 'bala',
-                'λάμπα'        => 'lampa',
-                'Μπάμπης'      => 'Bampis',
-                'ΜΠΑΜΠΑΣ'      => 'BAMPAS',
-                '«μπάλα»'      => '<<bala>>',
-                'λάμπ.'        => 'lab.',
-                // αυ, ευ, ηυ: "v" before a vowel or β γ δ ζ λ μ ν ρ, else "f" (also at the end of a word)
-                'αυτός'        => 'aftos',
-                'αυγό'         => 'avgo',
-                'Ευρώπη'       => 'Evropi',
-                'ΕΥΡΩΠΗ'       => 'EVROPI',
-                'ευχαριστώ'    => 'efcharisto',
-                'αύριο'        => 'avrio',
-                'εφηύρε'       => 'efivre',
-                'ταυ'          => 'taf',
-                // a diaeresis or an accent on the first vowel separates the two vowels
-                'άυλος'        => 'aylos',
-                'αϋπνία'       => 'aypnia',
-                'Ευρωπαϊκή'    => 'Evropaiki',
-                'κοροϊδεύω'    => 'koroidevo',
-                'πρωτεΐνη'     => 'proteini',
-                'διυλιστήρια'  => 'diylistiria',
-                // vowel pairs
-                'του'          => 'tou',
-                'είναι'        => 'einai',
-                'Πειραιάς'     => 'Peiraias',
-                'Ηράκλειο'     => 'Irakleio',
-                'υιοθεσία'     => 'yiothesia',
-                // γ before γ κ ξ χ
-                'άγγελος'      => 'angelos',
-                'ανάγκη'       => 'anagki',
-                'σφίγξ'        => 'sfinx',
-                'έλεγχος'      => 'elenchos',
-                'ΕΛΕΓΧΟΣ'      => 'ELENCHOS',
-                // letters
-                'Αγορά'        => 'Agora',
-                'Ξάνθη'        => 'Xanthi',
-                'Κέρκυρα'      => 'Kerkyra',
-                'ντομάτα τσάι τζάκι' => 'ntomata tsai tzaki',
-                // Θ Χ Ψ in upper-case words
-                'Θεσσαλονίκη'  => 'Thessaloniki',
-                'ΘΕΣΣΑΛΟΝΙΚΗ'  => 'THESSALONIKI',
-                'ΧΑΝΙΑ'        => 'CHANIA',
-                'Χανιά'        => 'Chania',
-                'ΨΥΧΗ'         => 'PSYCHI',
-                'Θ'            => 'Th',
-            ]],
+            'el' => ['el', self::GREEK_CASES],
+            'en' => ['en', self::GREEK_CASES],
             // Greeklish is not changed by ELOT 743
             'el__greeklish' => ['el__greeklish', [
                 'εφηύρε'       => 'efhyre',
