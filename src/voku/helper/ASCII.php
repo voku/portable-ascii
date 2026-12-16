@@ -1750,6 +1750,8 @@ final class ASCII
         static $MAP_BY_FIRST_BYTE = [];
         static $SHORT_FILTERED_MAP_CACHE = [];
         static $SHORT_FILTERED_MAP_CACHE_QUEUE = [];
+        // short-cache keys whose map is still the map of long strings (see below)
+        static $SHORT_FILTERED_MAP_WIDE = [];
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
 
         if (!isset($REPLACE_HELPER_CACHE[$cacheKey])) {
@@ -1786,6 +1788,17 @@ final class ASCII
                 $shortCacheKey = $cacheKey . ':' . \implode('|', $chars);
 
                 if (isset($SHORT_FILTERED_MAP_CACHE[$shortCacheKey])) {
+                    if (isset($SHORT_FILTERED_MAP_WIDE[$shortCacheKey])) {
+                        // the same string again: strtr() prepares every key of its map on each call, so the map is
+                        // narrowed once to the keys in this string (about 1-4 us; strtr() then saves 0.3-0.7 us a call)
+                        $SHORT_FILTERED_MAP_CACHE[$shortCacheKey] = self::to_ascii_replace_map_narrowed(
+                            $str,
+                            $chars,
+                            $cacheKey,
+                            $MAP_BY_FIRST_BYTE[$cacheKey]
+                        );
+                        unset($SHORT_FILTERED_MAP_WIDE[$shortCacheKey]);
+                    }
                     $filteredMap = $SHORT_FILTERED_MAP_CACHE[$shortCacheKey];
                 } else {
                     $filteredMap = [];
@@ -1800,6 +1813,7 @@ final class ASCII
                         // than the scan of all character sequences below; a larger map (e.g. Devanagari, with its
                         // consonant clusters) would make each strtr() call slower than the scan
                         $filteredMap = $longStringMap;
+                        $SHORT_FILTERED_MAP_WIDE[$shortCacheKey] = true;
                     } elseif (
                         !$replace_single_chars_only
                         &&
@@ -1840,7 +1854,7 @@ final class ASCII
                         if (\count($SHORT_FILTERED_MAP_CACHE_QUEUE) > 256) {
                             $oldestKey = \array_shift($SHORT_FILTERED_MAP_CACHE_QUEUE);
                             if ($oldestKey !== null) {
-                                unset($SHORT_FILTERED_MAP_CACHE[$oldestKey]);
+                                unset($SHORT_FILTERED_MAP_CACHE[$oldestKey], $SHORT_FILTERED_MAP_WIDE[$oldestKey]);
                             }
                         }
                     }
@@ -1869,12 +1883,22 @@ final class ASCII
      * time, e.g. "S" + U+0300 at every "S" of a German text.
      *
      * @param array<string, array<string, string>> $mapByFirstByte <p>the replacement map, by the first byte of the key</p>
+     * @param array<string, array<string, string>>|null $keysByFirstChar <p>out: the keys of the map that are not one
+     *                                                                   non-ASCII character, by their first character
+     *                                                                   ("" for an ASCII one)</p>
      *
      * @return array<string, string>
+     *
+     * @param-out array<string, array<string, string>> $keysByFirstChar
      */
-    private static function to_ascii_replace_map(string $str, string $cacheKey, array $mapByFirstByte): array
-    {
+    private static function to_ascii_replace_map(
+        string $str,
+        string $cacheKey,
+        array $mapByFirstByte,
+        ?array &$keysByFirstChar = null
+    ): array {
         static $LONG_FILTERED_MAP_CACHE = [];
+        static $LONG_FILTERED_KEYS_CACHE = [];
         static $LONG_FILTERED_MAP_CACHE_QUEUE = [];
 
         // The map for this string only has the keys that start with ASCII or with a lead byte of the string, and of
@@ -1889,6 +1913,7 @@ final class ASCII
 
         if (!isset($LONG_FILTERED_MAP_CACHE[$cacheKey][$signature])) {
             $filteredMap = [];
+            $filteredKeys = [];
             foreach ($mapByFirstByte as $byte => $entries) {
                 $byte = (string) $byte;
                 if ($byte >= "\x80" && \strpos($signature, $byte) === false) {
@@ -1904,22 +1929,66 @@ final class ASCII
                         // a key without effect (e.g. "i" => "i") only makes strtr() stop at every "i"
                         if ($k !== $v) {
                             $filteredMap[$k] = $v;
+                            if ($lead < 0x80) {
+                                $filteredKeys[''][$k] = $v;
+                            }
                         }
                     } elseif ($k[$firstCharLength] < "\x80" || \strpos($signature, $k[$firstCharLength]) !== false) {
                         $filteredMap[$k] = $v;
+                        $filteredKeys[$lead < 0x80 ? '' : \substr($k, 0, $firstCharLength)][$k] = $v;
                     }
                 }
             }
 
             if (\count($LONG_FILTERED_MAP_CACHE_QUEUE) >= 32) {
                 $oldest = \array_shift($LONG_FILTERED_MAP_CACHE_QUEUE);
-                unset($LONG_FILTERED_MAP_CACHE[$oldest[0]][$oldest[1]]);
+                unset($LONG_FILTERED_MAP_CACHE[$oldest[0]][$oldest[1]], $LONG_FILTERED_KEYS_CACHE[$oldest[0]][$oldest[1]]);
             }
             $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature] = $filteredMap;
+            $LONG_FILTERED_KEYS_CACHE[$cacheKey][$signature] = $filteredKeys;
             $LONG_FILTERED_MAP_CACHE_QUEUE[] = [$cacheKey, $signature];
         }
 
+        $keysByFirstChar = $LONG_FILTERED_KEYS_CACHE[$cacheKey][$signature];
+
         return $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature];
+    }
+
+    /**
+     * The entries of the replacement map that occur in this string (for strtr()).
+     *
+     * @param string[]                              $chars          <p>the characters of the string that are not
+     *                                                              printable ASCII</p>
+     * @param array<string, array<string, string>> $mapByFirstByte <p>the replacement map, by the first byte of the
+     *                                                              key</p>
+     *
+     * @return array<string, string>
+     */
+    private static function to_ascii_replace_map_narrowed(
+        string $str,
+        array $chars,
+        string $cacheKey,
+        array $mapByFirstByte
+    ): array {
+        $map = self::to_ascii_replace_map($str, $cacheKey, $mapByFirstByte, $keysByFirstChar);
+
+        $charSet = \array_flip($chars);
+        // the keys of one non-ASCII character: those of the string
+        $narrowed = \array_intersect_key($map, $charSet);
+        // the other keys: those that start with a character of the string (or with ASCII) and occur in it
+        $groups = \array_intersect_key($keysByFirstChar, $charSet);
+        if (isset($keysByFirstChar[''])) {
+            $groups[] = $keysByFirstChar[''];
+        }
+        foreach ($groups as $group) {
+            foreach ($group as $k => $v) {
+                if (\strpos($str, (string) $k) !== false) {
+                    $narrowed[(string) $k] = $v;
+                }
+            }
+        }
+
+        return $narrowed;
     }
 
     /**

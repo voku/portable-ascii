@@ -56,6 +56,36 @@ final class AsciiReplaceMapTest extends TestCase
         self::assertSame(\str_repeat('Strasse ', 20) . 'S', ASCII::to_ascii($text, 'de', false));
     }
 
+    /**
+     * @return iterable<string, array{0: string, 1: string}>
+     */
+    public static function provideShortStrings(): iterable
+    {
+        // up to 64 bytes and more than 8 non-ASCII characters: the map of long strings first, then narrowed
+        yield 'Greek, keys of two characters' => ['el', 'ουρανός άγγελος Ευρώπη ΑΥΤΟ'];
+        yield 'Cyrillic and a key that starts with ASCII' => ['ru', "Съешь ещё S\u{0300} этих булок"];
+        yield 'Latin, combining marks' => ['en', "S\u{0300}ö a\u{0327}ä i\u{0307}ü ßéèêë"];
+        yield 'Ukrainian' => ['uk', 'їжак пісня Згода ЄВРОПА'];
+    }
+
+    /**
+     * @dataProvider provideShortStrings
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideShortStrings')]
+    public function testShortStringsKeepTheirOutputWhenRepeated(string $language, string $str): void
+    {
+        self::assertLessThanOrEqual(64, \strlen($str));
+        // the parts one by one, so that the whole string is not cached yet
+        $expected = \implode(' ', \array_map(static function (string $word) use ($language): string {
+            return ASCII::to_ascii($word, $language, false);
+        }, \explode(' ', $str)));
+
+        // the first call caches the map of long strings, the second narrows it, the third uses the narrowed map
+        for ($i = 1; $i <= 3; ++$i) {
+            self::assertSame($expected, ASCII::to_ascii($str, $language, false), 'call ' . $i);
+        }
+    }
+
     public function testKeysWithoutEffectAreSkipped(): void
     {
         // the map has "i" => "i" and "j" => "j"; leaving them out must not change "i" + U+0307 or "j" + U+0301
