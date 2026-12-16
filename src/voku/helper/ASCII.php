@@ -266,11 +266,12 @@ final class ASCII
         ],
         // Bulgarian (Transliteration Act): "ия" at the end of a word is "ia", e.g. София "Sofia", but приятел "priyatel"
         self::BULGARIAN_LANGUAGE_CODE => [
-            '/(?<=и)я(?![\p{L}\p{M}])/u' => 'a',
-            '/(?<=И)Я(?![\p{L}\p{M}])/u' => 'A',
+            '/(?<=[Ии])я(?![\p{L}\p{M}])/u' => 'a',
+            '/(?<=[Ии])Я(?![\p{L}\p{M}])/u' => 'A',
         ],
         // Ukrainian (Resolution No. 55 of 2010): lower-case letters at the start of a word, then upper-case letters
-        // inside of an upper-case word (an apostrophe does not start a new word)
+        // inside of an upper-case word (an apostrophe does not start a new word). One rule per letter is faster than a
+        // character class or one preg_replace_callback(): PCRE can search for the fixed letter.
         self::UKRAINIAN_LANGUAGE_CODE => [
             '/(?<![\p{L}\p{M}])(?<![\p{L}\p{M}][\'’ʼ])є/u' => 'ye',
             '/(?<![\p{L}\p{M}])(?<![\p{L}\p{M}][\'’ʼ])ї/u' => 'yi',
@@ -278,7 +279,8 @@ final class ASCII
             '/(?<![\p{L}\p{M}])(?<![\p{L}\p{M}][\'’ʼ])ю/u' => 'yu',
             '/(?<![\p{L}\p{M}])(?<![\p{L}\p{M}][\'’ʼ])я/u' => 'ya',
             '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Є/u'                 => 'IE',
-            '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])[ЇЙ]/u'              => 'I',
+            '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Ї/u'                 => 'I',
+            '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Й/u'                 => 'I',
             '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Ю/u'                 => 'IU',
             '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Я/u'                 => 'IA',
         ],
