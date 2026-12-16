@@ -1929,6 +1929,7 @@ final class ASCII
      */
     private static function getData(string $file)
     {
+        // skipcq: PHP-A1001 - every caller passes a fixed file name from this class, never user input
         return include __DIR__ . '/data/' . $file . '.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
     }
 
