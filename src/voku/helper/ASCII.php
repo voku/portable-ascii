@@ -1865,8 +1865,10 @@ final class ASCII
                         if (\count($SHORT_FILTERED_MAP_CACHE) > 256) {
                             // the oldest entry: arrays keep the order of insertion (array_shift() on a separate queue
                             // renumbered all 256 entries on every call)
-                            \reset($SHORT_FILTERED_MAP_CACHE);
-                            $oldestKey = \key($SHORT_FILTERED_MAP_CACHE);
+                            $oldestKey = '';
+                            foreach ($SHORT_FILTERED_MAP_CACHE as $oldestKey => $unused) {
+                                break;
+                            }
                             unset($SHORT_FILTERED_MAP_CACHE[$oldestKey], $SHORT_FILTERED_MAP_WIDE[$oldestKey]);
                         }
                     }
@@ -1957,13 +1959,13 @@ final class ASCII
                         // a key without effect (e.g. "i" => "i") only makes strtr() stop at every "i"
                         if ($k !== $v) {
                             $filteredMap[$k] = $v;
-                            if ($lead < 0x80) {
+                            if ($firstCharLength === 1) {
                                 $filteredKeys[''][$k] = $v;
                             }
                         }
                     } elseif ($k[$firstCharLength] < "\x80" || \strpos($signature, $k[$firstCharLength]) !== false) {
                         $filteredMap[$k] = $v;
-                        $filteredKeys[$lead < 0x80 ? '' : \substr($k, 0, $firstCharLength)][$k] = $v;
+                        $filteredKeys[$firstCharLength === 1 ? '' : \substr($k, 0, $firstCharLength)][$k] = $v;
                         $multiCharKeys[] = $k;
                     }
                 }
@@ -2052,7 +2054,7 @@ final class ASCII
         foreach ($groups as $group) {
             foreach ($group as $k => $v) {
                 if (\strpos($str, (string) $k) !== false) {
-                    $narrowed[(string) $k] = $v;
+                    $narrowed[$k] = $v;
                 }
             }
         }
