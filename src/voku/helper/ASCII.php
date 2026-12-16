@@ -251,16 +251,21 @@ final class ASCII
 
 
     /**
-     * For ASCII::WORD_RULES in byte mode (no "u" modifier): a letter or combining mark in ASCII or Greek, and an
-     * upper-case letter in ASCII or Greek, as alternatives of a fixed length each (for lookbehinds). A "/u" pattern
-     * checks the whole string for valid UTF-8 on every call; byte patterns only match exact byte sequences.
+     * A Greek letter as UTF-8 bytes: U+0386, U+0388-U+038A, U+038C, U+038E-U+03A1, U+03A3-U+03CE.
      */
+    private const GREEK_LETTER_BYTES = '\xCE[\x86\x88-\x8A\x8C\x8E-\xA1\xA3-\xBF]|\xCF[\x80-\x8E]';
+
     /**
      * Strings of up to 64 bytes with more non-ASCII characters use the replacement map of long strings, if it has at
      * most 256 entries.
      */
     private const SHORT_STRING_MAX_SCANNED_CHARS = 8;
 
+    /**
+     * For ASCII::WORD_RULES in byte mode (no "u" modifier): a letter or combining mark in ASCII or Greek, and an
+     * upper-case letter in ASCII or Greek, as alternatives of a fixed length each (for lookbehinds). A "/u" pattern
+     * checks the whole string for valid UTF-8 on every call; byte patterns only match exact byte sequences.
+     */
     private const GREEK_WORD_LETTER = '[A-Za-z]|\xCE[\x86\x88-\xBF]|\xCF[\x80-\xBF]|\xCC[\x80-\xBF]|\xCD[\x80-\xAF]';
 
     private const GREEK_UPPER_LETTER = '[A-Z]|\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]';
@@ -1288,7 +1293,8 @@ final class ASCII
         // For English transliteration mode, going directly through
         // to_transliterate() avoids an expensive replacement-map pass that
         // rarely contributes useful substitutions for non-Latin long strings.
-        // Greek text needs the map: the default language reads it as "el" does ("αυτός" is "aftos", not "autos").
+        // Greek letters need the map: the default language reads them as "el" does ("αυτός" is "aftos", not "autos");
+        // other characters with the same lead bytes (Coptic, Greek symbols, U+0387) keep this path
         if (
             $use_transliterate
             &&
@@ -1296,9 +1302,13 @@ final class ASCII
             &&
             !$replace_single_chars_only
             &&
-            !$greekRulesForDefaultLanguage
-            &&
             $language === self::ENGLISH_LANGUAGE_CODE
+            &&
+            (
+                !$greekRulesForDefaultLanguage
+                ||
+                \preg_match('/' . self::GREEK_LETTER_BYTES . '/', $str) !== 1
+            )
         ) {
             $str = self::to_transliterate($str, null, false);
         } else {

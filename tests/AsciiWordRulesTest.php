@@ -185,6 +185,21 @@ final class AsciiWordRulesTest extends TestCase
         }
     }
 
+    public function testDefaultLanguageTransliterationKeepsNonGreekCharactersOfTheGreekBlock(): void
+    {
+        $prefix = \str_repeat('x', 70);
+        // Coptic, a Greek symbol and the Greek ano teleia share the lead bytes of Greek letters
+        foreach (["\u{03E2}", "\u{03D0}", "\u{0387}"] as $char) {
+            self::assertSame(
+                ASCII::to_transliterate($prefix . $char . 'ж', null, false),
+                ASCII::to_ascii($prefix . $char . 'ж', 'en', true, false, true),
+                $char
+            );
+        }
+        // with a Greek letter, the text takes the replacement map, like "el"
+        self::assertSame($prefix . 'aftos z', ASCII::to_ascii($prefix . 'αυτός ж', 'en', true, false, true));
+    }
+
     public function testWordRulesDoNotApplyToTheDefaultLanguage(): void
     {
         self::assertSame('Sofiia', ASCII::to_ascii('София'));
