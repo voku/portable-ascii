@@ -1748,6 +1748,8 @@ final class ASCII
     ): string {
         static $REPLACE_HELPER_CACHE = [];
         static $MAP_BY_FIRST_BYTE = [];
+        // the lead bytes with more than 256 keys (e.g. 0xE0: Devanagari, with its consonant clusters)
+        static $LARGE_FIRST_BYTES = [];
         static $SHORT_FILTERED_MAP_CACHE = [];
         // short-cache keys whose map is still the map of long strings (see below)
         static $SHORT_FILTERED_MAP_WIDE = [];
@@ -1769,6 +1771,12 @@ final class ASCII
             $MAP_BY_FIRST_BYTE[$cacheKey] = [];
             foreach ($REPLACE_HELPER_CACHE[$cacheKey] as $key => $val) {
                 $MAP_BY_FIRST_BYTE[$cacheKey][$key[0]][$key] = $val;
+            }
+            $LARGE_FIRST_BYTES[$cacheKey] = [];
+            foreach ($MAP_BY_FIRST_BYTE[$cacheKey] as $byte => $entries) {
+                if (\count($entries) > 256) {
+                    $LARGE_FIRST_BYTES[$cacheKey][$byte] = true;
+                }
             }
         }
 
@@ -1804,7 +1812,11 @@ final class ASCII
                     $charCount = \count($chars);
                     $longStringMap = null;
                     if ($charCount > self::SHORT_STRING_MAX_SCANNED_CHARS) {
-                        $longStringMap = self::to_ascii_replace_map($str, $cacheKey, $MAP_BY_FIRST_BYTE[$cacheKey]);
+                        // the keys of the lead byte of the first character alone can be too many: then the scan below
+                        // follows directly (a guess which path is faster, both give the same output)
+                        if (!isset($LARGE_FIRST_BYTES[$cacheKey][$chars[0][0]])) {
+                            $longStringMap = self::to_ascii_replace_map($str, $cacheKey, $MAP_BY_FIRST_BYTE[$cacheKey]);
+                        }
                     }
 
                     if ($longStringMap !== null && \count($longStringMap) <= 256) {
