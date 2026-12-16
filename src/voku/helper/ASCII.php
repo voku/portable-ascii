@@ -1749,7 +1749,6 @@ final class ASCII
         static $REPLACE_HELPER_CACHE = [];
         static $MAP_BY_FIRST_BYTE = [];
         static $SHORT_FILTERED_MAP_CACHE = [];
-        static $SHORT_FILTERED_MAP_CACHE_QUEUE = [];
         // short-cache keys whose map is still the map of long strings (see below)
         static $SHORT_FILTERED_MAP_WIDE = [];
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
@@ -1850,12 +1849,12 @@ final class ASCII
 
                     if ($filteredMap !== []) {
                         $SHORT_FILTERED_MAP_CACHE[$shortCacheKey] = $filteredMap;
-                        $SHORT_FILTERED_MAP_CACHE_QUEUE[] = $shortCacheKey;
-                        if (\count($SHORT_FILTERED_MAP_CACHE_QUEUE) > 256) {
-                            $oldestKey = \array_shift($SHORT_FILTERED_MAP_CACHE_QUEUE);
-                            if ($oldestKey !== null) {
-                                unset($SHORT_FILTERED_MAP_CACHE[$oldestKey], $SHORT_FILTERED_MAP_WIDE[$oldestKey]);
-                            }
+                        if (\count($SHORT_FILTERED_MAP_CACHE) > 256) {
+                            // the oldest entry: arrays keep the order of insertion (array_shift() on a separate queue
+                            // renumbered all 256 entries on every call)
+                            \reset($SHORT_FILTERED_MAP_CACHE);
+                            $oldestKey = \key($SHORT_FILTERED_MAP_CACHE);
+                            unset($SHORT_FILTERED_MAP_CACHE[$oldestKey], $SHORT_FILTERED_MAP_WIDE[$oldestKey]);
                         }
                     }
                 }

@@ -1001,10 +1001,8 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 
         $staticVars = $replace->getStaticVariables();
         $shortCache = $staticVars['SHORT_FILTERED_MAP_CACHE'];
-        $shortQueue = $staticVars['SHORT_FILTERED_MAP_CACHE_QUEUE'];
 
         static::assertCount(256, $shortCache);
-        static::assertCount(256, $shortQueue);
 
         \preg_match_all('/./u', $pairs[0], $firstPairChars);
         \preg_match_all('/./u', $pairs[1], $secondPairChars);
@@ -1017,8 +1015,9 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertArrayNotHasKey($firstShortCacheKey, $shortCache);
         static::assertArrayHasKey($secondShortCacheKey, $shortCache);
         static::assertArrayHasKey($lastShortCacheKey, $shortCache);
-        static::assertSame($secondShortCacheKey, $shortQueue[0]);
-        static::assertSame($lastShortCacheKey, $shortQueue[255]);
+        // the cache keeps the order of insertion: the oldest entry is the next to go
+        static::assertSame($secondShortCacheKey, \array_keys($shortCache)[0]);
+        static::assertSame($lastShortCacheKey, \array_keys($shortCache)[255]);
     }
 
     public function testAsciiLanguageReplacementMapCacheIsHitOnRepeatedLookup()
