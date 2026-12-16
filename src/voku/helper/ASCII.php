@@ -255,6 +255,12 @@ final class ASCII
      * upper-case letter in ASCII or Greek, as alternatives of a fixed length each (for lookbehinds). A "/u" pattern
      * checks the whole string for valid UTF-8 on every call; byte patterns only match exact byte sequences.
      */
+    /**
+     * Strings of up to 64 bytes with more non-ASCII characters use the replacement map of long strings, if it has at
+     * most 256 entries.
+     */
+    private const SHORT_STRING_MAX_SCANNED_CHARS = 8;
+
     private const GREEK_WORD_LETTER = '[A-Za-z]|\xCE[\x86\x88-\xBF]|\xCF[\x80-\xBF]|\xCC[\x80-\xBF]|\xCD[\x80-\xAF]';
 
     private const GREEK_UPPER_LETTER = '[A-Z]|\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]';
@@ -1768,8 +1774,17 @@ final class ASCII
                 } else {
                     $filteredMap = [];
                     $charCount = \count($chars);
+                    $longStringMap = null;
+                    if ($charCount > self::SHORT_STRING_MAX_SCANNED_CHARS) {
+                        $longStringMap = self::to_ascii_replace_map($str, $cacheKey, $MAP_BY_FIRST_BYTE[$cacheKey]);
+                    }
 
-                    if (
+                    if ($longStringMap !== null && \count($longStringMap) <= 256) {
+                        // e.g. Cyrillic or Greek text: the map of long strings (cached by the lead bytes) is faster
+                        // than the scan of all character sequences below; a larger map (e.g. Devanagari, with its
+                        // consonant clusters) would make each strtr() call slower than the scan
+                        $filteredMap = $longStringMap;
+                    } elseif (
                         !$replace_single_chars_only
                         &&
                         \preg_match('/[A-Za-z][\x{0300}-\x{036F}]/u', $str) === 1
@@ -1822,24 +1837,73 @@ final class ASCII
         } else {
             $isValidUtf8 = true;
 
-            // Build a filtered map containing only entries whose
-            // leading byte is present in this specific input string.
-            $indexedMap = &$MAP_BY_FIRST_BYTE[$cacheKey];
-            $filteredMap = [];
-            foreach (\str_split(\count_chars($str, 3)) as $fb) {
-                if (isset($indexedMap[$fb])) {
-                    foreach ($indexedMap[$fb] as $k => $v) {
-                        $filteredMap[$k] = $v;
-                    }
-                }
-            }
-
+            $filteredMap = self::to_ascii_replace_map($str, $cacheKey, $MAP_BY_FIRST_BYTE[$cacheKey]);
             if ($filteredMap !== []) {
                 $str = \strtr($str, $filteredMap);
             }
         }
 
         return $str;
+    }
+
+    /**
+     * The entries of the replacement map that can match in this string (for strtr()).
+     *
+     * strtr() tries every key length at every position where a key can start, so a key that can not match still costs
+     * time, e.g. "S" + U+0300 at every "S" of a German text.
+     *
+     * @param array<string, array<string, string>> $mapByFirstByte <p>the replacement map, by the first byte of the key</p>
+     *
+     * @return array<string, string>
+     */
+    private static function to_ascii_replace_map(string $str, string $cacheKey, array $mapByFirstByte): array
+    {
+        static $LONG_FILTERED_MAP_CACHE = [];
+        static $LONG_FILTERED_MAP_CACHE_QUEUE = [];
+
+        // The map for this string only has the keys that start with ASCII or with a lead byte of the string, and of
+        // the keys of more than one character only those whose second character starts with ASCII or with a lead byte
+        // of the string. It is cached by the lead bytes of the string (0xC0-0xFF; its ASCII letters vary too much).
+        $signature = '';
+        // count_chars() returns the bytes in ascending order, the lead bytes at the end
+        $bytes = \count_chars($str, 3);
+        for ($i = \strlen($bytes) - 1; $i >= 0 && $bytes[$i] >= "\xC0"; --$i) {
+            $signature .= $bytes[$i];
+        }
+
+        if (!isset($LONG_FILTERED_MAP_CACHE[$cacheKey][$signature])) {
+            $filteredMap = [];
+            foreach ($mapByFirstByte as $byte => $entries) {
+                $byte = (string) $byte;
+                if ($byte >= "\x80" && \strpos($signature, $byte) === false) {
+                    continue;
+                }
+
+                // the length of the first UTF-8 character, from its lead byte
+                $lead = \ord($byte);
+                $firstCharLength = $lead < 0xC0 ? 1 : ($lead < 0xE0 ? 2 : ($lead < 0xF0 ? 3 : 4));
+                foreach ($entries as $k => $v) {
+                    $k = (string) $k;
+                    if (!isset($k[$firstCharLength])) {
+                        // a key without effect (e.g. "i" => "i") only makes strtr() stop at every "i"
+                        if ($k !== $v) {
+                            $filteredMap[$k] = $v;
+                        }
+                    } elseif ($k[$firstCharLength] < "\x80" || \strpos($signature, $k[$firstCharLength]) !== false) {
+                        $filteredMap[$k] = $v;
+                    }
+                }
+            }
+
+            if (\count($LONG_FILTERED_MAP_CACHE_QUEUE) >= 32) {
+                $oldest = \array_shift($LONG_FILTERED_MAP_CACHE_QUEUE);
+                unset($LONG_FILTERED_MAP_CACHE[$oldest[0]][$oldest[1]]);
+            }
+            $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature] = $filteredMap;
+            $LONG_FILTERED_MAP_CACHE_QUEUE[] = [$cacheKey, $signature];
+        }
+
+        return $LONG_FILTERED_MAP_CACHE[$cacheKey][$signature];
     }
 
     /**
