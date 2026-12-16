@@ -1481,6 +1481,12 @@ final class ASCII
             $str = (string) \preg_replace('/\\B([A-Z])/', '-\1', $str);
         }
 
+        if ($separator === '-') {
+            // the default separator, the same as the steps below (about 20% of the time of a short slug): a leading or
+            // trailing run of "-", "_" and whitespace becomes one "-", and "'" can not occur here
+            return \trim((string) \preg_replace('/[\\-_\\s]+/', '-', $str), '-');
+        }
+
         $str = (string) \preg_replace(['/^[\'\\s]+/', '/[\'\\s]+$/'], '', $str);
         $str = (string) \preg_replace('/[\\-_\\s]+/', $separator, $str);
 

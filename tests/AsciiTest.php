@@ -815,6 +815,27 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testToSlugifyWithTheDefaultSeparatorAsWithOtherSeparators()
+    {
+        // "-" takes a shorter path: the same output as another separator (in input without it)
+        $inputs = [
+            '', ' ', '-', '--', '_', ' - _ ', "\t\n\r\x0B\x0C", "'", " ' ", "'a'", " 'a' ", "a ' b", '-a-', '_a_', ' a ',
+            '--a--b--', 'a - b', 'a_-_b', "a\tb\nc", 'Hello World!', 'Größere Äpfel über Straßen', "it's", 'C\'est la vie',
+            '@home', 'a@b', 'CamelCaseWord', ' Leading and trailing ', '___', '1 - 2', 'Съешь ещё', '- ж -',
+        ];
+        foreach ($inputs as $input) {
+            foreach ([true, false] as $lower) {
+                static::assertSame(
+                    \str_replace('~', '-', ASCII::to_slugify($input, '~', 'en', [], false, $lower)),
+                    ASCII::to_slugify($input, '-', 'en', [], false, $lower),
+                    \var_export([$input, $lower], true)
+                );
+            }
+        }
+        static::assertSame('its', ASCII::to_slugify(" it's "));
+        static::assertSame('a-b', ASCII::to_slugify("\t-a_ _b- "));
+    }
+
     public function testToSlugifyReplacesAtSignsWithSeparator()
     {
         static::assertSame('foo-bar', ASCII::to_slugify('foo@bar'));
