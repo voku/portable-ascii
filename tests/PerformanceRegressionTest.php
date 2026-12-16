@@ -229,6 +229,7 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
         $wordRuleTexts = [
             'bg'  => \str_repeat('Всички хора се раждат свободни и равни. София, линията. ', 32),
             'uk'  => \str_repeat('Усі люди народжуються вільними і рівними у своїй гідності. МАРІЯ, яма. ', 32),
+            'el'  => \str_repeat('Ας προσθέσω κι εγώ ότι μπορεί η Ευρώπη αύριο. ΘΕΣΣΑΛΟΝΙΚΗ, Χανιά. ', 32),
             'ckb' => \str_repeat('ڕۆژی نەورۆز لە هەولێر وڵات ', 64),
         ];
         foreach ($wordRuleTexts as $language => $text) {
@@ -395,7 +396,7 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
                     'el',
                     true,
                 ],
-                'expected' => \str_repeat('Auti inai mia dokimi ', 32),
+                'expected' => \str_repeat('Afti einai mia dokimi ', 32),
                 'iterations' => 50,
             ],
             'to_ascii myanmar long' => [

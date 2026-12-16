@@ -93,7 +93,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'Internationalizaetion'                    => 'Internationalizaetion',
             "中 - &#20013; - %&? - \xc2\x80"            => 'Zhong  - &#20013; - %&? - EUR',
             'Un été brûlant sur la côte'               => 'Un ete brulant sur la cote',
-            'Αυτή είναι μια δοκιμή'                    => 'Auti inai mia dokimi',
+            'Αυτή είναι μια δοκιμή'                    => 'Afti einai mia dokimi',
             'أحبك'                                     => 'ahbk',
             'キャンパス'                                    => 'kiyanpasu',
             'биологическом'                            => 'biologiceskom',
@@ -146,7 +146,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'Internationalizaetion'                    => 'Internationalizaetion',
             "中 - &#20013; - %&? - \xc2\x80"            => ' - &#20013; - %&? - ',
             'Un été brûlant sur la côte'               => 'Un ete brulant sur la cote',
-            'Αυτή είναι μια δοκιμή'                    => 'Auti inai mia dokimi',
+            'Αυτή είναι μια δοκιμή'                    => 'Afti einai mia dokimi',
             'أحبك'                                     => 'ahbk',
             'キャンパス'                                    => '',
             'биологическом'                            => 'biologiceskom',
@@ -598,7 +598,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 
     public function testToAsciiSingleCharOnlyUsesExpectedMappings()
     {
-        static::assertSame('Aiti einai mia dokimi ', ASCII::to_ascii('Αυτή είναι μια δοκιμή ', 'el', true, false, false, true));
+        static::assertSame('Ayti einai mia dokimi ', ASCII::to_ascii('Αυτή είναι μια δοκιμή ', 'el', true, false, false, true));
         static::assertSame('ttyniungyth ', ASCII::to_ascii('တတျနိုငျသ ', 'my', true, false, false, true));
     }
 

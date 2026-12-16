@@ -251,8 +251,23 @@ final class ASCII
 
 
     /**
+     * For ASCII::WORD_RULES in byte mode (no "u" modifier): a letter or combining mark in ASCII or Greek, and an
+     * upper-case letter in ASCII or Greek, as alternatives of a fixed length each (for lookbehinds). A "/u" pattern
+     * checks the whole string for valid UTF-8 on every call; byte patterns only match exact byte sequences.
+     */
+    private const GREEK_WORD_LETTER = '[A-Za-z]|\xCE[\x86\x88-\xBF]|\xCF[\x80-\xBF]|\xCC[\x80-\xBF]|\xCD[\x80-\xAF]';
+
+    private const GREEK_UPPER_LETTER = '[A-Z]|\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]';
+
+    /**
+     * ELOT 743: "αυ", "ευ", "ηυ" are "av", "ev", "iv" before a vowel or one of β γ δ ζ λ μ ν ρ.
+     */
+    private const GREEK_BEFORE_V = 'α|ά|ε|έ|η|ή|ι|ί|ϊ|ΐ|ο|ό|υ|ύ|ϋ|ΰ|ω|ώ|β|γ|δ|ζ|λ|μ|ν|ρ|Α|Ά|Ε|Έ|Η|Ή|Ι|Ί|Ϊ|Ο|Ό|Υ|Ύ|Ϋ|Ω|Ώ|Β|Γ|Δ|Ζ|Λ|Μ|Ν|Ρ';
+
+    /**
      * Rules for letters that depend on their position in the word or syllable, which a character map can not see.
-     * They run in this order before the language map, for the given language only (pattern => replacement).
+     * They run in this order before the language map, for the given language only (pattern => replacement); the
+     * default language ("en") also runs the Greek rules if the string has Greek letters.
      *
      * @var array<string, array<string, string>>
      */
@@ -283,6 +298,19 @@ final class ASCII
             '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Й/u'                 => 'I',
             '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Ю/u'                 => 'IU',
             '/(?<=\p{Lu}|\p{Lu}[\'’ʼ])Я/u'                 => 'IA',
+        ],
+        // Greek (ELOT 743), in byte mode: "μπ" is "b" at the start and the end of a word, e.g. μπάλα "bala", but λάμπα
+        // "lampa"; the "υ" of "αυ", "ευ", "ηυ" is "v" before a vowel or a voiced consonant, e.g. Ευρώπη "Evropi", but
+        // αυτός "aftos" (the language map has "af", "ef", "if"); "Θ", "Χ", "Ψ" next to an upper-case letter are "TH",
+        // "CH", "PS", e.g. ΘΕΣΣΑΛΟΝΙΚΗ "THESSALONIKI" (not "Χ" after "Γ": "ΓΧ" is "NCH" in the language map)
+        self::GREEK_LANGUAGE_CODE => [
+            '/(?<!' . self::GREEK_WORD_LETTER . ')μπ|μπ(?!' . self::GREEK_WORD_LETTER . ')/'               => 'b',
+            '/(?<!' . self::GREEK_WORD_LETTER . ')Μ(?:π|Π)|ΜΠ(?!' . self::GREEK_WORD_LETTER . ')/'         => 'B',
+            '/(?<=α|ε|η|Α|Ε|Η)(?:υ|ύ)(?=' . self::GREEK_BEFORE_V . ')/'                                    => 'v',
+            '/(?<=Α|Ε|Η)(?:Υ|Ύ)(?=' . self::GREEK_BEFORE_V . ')/'                                          => 'V',
+            '/Θ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')Θ/'               => 'TH',
+            '/(?<!Γ)Χ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')(?<!Γ)Χ/'  => 'CH',
+            '/Ψ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')Ψ/'               => 'PS',
         ],
         // Burmese
         self::MYANMAR_LANGUAGE_CODE => [
@@ -1054,12 +1082,18 @@ final class ASCII
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
-        if (
-            !$replace_single_chars_only
-            &&
-            isset(self::WORD_RULES[$language])
-        ) {
-            $str = self::apply_word_rules($str, $language);
+        if (!$replace_single_chars_only) {
+            if (isset(self::WORD_RULES[$language])) {
+                $str = self::apply_word_rules($str, $language);
+            } elseif (
+                $language === self::ENGLISH_LANGUAGE_CODE
+                &&
+                (\strpos($str, "\xCE") !== false || \strpos($str, "\xCF") !== false)
+            ) {
+                // the default language reads Greek letters (lead bytes 0xCE / 0xCF: U+0380-U+03FF) as "el" does;
+                // two strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us
+                $str = self::apply_word_rules($str, self::GREEK_LANGUAGE_CODE);
+            }
         }
 
         if (
