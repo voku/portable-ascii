@@ -234,6 +234,43 @@ final class AsciiReplaceMapCacheTest extends TestCase
         static::assertArrayHasKey("\xE0\xD0", $longCache);
     }
 
+    public function testKeyPrefixesStartTheLongerKeysOfAllMaps(): void
+    {
+        // build/generate_data.php writes them; a short string only builds the sequences of 3-5 characters that continue one
+        $dataDir = __DIR__ . '/../src/voku/helper/data/';
+        $expected = [];
+        foreach (['ascii_by_languages', 'ascii_extras_by_languages'] as $file) {
+            foreach (include $dataDir . $file . '.php' as $map) {
+                foreach ($map as $key => $unused) {
+                    $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);
+                    static::assertIsArray($chars);
+                    static::assertLessThanOrEqual(5, \count($chars), (string) $key);
+                    for ($length = 2; $length < \count($chars); ++$length) {
+                        $expected[\implode('', \array_slice($chars, 0, $length))] = true;
+                    }
+                }
+            }
+        }
+        \ksort($expected, \SORT_STRING);
+
+        static::assertSame($expected, include $dataDir . 'ascii_key_prefixes.php');
+    }
+
+    public function testShortStringsFindKeysOfUpToFiveCharacters(): void
+    {
+        // keys of 3 ("क्ष") and 4 ("ज्ञा") characters, and of 5 in Burmese ("န်ုပ်", in the map of all languages); the
+        // same as in a long string
+        $cases = [
+            ['hi', 'ज्ञान क्षमा a क्', 'gyana kshama a k'],
+            ['en', 'ကန်ုပ် a န်ုပ်', 'knub a nub'],
+        ];
+        foreach ($cases as [$language, $str, $output]) {
+            $padding = \str_repeat(' ', 70);
+            static::assertSame($output . $padding, ASCII::to_ascii($str . $padding, $language), $str);
+            static::assertSame($output, ASCII::to_ascii($str, $language), $str);
+        }
+    }
+
     public function testShortResultsAreCachedByLanguageAndFlags(): void
     {
         // a string that no other test uses
