@@ -1202,9 +1202,9 @@ final class ASCII
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
         $isValidUtf8Checked = false;
-        // the input of the Greek rules of the default language (null: no Greek rules); the rules can replace all its
-        // Greek letters (e.g. "μπ" at the end of a word), so the check for Greek letters below looks at it
-        $greekRulesInput = null;
+        // the input of the word rules (null: no rules); for the default language these are the Greek rules, which can
+        // replace all its Greek letters (e.g. "μπ" at the end of a word), so the check for Greek letters below looks at it
+        $wordRulesInput = null;
         if (!$replace_single_chars_only) {
             $wordRulesLanguage = null;
             // the default language first: it has no rules of its own (and is the most common)
@@ -1216,7 +1216,6 @@ final class ASCII
                 // the default language reads Greek letters (lead bytes 0xCE / 0xCF: U+0380-U+03FF) as "el" does;
                 // two strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us
                 $wordRulesLanguage = self::GREEK_LANGUAGE_CODE;
-                $greekRulesInput = $str;
             }
 
             if ($wordRulesLanguage !== null) {
@@ -1224,15 +1223,9 @@ final class ASCII
                 // so invalid UTF-8 is cleaned first (as below); the rules replace whole characters with ASCII, so the
                 // result is valid UTF-8, and the check below is not needed again
                 if (\preg_match('//u', $str) !== 1) {
-                    return self::to_ascii(
-                        self::clean($str, false, false, false, false),
-                        $language,
-                        $remove_unsupported_chars,
-                        $replace_extra_symbols,
-                        $use_transliterate,
-                        $replace_single_chars_only
-                    );
+                    $str = self::clean($str, false, false, false, false);
                 }
+                $wordRulesInput = $str;
 
                 $str = self::apply_word_rules($str, $wordRulesLanguage);
                 $isValidUtf8Checked = true;
@@ -1329,9 +1322,9 @@ final class ASCII
             $language === self::ENGLISH_LANGUAGE_CODE
             &&
             (
-                $greekRulesInput === null
+                $wordRulesInput === null
                 ||
-                \preg_match('/' . self::GREEK_LETTER_BYTES . '/', $greekRulesInput) !== 1
+                \preg_match('/' . self::GREEK_LETTER_BYTES . '/', $wordRulesInput) !== 1
             )
         ) {
             $str = self::to_transliterate($str, null, false);
