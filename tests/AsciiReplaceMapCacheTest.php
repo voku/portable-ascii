@@ -234,6 +234,51 @@ final class AsciiReplaceMapCacheTest extends TestCase
         static::assertArrayHasKey("\xE0\xD0", $longCache);
     }
 
+    public function testShortResultsAreCachedByLanguageAndFlags(): void
+    {
+        // a string that no other test uses
+        $str = "Шлях\x01 " . __FUNCTION__;
+        $outputs = [];
+        // remove_unsupported_chars, use_transliterate, replace_single_chars_only => the bits of the flags
+        foreach ([[true, false, false, 1], [false, false, false, 0], [false, true, false, 2], [false, false, true, 4], [true, true, true, 7]] as [$remove, $transliterate, $single, $flags]) {
+            $output = ASCII::to_ascii($str, 'uk', $remove, false, $transliterate, $single);
+            $count = self::staticVariables('to_ascii')['SHORT_RESULT_CACHE_COUNT'];
+            // the same output again, from the cache
+            static::assertSame($output, ASCII::to_ascii($str, 'uk', $remove, false, $transliterate, $single));
+            static::assertSame($count, self::staticVariables('to_ascii')['SHORT_RESULT_CACHE_COUNT']);
+            static::assertSame($output, self::staticVariables('to_ascii')['SHORT_RESULT_CACHE']['uk'][$flags][$str], (string) $flags);
+            $outputs[$flags] = $output;
+        }
+        static::assertSame('Shliakh ' . __FUNCTION__, $outputs[1]);
+        static::assertSame("Shliakh\x01 " . __FUNCTION__, $outputs[0]);
+
+        // 64 bytes: cached; 65 bytes or extra symbols: not cached
+        $short = \str_pad('ж ' . __FUNCTION__, 64, 'x');
+        $long = $short . 'x';
+        static::assertSame(64, \strlen($short));
+        ASCII::to_ascii($short, 'ru');
+        ASCII::to_ascii($long, 'ru');
+        ASCII::to_ascii($str, 'ru', true, true);
+        $cache = self::staticVariables('to_ascii')['SHORT_RESULT_CACHE']['ru'][1] ?? [];
+        static::assertArrayHasKey($short, $cache);
+        static::assertArrayNotHasKey($long, $cache);
+        static::assertArrayNotHasKey($str, $cache);
+    }
+
+    public function testShortResultCacheStartsAgainAfter1000Strings(): void
+    {
+        $count = self::staticVariables('to_ascii')['SHORT_RESULT_CACHE_COUNT'];
+        for ($i = $count; $i < 1000; ++$i) {
+            ASCII::to_ascii('ж ' . $i . __FUNCTION__, 'ru');
+        }
+        static::assertSame(1000, self::staticVariables('to_ascii')['SHORT_RESULT_CACHE_COUNT']);
+
+        static::assertSame('zh 1000' . __FUNCTION__, ASCII::to_ascii('ж 1000' . __FUNCTION__, 'ru'));
+        $statics = self::staticVariables('to_ascii');
+        static::assertSame(1, $statics['SHORT_RESULT_CACHE_COUNT']);
+        static::assertSame(['ru' => [1 => ['ж 1000' . __FUNCTION__ => 'zh 1000' . __FUNCTION__]]], $statics['SHORT_RESULT_CACHE']);
+    }
+
     /**
      * @param array<string, array<string, string>>|null $groups
      *

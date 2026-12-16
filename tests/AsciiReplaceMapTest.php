@@ -74,15 +74,16 @@ final class AsciiReplaceMapTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('provideShortStrings')]
     public function testShortStringsKeepTheirOutputWhenRepeated(string $language, string $str): void
     {
-        self::assertLessThanOrEqual(64, \strlen($str));
+        self::assertLessThanOrEqual(62, \strlen($str));
         // the parts one by one, so that the whole string is not cached yet
         $expected = \implode(' ', \array_map(static function (string $word) use ($language): string {
             return ASCII::to_ascii($word, $language, false);
         }, \explode(' ', $str)));
 
-        // the first call caches the map of long strings, the second narrows it, the third uses the narrowed map
+        // the first call caches the map of long strings, the second narrows it, the third uses the narrowed map (the
+        // map is cached by the non-ASCII characters, the output by the whole string: a different number each time)
         for ($i = 1; $i <= 3; ++$i) {
-            self::assertSame($expected, ASCII::to_ascii($str, $language, false), 'call ' . $i);
+            self::assertSame($expected . ' ' . $i, ASCII::to_ascii($str . ' ' . $i, $language, false), 'call ' . $i);
         }
     }
 

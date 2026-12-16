@@ -1184,6 +1184,20 @@ final class ASCII
             return $str;
         }
 
+        // the output of short strings is cached by the input: the same short string again (e.g. a tag, a category
+        // name or a slug) costs one array lookup instead of the regexes and strtr() below
+        static $SHORT_RESULT_CACHE = [];
+        static $SHORT_RESULT_CACHE_COUNT = 0;
+        $resultCacheFlags = null;
+        if (!$replace_extra_symbols && !isset($str[64])) {
+            $resultCacheFlags = ($remove_unsupported_chars ? 1 : 0) | ($use_transliterate ? 2 : 0) | ($replace_single_chars_only ? 4 : 0);
+            if (isset($SHORT_RESULT_CACHE[$language][$resultCacheFlags][$str])) {
+                return $SHORT_RESULT_CACHE[$language][$resultCacheFlags][$str];
+            }
+        }
+        $input = $str;
+        $inputLanguage = $language;
+
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
@@ -1243,13 +1257,22 @@ final class ASCII
                     $str = self::to_transliterate($str, null, false);
                 }
 
-                if ($remove_unsupported_chars) {
-                    if (\preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str) === 0) {
-                        return $str;
-                    }
-
+                if (
+                    $remove_unsupported_chars
+                    &&
+                    \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str) !== 0
+                ) {
                     $str = (string) \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
                     $str = (string) \preg_replace('/' . self::$REGEX_ASCII . '/', '', $str);
+                }
+
+                if ($resultCacheFlags !== null) {
+                    // at most 1000 strings (about 150 KB); then the cache starts again
+                    if (++$SHORT_RESULT_CACHE_COUNT > 1000) {
+                        $SHORT_RESULT_CACHE = [];
+                        $SHORT_RESULT_CACHE_COUNT = 1;
+                    }
+                    $SHORT_RESULT_CACHE[$inputLanguage][$resultCacheFlags][$input] = $str;
                 }
 
                 return $str;
