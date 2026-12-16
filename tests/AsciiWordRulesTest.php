@@ -198,6 +198,9 @@ final class AsciiWordRulesTest extends TestCase
         }
         // with a Greek letter, the text takes the replacement map, like "el"
         self::assertSame($prefix . 'aftos z', ASCII::to_ascii($prefix . 'αυτός ж', 'en', true, false, true));
+        // also if the Greek rules replace all Greek letters ("μπ" at the end of a word)
+        self::assertSame($prefix . ' b z', ASCII::to_ascii($prefix . ' μπ ж', 'en', true, false, true));
+        self::assertSame($prefix . ' b z', ASCII::to_ascii($prefix . ' μπ ж', 'el', true, false, true));
     }
 
     public function testWordRulesDoNotApplyToTheDefaultLanguage(): void
