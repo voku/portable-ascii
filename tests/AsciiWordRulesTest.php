@@ -21,6 +21,9 @@ final class AsciiWordRulesTest extends TestCase
         // μπ: "b" at the start and the end of a word, "mp" inside
         'μπάλα'        => 'bala',
         'λάμπα'        => 'lampa',
+        // "υ" is "v" before "μ", also if "μπ" at the end of the word is "b"
+        'ευμπ'         => 'evb',
+        'ΑΥΜΠ'         => 'AVB',
         'Μπάμπης'      => 'Bampis',
         'ΜΠΑΜΠΑΣ'      => 'BAMPAS',
         '«μπάλα»'      => '<<bala>>',
