@@ -46,18 +46,19 @@ final class AsciiReplaceMapTest extends TestCase
 
     public function testKeysOfTwoCharactersAreKeptIfOnlyTheirSecondCharacterIsRare(): void
     {
-        // the combining grave accent (lead byte 0xCC) only once, at the end of a long ASCII + Latin-1 text
+        // the combining grave accent (lead byte 0xCC) only once, at the end of a long ASCII + Latin-1 text; with
+        // $remove_unsupported_chars = false, only the key "S" + U+0300 can remove the accent
         $text = \str_repeat('Straße ', 20) . "S\u{0300}";
-        self::assertSame(\str_repeat('Strasse ', 20) . 'S', ASCII::to_ascii($text, 'de'));
+        self::assertSame(\str_repeat('Strasse ', 20) . 'S', ASCII::to_ascii($text, 'de', false));
 
         // after a text without it, with the same lead bytes otherwise (the map is cached by the lead bytes)
-        self::assertSame(\str_repeat('Strasse ', 21), ASCII::to_ascii(\str_repeat('Straße ', 21), 'de'));
-        self::assertSame(\str_repeat('Strasse ', 20) . 'S', ASCII::to_ascii($text, 'de'));
+        self::assertSame(\str_repeat('Strasse ', 21), ASCII::to_ascii(\str_repeat('Straße ', 21), 'de', false));
+        self::assertSame(\str_repeat('Strasse ', 20) . 'S', ASCII::to_ascii($text, 'de', false));
     }
 
     public function testKeysWithoutEffectAreSkipped(): void
     {
         // the map has "i" => "i" and "j" => "j"; leaving them out must not change "i" + U+0307 or "j" + U+0301
-        self::assertSame(\str_repeat('ij ij ', 12), ASCII::to_ascii(\str_repeat("i\u{0307}j\u{0301} ij ", 12)));
+        self::assertSame(\str_repeat('ij ij ', 12), ASCII::to_ascii(\str_repeat("i\u{0307}j\u{0301} ij ", 12), 'en', false));
     }
 }

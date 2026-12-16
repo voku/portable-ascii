@@ -403,9 +403,9 @@ final class ASCII
         // αυτός "aftos" (the language map has "af", "ef", "if"); "Θ", "Χ", "Ψ" next to an upper-case letter are "TH",
         // "CH", "PS", e.g. ΘΕΣΣΑΛΟΝΙΚΗ "THESSALONIKI" (not "Χ" after "Γ": "ΓΧ" is "NCH" in the language map)
         self::GREEK_LANGUAGE_CODE => [
-            // before "μπ" becomes "b": "υ" before "μ" is "v" (ευμπ "evb")
-            '/(?<=α|ε|η|Α|Ε|Η)(?:υ|ύ)(?=' . self::GREEK_BEFORE_V . ')/'                                    => 'v',
-            '/(?<=Α|Ε|Η)(?:Υ|Ύ)(?=' . self::GREEK_BEFORE_V . ')/'                                          => 'V',
+            // before "μπ" becomes "b": "υ" before "μ" is "v" (ευμπ "evb"); also with a decomposed tonos (U+0301)
+            '/(?<=α|ε|η|Α|Ε|Η)(?:υ|ύ)(?:\xCC\x81)?(?=' . self::GREEK_BEFORE_V . ')/'                       => 'v',
+            '/(?<=Α|Ε|Η)(?:Υ|Ύ)(?:\xCC\x81)?(?=' . self::GREEK_BEFORE_V . ')/'                             => 'V',
             '/(?<!' . self::GREEK_WORD_LETTER . ')μπ|μπ(?!' . self::GREEK_WORD_LETTER . ')/'               => 'b',
             '/(?<!' . self::GREEK_WORD_LETTER . ')Μ(?:π|Π)|ΜΠ(?!' . self::GREEK_WORD_LETTER . ')/'         => 'B',
             '/Θ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')Θ/'               => 'TH',

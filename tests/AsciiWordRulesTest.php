@@ -24,6 +24,9 @@ final class AsciiWordRulesTest extends TestCase
         // "υ" is "v" before "μ", also if "μπ" at the end of the word is "b"
         'ευμπ'         => 'evb',
         'ΑΥΜΠ'         => 'AVB',
+        // a decomposed tonos (U+0301) is like the composed one
+        "αυ\u{0301}ριο" => 'avrio',
+        "ΑΥ\u{0301}ΡΙΟ" => 'AVRIO',
         'Μπάμπης'      => 'Bampis',
         'ΜΠΑΜΠΑΣ'      => 'BAMPAS',
         '«μπάλα»'      => '<<bala>>',
