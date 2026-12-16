@@ -178,6 +178,10 @@ final class AsciiWordRulesTest extends TestCase
             // inputs longer than 64 bytes take a different replacement path
             $long = \str_repeat($input . ' ', 20);
             self::assertSame(\str_repeat($expected . ' ', 20), ASCII::to_ascii($long, $language), $input . ' (long)');
+
+            // with $use_transliterate = true, long default-language input skipped the replacement map
+            self::assertSame($expected, ASCII::to_ascii($input, $language, true, false, true), $input . ' (transliterate)');
+            self::assertSame(\str_repeat($expected . ' ', 20), ASCII::to_ascii($long, $language, true, false, true), $input . ' (long, transliterate)');
         }
     }
 

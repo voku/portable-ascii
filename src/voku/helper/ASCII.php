@@ -1183,6 +1183,7 @@ final class ASCII
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
         $isValidUtf8Checked = false;
+        $greekRulesForDefaultLanguage = false;
         if (!$replace_single_chars_only) {
             $wordRulesLanguage = null;
             if (isset(self::WORD_RULES[$language])) {
@@ -1195,6 +1196,7 @@ final class ASCII
                 // the default language reads Greek letters (lead bytes 0xCE / 0xCF: U+0380-U+03FF) as "el" does;
                 // two strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us
                 $wordRulesLanguage = self::GREEK_LANGUAGE_CODE;
+                $greekRulesForDefaultLanguage = true;
             }
 
             if ($wordRulesLanguage !== null) {
@@ -1286,12 +1288,15 @@ final class ASCII
         // For English transliteration mode, going directly through
         // to_transliterate() avoids an expensive replacement-map pass that
         // rarely contributes useful substitutions for non-Latin long strings.
+        // Greek text needs the map: the default language reads it as "el" does ("αυτός" is "aftos", not "autos").
         if (
             $use_transliterate
             &&
             !$replace_extra_symbols
             &&
             !$replace_single_chars_only
+            &&
+            !$greekRulesForDefaultLanguage
             &&
             $language === self::ENGLISH_LANGUAGE_CODE
         ) {
