@@ -1502,9 +1502,8 @@ final class ASCII
                             if ($unknown !== null) {
                                 $charMap[$c] = $unknown;
                             }
-                        } elseif ($cached === '' && $unknown === null) {
-                            // keep original char
-                        } else {
+                        } elseif ($cached !== '' || $unknown !== null) {
+                            // an empty mapping with $unknown === null keeps the original char
                             $charMap[$c] = $cached;
                         }
                     }
