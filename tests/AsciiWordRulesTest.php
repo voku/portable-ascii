@@ -135,8 +135,23 @@ final class AsciiWordRulesTest extends TestCase
                 'Ĉapelo'       => 'Cxapelo',
                 'eĥoŝanĝo ĉiuĵaŭde' => 'ehxosxangxo cxiujxauxde',
             ]],
-            // "ո" is "vo" at the start of a word, "o" inside; "ու" is "u"
+            // BGN/PCGN 1981: "ո" is "vo" at the start of a word (not "ով"), "o" inside; "ու" is "u"; "ե" is "ye" at the
+            // start of a word and after a vowel; "և" is "yev" at the start of a word and after a vowel (not "ը")
             'hy' => ['hy', [
+                'Երևան'        => 'Yerevan',
+                'ԵՐԵՎԱՆ'       => 'YEREVAN',
+                'Եղեգնաձոր'    => 'Yeghegnadzor',
+                'Եղիշե'        => 'Yeghishe',
+                'Գայանե'       => 'Gayane',
+                'հայերեն'      => 'hayeren',
+                'գաե Գաե ԳԱԵ'  => 'gaye Gaye GAYE',
+                'ԵՍ'           => 'YES',
+                'Էջմիածին'     => 'Ejmiatsin',
+                'Գյումրի և Երևան' => 'Gyumri yev Yerevan',
+                'աև գև ըե'     => 'ayev gev yye',
+                'ով Ով ՈՎ'     => 'ov Ov OV',
+                'ովքեր'        => 'ovqer',
+                'Աբովյան'      => 'Abovyan',
                 'որ'           => 'vor',
                 'Որ'           => 'Vor',
                 'ՈՐ'           => 'VOR',

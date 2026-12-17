@@ -32,6 +32,8 @@ return [
         // Ukrainian: not after a letter or a mark, also not after a letter or a mark and an apostrophe
         'UKRAINIAN_WORD_START'  => '(?<![A-Za-z]|{LETTER_OR_MARK})'
             . '(?<![A-Za-z]\'|{LETTER_OR_MARK}\'|[A-Za-z]’|{LETTER_OR_MARK}’|[A-Za-z]ʼ|{LETTER_OR_MARK}ʼ)',
+        // Armenian: not after a letter or a mark
+        'ARMENIAN_WORD_START'   => '(?<![A-Za-z]|{LETTER_OR_MARK})',
         // Ukrainian: after an upper-case letter, also after an upper-case letter and an apostrophe
         'UKRAINIAN_AFTER_UPPER' => '(?<=[A-Z]|{UPPER_LETTER}|[A-Z]\'|{UPPER_LETTER}\'|[A-Z]’|{UPPER_LETTER}’|[A-Z]ʼ|{UPPER_LETTER}ʼ)',
     ],
@@ -63,13 +65,20 @@ return [
             '/{UKRAINIAN_AFTER_UPPER}Ю/' => 'IU',
             '/{UKRAINIAN_AFTER_UPPER}Я/' => 'IA',
         ],
-        // Armenian: "ո" is "vo" at the start of a word and "o" inside of it, e.g. որ "vor", but հոր "hor"; the language map
-        // has "o" and, for upper case, "Vo" (an upper-case letter mostly starts a word); "ու" is "u" everywhere. In an
-        // upper-case word "Ո" is "VO" at the start and "O" inside, e.g. ՈՍԿԻ "VOSKI", ՀՈՐ "HOR"
+        // Armenian (BGN/PCGN 1981, as in the CLDR transform Armenian-Latin/BGN): "ե" is "ye" at the start of a word and
+        // after a vowel, else "e" (Երևան "Yerevan"); "և" is "yev" at the start of a word and after a vowel other than "ը",
+        // else "ev"; "ո" is "vo" at the start of a word (not in "ով", "ov") and "o" inside (որ "vor", հոր "hor"); "ու"
+        // is "u". The language map has "e", "ev", "o" and, for upper case, "E" and "Vo". In an upper-case word the
+        // letters are upper case: ԵՐԵՎԱՆ "YEREVAN", ՀՈՐ "HOR". These rules run first: the later ones look for the
+        // Armenian vowels before them
         'hy' => [
-            '/(?<![A-Za-z]|{LETTER_OR_MARK})ո(?!ւ)/'                   => 'vo',
-            '/(?<![A-Za-z]|{LETTER_OR_MARK})Ո(?!Ւ)(?={UPPER_LETTER})/' => 'VO',
-            '/(?<={UPPER_LETTER})Ո(?!Ւ)/'                              => 'O',
+            '/(?:{ARMENIAN_WORD_START}|(?<=ա|ե|է|ի|ո|ւ|օ|Ա|Ե|Է|Ի|Ո|Ւ|Օ))և/'                         => 'yev',
+            '/(?<=Ա|Ե|Է|Ը|Ի|Ո|Ւ|Օ)Ե|{ARMENIAN_WORD_START}Ե(?={UPPER_LETTER})/'                     => 'YE',
+            '/{ARMENIAN_WORD_START}Ե|(?<=ա|ե|է|ը|ի|ո|ւ|օ|և)Ե/'                                      => 'Ye',
+            '/(?:{ARMENIAN_WORD_START}|(?<=ա|ե|է|ը|ի|ո|ւ|օ|և|Ա|Ե|Է|Ը|Ի|Ո|Ւ|Օ))ե/'                 => 'ye',
+            '/{ARMENIAN_WORD_START}ո(?!ւ|վ)/'                                                       => 'vo',
+            '/{ARMENIAN_WORD_START}Ո(?!Ւ|Վ)(?={UPPER_LETTER})/'                                     => 'VO',
+            '/(?<={UPPER_LETTER})Ո(?!Ւ)|{ARMENIAN_WORD_START}Ո(?=վ|Վ)/'                             => 'O',
         ],
         // Greek (ELOT 743): "μπ" is "b" at the start and the end of a word, e.g. μπάλα "bala", but λάμπα "lampa"; the
         // "υ" of "αυ", "ευ", "ηυ" is "v" before a vowel or a voiced consonant, e.g. Ευρώπη "Evropi", but αυτός "aftos"
