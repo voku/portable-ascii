@@ -264,14 +264,22 @@ final class ASCII
     /**
      * The languages with rules for letters that depend on their position in the word, which run before the language
      * map: their patterns are generated from build/word_rules.php into data/ascii_word_rules.php.
+     *
+     * The value is a pattern that matches every string in which a rule of the language can match ("": the rules always
+     * run), so that the rules only run where they are needed: one preg_match() instead of e.g. the ten rules of
+     * Ukrainian. It is written in bytes (PCRE then compares one byte of every letter, not ten letters), and a test
+     * compares it with the rules.
      */
     private const WORD_RULE_LANGUAGES = [
-        self::CENTRAL_KURDISH_LANGUAGE_CODE => true,
-        self::BULGARIAN_LANGUAGE_CODE       => true,
-        self::UKRAINIAN_LANGUAGE_CODE       => true,
-        self::ARMENIAN_LANGUAGE_CODE        => true,
-        self::GREEK_LANGUAGE_CODE           => true,
-        self::MYANMAR_LANGUAGE_CODE         => true,
+        self::CENTRAL_KURDISH_LANGUAGE_CODE => '',
+        // "и" / "И", then "я" / "Я"
+        self::BULGARIAN_LANGUAGE_CODE       => '/\xD0[\x98\xB8](?:\xD1\x8F|\xD0\xAF)/',
+        // "Є", "Ї", "Й", "й", "Ю", "Я" or "ю", "я", "є", "ї"
+        self::UKRAINIAN_LANGUAGE_CODE       => '/\xD0[\x84\x87\x99\xAE\xAF\xB9]|\xD1[\x8E\x8F\x94\x97]/',
+        self::ARMENIAN_LANGUAGE_CODE        => '',
+        // "α", "ε", "η" (or upper case), then "υ", "ύ" (or upper case); "μ" / "Μ", then "π" / "Π"; "Θ", "Χ", "Ψ"
+        self::GREEK_LANGUAGE_CODE           => '/\xCE[\x91\x95\x97\xB1\xB5\xB7](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5])|\xCE[\x9C\xBC](?:\xCF\x80|\xCE\xA0)|\xCE[\x98\xA7\xA8]/',
+        self::MYANMAR_LANGUAGE_CODE         => '',
     ];
 
     /**
@@ -1566,15 +1574,25 @@ final class ASCII
      *
      * @param string $language <p>a language with rules, or the default language (for a string with Greek letters)</p>
      *
-     * @param string|null $wordRulesInput <p>out: the input of the rules (valid UTF-8)</p>
+     * @param string|null $wordRulesInput <p>out: the input of the rules (valid UTF-8), or null if a language with
+     *                                    rules does not need them for this string</p>
      *
-     * @param-out string $wordRulesInput
+     * @param-out string|null $wordRulesInput
      */
     private static function apply_word_rules(string $str, string $language, ?string &$wordRulesInput): string
     {
-        if ($language === self::ENGLISH_LANGUAGE_CODE) {
+        $isDefaultLanguage = $language === self::ENGLISH_LANGUAGE_CODE;
+        if ($isDefaultLanguage) {
             // the default language reads Greek letters as "el" does (the caller checked that there are some)
             $language = self::GREEK_LANGUAGE_CODE;
+        }
+
+        // No letter that a rule of the language could replace, e.g. "Привіт світ" in Ukrainian: without the rules, and
+        // ASCII::to_ascii() checks the string as for a language without rules (it calls itself with the cleaned
+        // string, if it is not valid UTF-8). For the default language the caller needs the valid string.
+        $check = self::WORD_RULE_LANGUAGES[$language];
+        if (!$isDefaultLanguage && $check !== '' && \preg_match($check, $str) !== 1) {
+            return $str;
         }
 
         // the rules work on bytes: a malformed byte sequence inside a word would look like the end of the word, so
@@ -1584,6 +1602,10 @@ final class ASCII
             $str = self::clean($str, false, false, false, false);
         }
         $wordRulesInput = $str;
+
+        if ($isDefaultLanguage && \preg_match($check, $str) !== 1) {
+            return $str;
+        }
 
         // The Kurdish rules and letter sequences (see build/generate_ckb_sequences.php) need the Kurdish letters, not
         // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")
@@ -1714,10 +1736,12 @@ final class ASCII
                             $REPLACE_HELPER_CACHE[$cacheKey],
                             $replace_single_chars_only
                         );
-                        if ($filteredMap !== []) {
-                            // every character has a key of its own, and all replacements are printable ASCII: then
-                            // so is the output, e.g. of German or French words (the caller skips its own checks)
-                            $isPrintableAscii = \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', \implode('', $filteredMap)) === 0;
+                        // every character has a key of its own, and all replacements are printable ASCII: then
+                        // so is the output, e.g. of German or French words (the caller skips its own checks)
+                        $isPrintableAscii = $filteredMap !== []
+                                            &&
+                                            \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', \implode('', $filteredMap)) === 0;
+                        if ($isPrintableAscii) {
                             foreach ($chars as $char) {
                                 if (!isset($filteredMap[$char])) {
                                     $isPrintableAscii = false;
@@ -1725,6 +1749,13 @@ final class ASCII
                                     break;
                                 }
                             }
+                        }
+
+                        // A combining mark (U+0300 - U+036F) can form a key with the ASCII letter before it, which
+                        // is not part of the cache key: "é ̈" and "é ä" (decomposed) have the same characters, but
+                        // not the same map. So a map for a string with such a mark is not cached; all others are,
+                        // also an empty one (e.g. Chinese in a language without keys for it).
+                        if (\preg_match('/\xCC[\x80-\xBF]|\xCD[\x80-\xAF]/', $shortCacheKey) !== 1) {
                             $SHORT_FILTERED_MAP_CACHE[$shortCacheKey] = [$filteredMap, $isPrintableAscii];
                             if (\count($SHORT_FILTERED_MAP_CACHE) > 256) {
                                 // the oldest entry: arrays keep the order of insertion (array_shift() on a separate

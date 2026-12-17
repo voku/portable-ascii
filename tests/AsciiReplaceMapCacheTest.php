@@ -255,18 +255,35 @@ final class AsciiReplaceMapCacheTest extends TestCase
         static::assertSame("Groesse \u{E000}", ASCII::to_ascii("Größe \u{E000}", 'de', false));
     }
 
-    public function testShortStringsWithoutKeysInTheMapAreNotCached(): void
+    public function testShortStringsWithoutKeysInTheMapAreCachedToo(): void
     {
         $replace = new \ReflectionMethod(ASCII::class, 'to_ascii_replace');
         $replace->setAccessible(true);
 
-        // characters of a private use area: no key of any map
+        // characters of a private use area: no key of any map, so the map is empty (not built again the next time)
         $str = "a \u{E000}\u{E001} b";
         static::assertSame($str, $replace->invoke(null, $str, 'de', false, false));
-        static::assertArrayNotHasKey(
-            "de-0-0:\u{E000}|\u{E001}",
-            self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE']
+        static::assertSame(
+            [[], false],
+            self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE']["de-0-0:\u{E000}|\u{E001}"]
         );
+        static::assertSame($str, $replace->invoke(null, $str, 'de', false, false));
+        static::assertSame('a  b', ASCII::to_ascii($str, 'de'));
+    }
+
+    public function testShortStringsWithACombiningMarkAreNotCached(): void
+    {
+        // "a" + U+0308 is a key ("ae" in German), but the "a" is not part of the cache key: a lone mark first ...
+        static::assertSame('e ', ASCII::to_ascii("é \u{0308}", 'de'));
+        static::assertSame('', ASCII::to_ascii("\u{0308}", 'de'));
+        // ... must not hide the key from a string with the same non-ASCII characters
+        static::assertSame('e ae', ASCII::to_ascii("é a\u{0308}", 'de'));
+        static::assertSame('ae', ASCII::to_ascii("a\u{0308}", 'de'));
+        static::assertSame('e ', ASCII::to_ascii("é \u{0308}", 'de'));
+
+        $cache = self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE'];
+        static::assertArrayNotHasKey("de-0-0:é|\u{0308}", $cache);
+        static::assertArrayNotHasKey("de-0-0:\u{0308}", $cache);
     }
 
     public function testKeyPrefixesStartTheLongerKeysOfAllMaps(): void

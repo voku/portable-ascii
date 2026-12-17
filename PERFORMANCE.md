@@ -40,14 +40,20 @@ strings.
 | `to_ascii()` ru `Привет мир` | 16,681 | 15,933 | -4% |
 | `to_ascii()` ar `مرحبا بالعالم` | 19,020 | 18,178 | -4% |
 | `to_ascii()` hi `नमस्ते दुनिया` | 26,067 | 18,251 | -30% |
-| `to_ascii()` uk `Привіт світ` | 17,485 | 24,631 | +41% |
-| `to_ascii()` el `Καλημέρα κόσμε` | 19,963 | 25,696 | +29% |
-| `to_ascii()` en `你好 x` | 16,509 | 17,771 | +8% |
+| `to_ascii()` uk `Привіт світ` | 17,485 | 18,685 | +7% |
+| `to_ascii()` uk `Київ їжак` | 15,814 | 25,233 | +60% |
+| `to_ascii()` el `Καλημέρα κόσμε` | 19,963 | 21,422 | +7% |
+| `to_ascii()` el `Ευρώπη μπάλα` | 18,957 | 24,542 | +29% |
+| `to_ascii()` bg `Здравей свят` | 18,385 | 18,959 | +3% |
+| `to_ascii()` hy `Բարև աշխարհ` | 17,666 | 23,834 | +35% |
+| `to_ascii()` en `你好 x` | 16,509 | 15,552 | -6% |
 | `to_slugify()` en `Using strings like fòô bàř` | 22,254 | 20,895 | -6% |
 | `to_slugify()` en `Plain ascii title here` | 9,831 | 8,291 | -16% |
 
-Ukrainian and Greek are slower here because of their word rules (new in 3.0: `Київ` -> `Kyiv`, ELOT 743 for Greek),
-which run on every call.
+Ukrainian, Greek, Bulgarian and Armenian have word rules (new in 3.0: `Київ` -> `Kyiv`, ELOT 743 for Greek, BGN/PCGN
+for Armenian). For `uk`, `el` and `bg` one check per call finds out whether a rule can match: without such a letter
+the call costs 3-7% more than in 2.1.1, with one the rules run (`Київ їжак`, `Ευρώπη μπάλα`). The Armenian rules run
+on every call, as nearly every Armenian word has one of their letters. Other languages do not run the check.
 
 ## Long text
 
