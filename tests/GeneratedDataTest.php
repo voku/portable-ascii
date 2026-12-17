@@ -29,7 +29,7 @@ final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
     public function testAllLanguagesMapsMatchTheLanguageMaps()
     {
         // multi-letter keys of these languages apply to that language only (see build/generate_data.php)
-        $languageOnlySequences = ['ckb'];
+        $languageOnlySequences = ['ckb', 'uk'];
 
         // later languages win, like the runtime merge before the maps were precomputed
         $expected = [];

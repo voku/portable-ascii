@@ -65,10 +65,10 @@ function export_scalar($value): string
 $maps = include $targetDir . 'ascii_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 $extras = include $targetDir . 'ascii_extras_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 
-// Multi-letter keys of these languages (e.g. Kurdish "وو" or "ەو" in Arabic script) apply to that language only: in the
+// Multi-letter keys of these languages (e.g. Kurdish "وو" or "ەو" in Arabic script, Ukrainian "зг") apply to that language only: in the
 // all-languages map they would change the output for the other languages of the script, and their longer keys would
 // slow down strtr() for all long text in that script (it pre-filters by first byte). Their single letters stay.
-$languageOnlySequences = ['ckb'];
+$languageOnlySequences = ['ckb', 'uk'];
 $mapsForAll = $maps;
 foreach ($languageOnlySequences as $language) {
     foreach ($mapsForAll[$language] as $key => $value) {
@@ -82,6 +82,28 @@ $generated = [
     'ascii_all_languages'        => \array_merge([], ...\array_values($mapsForAll)),
     'ascii_all_languages_extras' => \array_merge([], ...\array_values(\array_merge_recursive($mapsForAll, $extras))),
 ];
+
+// The sequences of 2-4 characters that start a longer key, in any map (all languages, with the extras): a short string
+// only builds the sequences of 3-5 characters that continue one of them (ASCII::to_ascii_replace()). A sequence that
+// starts a longer key of one map only makes the other maps look up a few more sequences.
+$keyPrefixes = [];
+foreach ([$maps, $extras] as $mapsByLanguage) {
+    foreach ($mapsByLanguage as $map) {
+        foreach ($map as $key => $unused) {
+            $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);
+            if ($chars === false) {
+                \fwrite(\STDERR, 'Invalid UTF-8 in the key ' . \bin2hex((string) $key) . ".\n");
+                exit(1);
+            }
+
+            for ($length = 2; $length < \count($chars) && $length <= 4; ++$length) {
+                $keyPrefixes[\implode('', \array_slice($chars, 0, $length))] = true;
+            }
+        }
+    }
+}
+\ksort($keyPrefixes, \SORT_STRING);
+$generated['ascii_key_prefixes'] = $keyPrefixes;
 
 $outdated = 0;
 foreach ($generated as $name => $data) {

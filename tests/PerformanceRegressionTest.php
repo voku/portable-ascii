@@ -225,6 +225,24 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
             ),
         ];
 
+        // languages with ASCII::WORD_RULES: the single-char-only mode skips the rules
+        $wordRuleTexts = [
+            'bg'  => \str_repeat('Всички хора се раждат свободни и равни. София, линията. ', 32),
+            'uk'  => \str_repeat('Усі люди народжуються вільними і рівними у своїй гідності. МАРІЯ, яма. ', 32),
+            'el'  => \str_repeat('Ας προσθέσω κι εγώ ότι μπορεί η Ευρώπη αύριο. ΘΕΣΣΑΛΟΝΙΚΗ, Χανιά. ', 32),
+            'ckb' => \str_repeat('ڕۆژی نەورۆز لە هەولێر وڵات ', 64),
+        ];
+        foreach ($wordRuleTexts as $language => $text) {
+            foreach (['' => false, '_single_char_only' => true] as $suffix => $singleCharsOnly) {
+                $benchmarks['to_ascii_' . $language . '_long' . $suffix] = $this->benchmarkScenario(
+                    function () use ($text, $language, $singleCharsOnly): string {
+                        return ASCII::to_ascii($text, $language, true, false, false, $singleCharsOnly);
+                    },
+                    1000
+                );
+            }
+        }
+
         foreach ($localizedSlugScenarios as $scenario) {
             static::assertSame(
                 $scenario['expected'],
@@ -281,6 +299,13 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
             $benchmarks['to_ascii_myanmar_long'] / $benchmarks['to_ascii_myanmar_long_single_char_only'],
             'Default multi-character Myanmar replacements became disproportionately expensive.'
         );
+        foreach (\array_keys($wordRuleTexts) as $language) {
+            static::assertLessThan(
+                7.0,
+                $benchmarks['to_ascii_' . $language . '_long'] / $benchmarks['to_ascii_' . $language . '_long_single_char_only'],
+                'The word rules became disproportionately expensive for: ' . $language
+            );
+        }
         static::assertLessThan(
             2.25,
             $benchmarks['to_ascii_chinese_long_transliterate'] / $benchmarks['to_transliterate_chinese_long'],
@@ -371,7 +396,7 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
                     'el',
                     true,
                 ],
-                'expected' => \str_repeat('Auti inai mia dokimi ', 32),
+                'expected' => \str_repeat('Afti einai mia dokimi ', 32),
                 'iterations' => 50,
             ],
             'to_ascii myanmar long' => [
@@ -381,7 +406,7 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
                     'my',
                     true,
                 ],
-                'expected' => \str_repeat('ttyanongyath ', 32),
+                'expected' => \str_repeat('tatyanongyatha ', 32),
                 'iterations' => 50,
             ],
             'to_transliterate chinese long' => [

@@ -93,7 +93,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'Internationalizaetion'                    => 'Internationalizaetion',
             "中 - &#20013; - %&? - \xc2\x80"            => 'Zhong  - &#20013; - %&? - EUR',
             'Un été brûlant sur la côte'               => 'Un ete brulant sur la cote',
-            'Αυτή είναι μια δοκιμή'                    => 'Auti inai mia dokimi',
+            'Αυτή είναι μια δοκιμή'                    => 'Afti einai mia dokimi',
             'أحبك'                                     => 'ahbk',
             'キャンパス'                                    => 'kiyanpasu',
             'биологическом'                            => 'biologiceskom',
@@ -146,7 +146,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'Internationalizaetion'                    => 'Internationalizaetion',
             "中 - &#20013; - %&? - \xc2\x80"            => ' - &#20013; - %&? - ',
             'Un été brûlant sur la côte'               => 'Un ete brulant sur la cote',
-            'Αυτή είναι μια δοκιμή'                    => 'Auti inai mia dokimi',
+            'Αυτή είναι μια δοκιμή'                    => 'Afti einai mia dokimi',
             'أحبك'                                     => 'ahbk',
             'キャンパス'                                    => '',
             'биологическом'                            => 'biologiceskom',
@@ -598,8 +598,8 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 
     public function testToAsciiSingleCharOnlyUsesExpectedMappings()
     {
-        static::assertSame('Aiti einai mia dokimi ', ASCII::to_ascii('Αυτή είναι μια δοκιμή ', 'el', true, false, false, true));
-        static::assertSame('ttyaniungyath ', ASCII::to_ascii('တတျနိုငျသ ', 'my', true, false, false, true));
+        static::assertSame('Ayti einai mia dokimi ', ASCII::to_ascii('Αυτή είναι μια δοκιμή ', 'el', true, false, false, true));
+        static::assertSame('ttyniungyth ', ASCII::to_ascii('တတျနိုငျသ ', 'my', true, false, false, true));
     }
 
     /**
@@ -815,6 +815,27 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testToSlugifyWithTheDefaultSeparatorAsWithOtherSeparators()
+    {
+        // "-" takes a shorter path: the same output as another separator (in input without it)
+        $inputs = [
+            '', ' ', '-', '--', '_', ' - _ ', "\t\n\r\x0B\x0C", "'", " ' ", "'a'", " 'a' ", "a ' b", '-a-', '_a_', ' a ',
+            '--a--b--', 'a - b', 'a_-_b', "a\tb\nc", 'Hello World!', 'Größere Äpfel über Straßen', "it's", 'C\'est la vie',
+            '@home', 'a@b', 'CamelCaseWord', ' Leading and trailing ', '___', '1 - 2', 'Съешь ещё', '- ж -',
+        ];
+        foreach ($inputs as $input) {
+            foreach ([true, false] as $lower) {
+                static::assertSame(
+                    \str_replace('~', '-', ASCII::to_slugify($input, '~', 'en', [], false, $lower)),
+                    ASCII::to_slugify($input, '-', 'en', [], false, $lower),
+                    \var_export([$input, $lower], true)
+                );
+            }
+        }
+        static::assertSame('its', ASCII::to_slugify(" it's "));
+        static::assertSame('a-b', ASCII::to_slugify("\t-a_ _b- "));
+    }
+
     public function testToSlugifyReplacesAtSignsWithSeparator()
     {
         static::assertSame('foo-bar', ASCII::to_slugify('foo@bar'));
@@ -1001,10 +1022,8 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 
         $staticVars = $replace->getStaticVariables();
         $shortCache = $staticVars['SHORT_FILTERED_MAP_CACHE'];
-        $shortQueue = $staticVars['SHORT_FILTERED_MAP_CACHE_QUEUE'];
 
         static::assertCount(256, $shortCache);
-        static::assertCount(256, $shortQueue);
 
         \preg_match_all('/./u', $pairs[0], $firstPairChars);
         \preg_match_all('/./u', $pairs[1], $secondPairChars);
@@ -1017,8 +1036,9 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertArrayNotHasKey($firstShortCacheKey, $shortCache);
         static::assertArrayHasKey($secondShortCacheKey, $shortCache);
         static::assertArrayHasKey($lastShortCacheKey, $shortCache);
-        static::assertSame($secondShortCacheKey, $shortQueue[0]);
-        static::assertSame($lastShortCacheKey, $shortQueue[255]);
+        // the cache keeps the order of insertion: the oldest entry is the next to go
+        static::assertSame($secondShortCacheKey, \array_keys($shortCache)[0]);
+        static::assertSame($lastShortCacheKey, \array_keys($shortCache)[255]);
     }
 
     public function testAsciiLanguageReplacementMapCacheIsHitOnRepeatedLookup()

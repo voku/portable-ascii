@@ -176,9 +176,9 @@ final class AsciiKurdishTest extends TestCase
             ['ar', 'كانوا', 'kanoa', 'kanoa'],
             ['ar', 'طاووس', 'taoos', 'taoos'],
             ['ar', 'السلام عليكم', 'alslam aalykm', 'alslam aalykm'],
-            // the start of a word and "ى" are Kurdish rules ("ckb") only
+            // the start of a word and "ى" as "ی" are Kurdish rules ("ckb") only
             ['ar', 'وزير', 'ozyr', 'ozyr'],
-            ['ar', 'موسى', 'mos', 'mos'],
+            ['ar', 'موسى', 'mosa', 'mosa'],
             ['ur', 'اور', 'aor', 'aor'],
             ['ur', 'ہوائی', 'hoayy', 'oayy'],
             ['ur', 'اردو زبان', 'ardo zban', 'ardo zban'],
