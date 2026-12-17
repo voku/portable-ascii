@@ -605,7 +605,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * When language='' or 'en', to_ascii() merges ALL language replacement maps,
      * which includes Myanmar (my, maxKey=5) and Bengali (bn, maxKey=5).  The old code
-     * read maxKeyLength from ascii_language_max_key for 'en' (=0) / '' (missing, also 0)
+     * used a per-language maxKeyLength lookup (0 for 'en' and '')
      * and only bumped that value to 2 — causing the 3/4/5-char replacement loops to be
      * skipped entirely, so multi-character Myanmar/Bengali ligatures were transliterated
      * character-by-character and produced wrong output instead of the correct merged-map
