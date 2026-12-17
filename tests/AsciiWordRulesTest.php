@@ -148,6 +148,13 @@ final class AsciiWordRulesTest extends TestCase
                 'ԵՍ'           => 'YES',
                 'Էջմիածին'     => 'Ejmiatsin',
                 'Գյումրի և Երևան' => 'Gyumri yev Yerevan',
+                // a later rule sees the output of an earlier one: "ե" after a replaced "Ե" or "և", "Ո" after "VO"
+                'աեե'          => 'ayeye',
+                'Եե'           => 'Yeye',
+                'ևե'           => 'yevye',
+                'ևԵ'           => 'yevYe',
+                'ԵԵ'           => 'YEYE',
+                'ՈՈՐ'          => 'VOOR',
                 'աև գև ըե'     => 'ayev gev yye',
                 'ով Ով ՈՎ'     => 'ov Ov OV',
                 'ովքեր'        => 'ovqer',

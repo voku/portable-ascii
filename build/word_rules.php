@@ -69,16 +69,17 @@ return [
         // after a vowel, else "e" (Երևան "Yerevan"); "և" is "yev" at the start of a word and after a vowel other than "ը",
         // else "ev"; "ո" is "vo" at the start of a word (not in "ով", "ov") and "o" inside (որ "vor", հոր "hor"); "ու"
         // is "u". The language map has "e", "ev", "o" and, for upper case, "E" and "Vo". In an upper-case word the
-        // letters are upper case: ԵՐԵՎԱՆ "YEREVAN", ՀՈՐ "HOR". These rules run first: the later ones look for the
-        // Armenian vowels before them
+        // letters are upper case: ԵՐԵՎԱՆ "YEREVAN", ՀՈՐ "HOR". The rules run one after
+        // the other: where a letter before was already replaced, a later rule looks for that output ("yev", "Ye", "YE",
+        // "VO": ևե "yevye", Եե "Yeye", ՈՈՐ "VOOR")
         'hy' => [
             '/(?:{ARMENIAN_WORD_START}|(?<=ա|ե|է|ի|ո|ւ|օ|Ա|Ե|Է|Ի|Ո|Ւ|Օ))և/'                         => 'yev',
             '/(?<=Ա|Ե|Է|Ը|Ի|Ո|Ւ|Օ)Ե|{ARMENIAN_WORD_START}Ե(?={UPPER_LETTER})/'                     => 'YE',
-            '/{ARMENIAN_WORD_START}Ե|(?<=ա|ե|է|ը|ի|ո|ւ|օ|և)Ե/'                                      => 'Ye',
-            '/(?:{ARMENIAN_WORD_START}|(?<=ա|ե|է|ը|ի|ո|ւ|օ|և|Ա|Ե|Է|Ը|Ի|Ո|Ւ|Օ))ե/'                 => 'ye',
+            '/{ARMENIAN_WORD_START}Ե|(?<=ա|ե|է|ը|ի|ո|ւ|օ|և|yev)Ե/'                                  => 'Ye',
+            '/(?:{ARMENIAN_WORD_START}|(?<=ա|ե|է|ը|ի|ո|ւ|օ|և|Ա|Ե|Է|Ը|Ի|Ո|Ւ|Օ|yev|Ye|YE))ե/'      => 'ye',
             '/{ARMENIAN_WORD_START}ո(?!ւ|վ)/'                                                       => 'vo',
             '/{ARMENIAN_WORD_START}Ո(?!Ւ|Վ)(?={UPPER_LETTER})/'                                     => 'VO',
-            '/(?<={UPPER_LETTER})Ո(?!Ւ)|{ARMENIAN_WORD_START}Ո(?=վ|Վ)/'                             => 'O',
+            '/(?<={UPPER_LETTER}|[A-Z])Ո(?!Ւ)|{ARMENIAN_WORD_START}Ո(?=վ|Վ)/'                      => 'O',
         ],
         // Greek (ELOT 743): "μπ" is "b" at the start and the end of a word, e.g. μπάλα "bala", but λάμπα "lampa"; the
         // "υ" of "αυ", "ευ", "ηυ" is "v" before a vowel or a voiced consonant, e.g. Ευρώπη "Evropi", but αυτός "aftos"
