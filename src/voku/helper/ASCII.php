@@ -1041,9 +1041,9 @@ final class ASCII
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
-        // the input of the word rules (null: no rules; else valid UTF-8): for the default language these are the Greek
-        // rules, which can replace all its Greek letters (e.g. "μπ" at the end of a word), so the check for Greek
-        // letters below looks at it
+        // the input of the word rules (null: the rules did not run; else valid UTF-8): for the default language these are
+        // the Greek rules, which can replace all its Greek letters (e.g. "μπ" at the end of a word), so the check for
+        // Greek letters below looks at it
         $wordRulesInput = null;
         if (
             !$replace_single_chars_only
@@ -1052,8 +1052,7 @@ final class ASCII
                 isset(self::WORD_RULE_LANGUAGES[$language])
                 ||
                 // the default language has no rules of its own, but those of "el" for Greek letters (lead bytes 0xCE /
-                // 0xCF: U+0380-U+03FF); checked here, as a call of ASCII::apply_word_rules() costs more than the check
-                // in a short string. Two strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us.
+                // 0xCF: U+0380-U+03FF). Two strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us.
                 (
                     $language === self::ENGLISH_LANGUAGE_CODE
                     &&
@@ -1061,7 +1060,14 @@ final class ASCII
                 )
             )
         ) {
-            $str = self::apply_word_rules($str, $language, $wordRulesInput);
+            // The check of the language (see ASCII::WORD_RULE_LANGUAGES), here, as a call of ASCII::apply_word_rules()
+            // costs more than the check in a short string: no letter that a rule could replace (e.g. "Привіт світ" in
+            // Ukrainian), no rules. A string that is not valid UTF-8 is cleaned below, and ASCII::to_ascii() checks
+            // the cleaned string again.
+            $wordRuleCheck = self::WORD_RULE_LANGUAGES[$language] ?? self::WORD_RULE_LANGUAGES[self::GREEK_LANGUAGE_CODE];
+            if ($wordRuleCheck === '' || \preg_match($wordRuleCheck, $str) === 1) {
+                $str = self::apply_word_rules($str, $language, $wordRulesInput);
+            }
         }
 
         if (
@@ -1156,9 +1162,9 @@ final class ASCII
             $language === self::ENGLISH_LANGUAGE_CODE
             &&
             (
-                $wordRulesInput === null
+                (\strpos($str, "\xCE") === false && \strpos($str, "\xCF") === false && $wordRulesInput === null)
                 ||
-                \preg_match('/' . self::GREEK_LETTER_BYTES . '/', $wordRulesInput) !== 1
+                \preg_match('/' . self::GREEK_LETTER_BYTES . '/', $wordRulesInput ?? $str) !== 1
             )
         ) {
             $str = self::to_transliterate($str, null, false);
@@ -1573,27 +1579,18 @@ final class ASCII
      * Apply the rules of the language for letters that depend on their position in the word (see build/word_rules.php); the
      * default language applies the Greek rules to text with Greek letters.
      *
-     * @param string $language <p>a language with rules, or the default language (for a string with Greek letters)</p>
+     * @param string $language <p>a language with rules, or the default language (for a string with Greek letters), whose
+     *                         check (ASCII::WORD_RULE_LANGUAGES) matched the string</p>
      *
-     * @param string|null $wordRulesInput <p>out: the input of the rules (valid UTF-8), or null if a language with
-     *                                    rules does not need them for this string</p>
+     * @param string|null $wordRulesInput <p>out: the input of the rules (valid UTF-8)</p>
      *
-     * @param-out string|null $wordRulesInput
+     * @param-out string $wordRulesInput
      */
     private static function apply_word_rules(string $str, string $language, ?string &$wordRulesInput): string
     {
-        $isDefaultLanguage = $language === self::ENGLISH_LANGUAGE_CODE;
-        if ($isDefaultLanguage) {
+        if ($language === self::ENGLISH_LANGUAGE_CODE) {
             // the default language reads Greek letters as "el" does (the caller checked that there are some)
             $language = self::GREEK_LANGUAGE_CODE;
-        }
-
-        // No letter that a rule of the language could replace, e.g. "Привіт світ" in Ukrainian: without the rules, and
-        // ASCII::to_ascii() checks the string as for a language without rules (it calls itself with the cleaned
-        // string, if it is not valid UTF-8). For the default language the caller needs the valid string.
-        $check = self::WORD_RULE_LANGUAGES[$language];
-        if (!$isDefaultLanguage && $check !== '' && \preg_match($check, $str) !== 1) {
-            return $str;
         }
 
         // the rules work on bytes: a malformed byte sequence inside a word would look like the end of the word, so
@@ -1603,10 +1600,6 @@ final class ASCII
             $str = self::clean($str, false, false, false, false);
         }
         $wordRulesInput = $str;
-
-        if ($isDefaultLanguage && \preg_match($check, $str) !== 1) {
-            return $str;
-        }
 
         // The Kurdish rules and letter sequences (see build/generate_ckb_sequences.php) need the Kurdish letters, not
         // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")

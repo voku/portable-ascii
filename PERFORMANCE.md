@@ -13,15 +13,15 @@ strings.
 
 | scenario | 2.1.1 | 3.0 | change |
 |---|---:|---:|---:|
-| `to_ascii()` fr | 6,348 | 6,140 | -3% |
+| `to_ascii()` fr | 6,350 | 6,198 | -2% |
 | `to_ascii()` pl | 10,451 | 10,091 | -3% |
-| `to_ascii()` es | 6,193 | 5,116 | -17% |
+| `to_ascii()` es | 6,193 | 5,162 | -17% |
 | `to_ascii()` tr | 13,587 | 13,931 | +3% |
-| `to_ascii()` ru | 98,395 | 32,886 | -67% |
-| `to_ascii()` uk | 98,094 | 41,382 | -58% |
-| `to_ascii()` bg | 96,740 | 36,884 | -62% |
-| `to_ascii()` el | 96,643 | 39,898 | -59% |
-| `to_ascii()` ar | 87,160 | 29,407 | -66% |
+| `to_ascii()` ru | 98,394 | 33,046 | -66% |
+| `to_ascii()` uk | 98,093 | 39,739 | -59% |
+| `to_ascii()` bg | 96,744 | 35,160 | -64% |
+| `to_ascii()` el | 96,644 | 38,120 | -61% |
+| `to_ascii()` ar | 87,158 | 29,645 | -66% |
 | `to_ascii()` hi | 73,215 | 41,667 | -43% |
 | `to_ascii()` zh | 121,293 | 113,752 | -6% |
 | `to_slugify()` en | 8,184 | 6,846 | -16% |
@@ -40,25 +40,30 @@ strings.
 | `to_ascii()` ru `Привет мир` | 16,681 | 15,933 | -4% |
 | `to_ascii()` ar `مرحبا بالعالم` | 19,020 | 18,178 | -4% |
 | `to_ascii()` hi `नमस्ते दुनिया` | 26,067 | 18,251 | -30% |
-| `to_ascii()` uk `Привіт світ` | 17,485 | 18,685 | +7% |
-| `to_ascii()` uk `Київ їжак` | 15,814 | 25,233 | +60% |
-| `to_ascii()` el `Καλημέρα κόσμε` | 19,963 | 21,422 | +7% |
-| `to_ascii()` el `Ευρώπη μπάλα` | 18,957 | 24,542 | +29% |
-| `to_ascii()` bg `Здравей свят` | 18,385 | 18,959 | +3% |
-| `to_ascii()` hy `Բարև աշխարհ` | 17,666 | 23,834 | +35% |
+| `to_ascii()` uk `Привіт світ` | 17,485 | 18,109 | +4% |
+| `to_ascii()` uk `Київ їжак` | 15,814 | 25,213 | +59% |
+| `to_ascii()` el `Καλημέρα κόσμε` | 19,963 | 20,850 | +4% |
+| `to_ascii()` en `Καλημέρα κόσμε` | 19,955 | 21,043 | +5% |
+| `to_ascii()` en `déjà σσς iıii` | 14,325 | 14,717 | +3% |
+| `to_ascii()` el `Ευρώπη μπάλα` | 18,957 | 24,521 | +29% |
+| `to_ascii()` bg `Здравей свят` | 18,385 | 18,369 | 0% |
+| `to_ascii()` hy `Բարև աշխարհ` | 17,666 | 23,879 | +35% |
+| `to_ascii()` my `မင်္ဂလာပါ` | 17,352 | 23,895 | +38% |
 | `to_ascii()` en `你好 x` | 16,509 | 15,552 | -6% |
 | `to_slugify()` en `Using strings like fòô bàř` | 22,254 | 20,895 | -6% |
 | `to_slugify()` en `Plain ascii title here` | 9,831 | 8,291 | -16% |
 
 Ukrainian, Greek, Bulgarian and Armenian have word rules (new in 3.0: `Київ` -> `Kyiv`, ELOT 743 for Greek, BGN/PCGN
 for Armenian). For `uk`, `el` and `bg` one check per call finds out whether a rule can match: without such a letter
-the call costs 3-7% more than in 2.1.1, with one the rules run (`Київ їжак`, `Ευρώπη μπάλα`). The Armenian rules run
-on every call, as nearly every Armenian word has one of their letters. Other languages do not run the check.
+the call costs 0-5% more than in 2.1.1 (also Greek text in the default language), with one the rules run (`Київ їжак`,
+`Ευρώπη μπάλα`). The Armenian and Burmese rules run on every call, as nearly every word has one of their letters.
+Other languages do not run the check.
 
 ## Long text
 
 Against 2.1.1: de -61%, en -66%, ru -52%, el -36%, uk -34%. Languages with new word rules pay for them: `hy` about
-+12%, `ckb` about +45% (see the CHANGELOG).
++12%, `ckb` about +47%, `my` about +33% (876,442 -> 1,162,917 instructions for 3.3 KB; the rules changed the output,
+see the CHANGELOG).
 
 ## First call per process
 
