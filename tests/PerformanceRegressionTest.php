@@ -15,8 +15,8 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
     private const MICROSECONDS_PER_SECOND = 1000000;
 
     /**
-     * More strings than the result cache of to_ascii() keeps (1000): a string comes back
-     * only after the cache was emptied, so no call of a distinct-input scenario is a hit.
+     * The strings of a scenario with distinct inputs: no cache keyed by the string (there is
+     * none in to_ascii(), and none should hide the cost of the conversion) serves them.
      */
     private const DISTINCT_INPUTS = 1024;
 
@@ -47,8 +47,7 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
         }
 
         // Short strings: every call gets another string (see distinctInputs()), so that
-        // the result cache of to_ascii() serves none of them; the *_repeated scenarios
-        // measure that cache with one string.
+        // a cache keyed by the string could serve none of them; the *_repeated scenarios call one string.
         $asciiShort = self::distinctInputs('Plain ASCII text 123 test');
         $latinShort = self::distinctInputs('déjà vu');
         $germanShort = self::distinctInputs('Düsseldorf');
@@ -291,17 +290,10 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
             $benchmarks['to_ascii_ascii_short'] / $benchmarks['to_transliterate_ascii_short'],
             'ASCII-only to_ascii() became disproportionately slower than the ASCII fast path in to_transliterate().'
         );
-        // distinct strings: to_ascii() looks at the map of the language first and pays for a miss of its result
-        // cache, while to_transliterate() became about 3x faster than in 2.1.1: about 1.4 on 3.0 (2.1.1: 0.4)
         static::assertLessThan(
-            1.75,
+            1.25,
             $benchmarks['to_ascii_latin_short'] / $benchmarks['to_transliterate_latin_short'],
             'Short Latin/accented to_ascii() inputs regressed relative to direct transliteration.'
-        );
-        static::assertLessThan(
-            0.5,
-            $benchmarks['to_ascii_latin_short_repeated'] / $benchmarks['to_ascii_latin_short'],
-            'The same short string again stopped being served from the result cache of to_ascii().'
         );
         static::assertLessThan(
             1.25,

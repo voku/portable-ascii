@@ -201,9 +201,17 @@ final class AsciiReplaceMapCacheTest extends TestCase
             ['П' => 'P', 'а' => 'a', 'в' => 'v', 'и' => 'i', 'л' => 'l', 'о' => 'o', 'р' => 'r', 'у' => 'u'],
             $eightMap
         );
-        // the map of long strings is cached by the lead bytes, not again by the characters
+        // the first time, the map of long strings is cached by the lead bytes, not again by the characters
         static::assertArrayNotHasKey($nineKey, $shortCache);
+        static::assertArrayHasKey($nineKey, self::staticVariables('to_ascii_replace')['SHORT_SEEN_ONCE']);
         static::assertGreaterThan(20, \count(self::staticVariables('to_ascii_replace_map')['LONG_FILTERED_MAP_CACHE']['ru-0-0']["\xD1\xD0"]['map']));
+
+        // the same characters again: now the map of their character sequences is built and cached, with the same output
+        static::assertSame('Privet ura', $replace->invoke(null, $nine, 'ru', false, false));
+        [$nineMap, $isPrintableAscii] = self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE'][$nineKey];
+        static::assertTrue($isPrintableAscii);
+        static::assertCount(8, $nineMap); // "р" twice
+        static::assertSame('Privet ura', $replace->invoke(null, $nine, 'ru', false, false));
     }
 
     public function testShortStringsWithManyCharactersOfALargeLeadByteSkipTheMapOfLongStrings(): void
@@ -296,50 +304,5 @@ final class AsciiReplaceMapCacheTest extends TestCase
             static::assertSame($output . $padding, ASCII::to_ascii($str . $padding, $language), $str);
             static::assertSame($output, ASCII::to_ascii($str, $language), $str);
         }
-    }
-
-    public function testShortResultsAreCachedByLanguageAndFlags(): void
-    {
-        // a string that no other test uses
-        $str = "Шлях\x01 " . __FUNCTION__;
-        $outputs = [];
-        // remove_unsupported_chars, use_transliterate, replace_single_chars_only => the bits of the flags
-        foreach ([[true, false, false, 1], [false, false, false, 0], [false, true, false, 2], [false, false, true, 4], [true, true, true, 7]] as [$remove, $transliterate, $single, $flags]) {
-            $output = ASCII::to_ascii($str, 'uk', $remove, false, $transliterate, $single);
-            $count = self::staticVariables('to_ascii')['SHORT_RESULT_CACHE_COUNT'];
-            // the same output again, from the cache
-            static::assertSame($output, ASCII::to_ascii($str, 'uk', $remove, false, $transliterate, $single));
-            static::assertSame($count, self::staticVariables('to_ascii')['SHORT_RESULT_CACHE_COUNT']);
-            static::assertSame($output, self::staticVariables('to_ascii')['SHORT_RESULT_CACHE']['uk'][$flags][$str], (string) $flags);
-            $outputs[$flags] = $output;
-        }
-        static::assertSame('Shliakh ' . __FUNCTION__, $outputs[1]);
-        static::assertSame("Shliakh\x01 " . __FUNCTION__, $outputs[0]);
-
-        // 64 bytes: cached; 65 bytes or extra symbols: not cached
-        $short = \str_pad('ж ' . __FUNCTION__, 64, 'x');
-        $long = $short . 'x';
-        static::assertSame(64, \strlen($short));
-        ASCII::to_ascii($short, 'ru');
-        ASCII::to_ascii($long, 'ru');
-        ASCII::to_ascii($str, 'ru', true, true);
-        $cache = self::staticVariables('to_ascii')['SHORT_RESULT_CACHE']['ru'][1] ?? [];
-        static::assertArrayHasKey($short, $cache);
-        static::assertArrayNotHasKey($long, $cache);
-        static::assertArrayNotHasKey($str, $cache);
-    }
-
-    public function testShortResultCacheStartsAgainAfter1000Strings(): void
-    {
-        $count = self::staticVariables('to_ascii')['SHORT_RESULT_CACHE_COUNT'];
-        for ($i = $count; $i < 1000; ++$i) {
-            ASCII::to_ascii('ж ' . $i . __FUNCTION__, 'ru');
-        }
-        static::assertSame(1000, self::staticVariables('to_ascii')['SHORT_RESULT_CACHE_COUNT']);
-
-        static::assertSame('zh 1000' . __FUNCTION__, ASCII::to_ascii('ж 1000' . __FUNCTION__, 'ru'));
-        $statics = self::staticVariables('to_ascii');
-        static::assertSame(1, $statics['SHORT_RESULT_CACHE_COUNT']);
-        static::assertSame(['ru' => [1 => ['ж 1000' . __FUNCTION__ => 'zh 1000' . __FUNCTION__]]], $statics['SHORT_RESULT_CACHE']);
     }
 }

@@ -1029,55 +1029,6 @@ final class ASCII
             return $str;
         }
 
-        if ($replace_extra_symbols || isset($str[64])) {
-            return self::to_ascii_without_cache(
-                $str,
-                $language,
-                $remove_unsupported_chars,
-                $replace_extra_symbols,
-                $use_transliterate,
-                $replace_single_chars_only
-            );
-        }
-
-        // the output of short strings is cached by the input: the same short string again (e.g. a tag, a category
-        // name or a slug) costs one array lookup instead of the regexes and strtr()
-        static $SHORT_RESULT_CACHE = [];
-        static $SHORT_RESULT_CACHE_COUNT = 0;
-        $flags = ($remove_unsupported_chars ? 1 : 0) | ($use_transliterate ? 2 : 0) | ($replace_single_chars_only ? 4 : 0);
-        if (isset($SHORT_RESULT_CACHE[$language][$flags][$str])) {
-            return $SHORT_RESULT_CACHE[$language][$flags][$str];
-        }
-
-        // at most 1000 strings (about 150 KB); then the cache starts again
-        if (++$SHORT_RESULT_CACHE_COUNT > 1000) {
-            $SHORT_RESULT_CACHE = [];
-            $SHORT_RESULT_CACHE_COUNT = 1;
-        }
-
-        return $SHORT_RESULT_CACHE[$language][$flags][$str] = self::to_ascii_without_cache(
-            $str,
-            $language,
-            $remove_unsupported_chars,
-            $replace_extra_symbols,
-            $use_transliterate,
-            $replace_single_chars_only
-        );
-    }
-
-    /**
-     * ASCII::to_ascii() without its fast path for printable ASCII and without its cache.
-     *
-     * @phpstan-param ASCII::*_LANGUAGE_CODE $language
-     */
-    private static function to_ascii_without_cache(
-        string $str,
-        string $language,
-        bool $remove_unsupported_chars,
-        bool $replace_extra_symbols,
-        bool $use_transliterate,
-        bool $replace_single_chars_only
-    ): string {
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
@@ -1685,6 +1636,8 @@ final class ASCII
         // the maps of short strings (see ASCII::to_ascii_replace_map_of_chars()) and whether their output is printable
         // ASCII, by the characters of the string
         static $SHORT_FILTERED_MAP_CACHE = [];
+        // the characters of short strings that used the map of long strings once
+        static $SHORT_SEEN_ONCE = [];
         $isPrintableAscii = false;
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
 
@@ -1724,28 +1677,37 @@ final class ASCII
 
             if ($matchResult) {
                 $chars = $matches[0];
-                $filteredMap = null;
-                if (
-                    \count($chars) > self::SHORT_STRING_MAX_SCANNED_CHARS
-                    &&
-                    // the keys of the lead byte of the first character alone can be too many: then the scan below
-                    // follows directly (a guess which path is faster, both give the same output)
-                    !isset($LARGE_FIRST_BYTES[$cacheKey][$chars[0][0]])
-                ) {
-                    // e.g. Cyrillic or Greek text: the map of long strings (cached by the lead bytes) is faster than
-                    // the scan of all character sequences below; a larger map (e.g. Devanagari, with its consonant
-                    // clusters) would make each strtr() call slower than the scan
-                    $filteredMap = self::to_ascii_replace_map($str, $cacheKey, $MAP_BY_FIRST_BYTE[$cacheKey]);
-                    if (\count($filteredMap) > 256) {
-                        $filteredMap = null;
+                $shortCacheKey = $cacheKey . ':' . \implode('|', $chars);
+                if (isset($SHORT_FILTERED_MAP_CACHE[$shortCacheKey])) {
+                    // these characters again (e.g. the same string): a map of only their keys
+                    [$filteredMap, $isPrintableAscii] = $SHORT_FILTERED_MAP_CACHE[$shortCacheKey];
+                } else {
+                    $filteredMap = null;
+                    if (
+                        \count($chars) > self::SHORT_STRING_MAX_SCANNED_CHARS
+                        &&
+                        // the keys of the lead byte of the first character alone can be too many: then the scan below
+                        // follows directly (a guess which path is faster, both give the same output)
+                        !isset($LARGE_FIRST_BYTES[$cacheKey][$chars[0][0]])
+                        &&
+                        // the second time, the scan below builds the map of these characters for the cache
+                        !isset($SHORT_SEEN_ONCE[$shortCacheKey])
+                    ) {
+                        // e.g. Cyrillic or Greek text, seen for the first time: the map of long strings (cached by
+                        // the lead bytes) is faster than the scan of all character sequences below; a larger map
+                        // (e.g. Devanagari, with its consonant clusters) would make each strtr() call slower than
+                        // the scan
+                        if (\count($SHORT_SEEN_ONCE) >= 256) {
+                            $SHORT_SEEN_ONCE = [];
+                        }
+                        $SHORT_SEEN_ONCE[$shortCacheKey] = true;
+                        $filteredMap = self::to_ascii_replace_map($str, $cacheKey, $MAP_BY_FIRST_BYTE[$cacheKey]);
+                        if (\count($filteredMap) > 256) {
+                            $filteredMap = null;
+                        }
                     }
-                }
 
-                if ($filteredMap === null) {
-                    $shortCacheKey = $cacheKey . ':' . \implode('|', $chars);
-                    if (isset($SHORT_FILTERED_MAP_CACHE[$shortCacheKey])) {
-                        [$filteredMap, $isPrintableAscii] = $SHORT_FILTERED_MAP_CACHE[$shortCacheKey];
-                    } else {
+                    if ($filteredMap === null) {
                         $filteredMap = self::to_ascii_replace_map_of_chars(
                             $str,
                             $chars,
