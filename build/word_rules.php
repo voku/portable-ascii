@@ -78,8 +78,8 @@ return [
             '/{ARMENIAN_WORD_START}Ե|(?<=ա|ե|է|ը|ի|ո|ւ|օ|և|yev)Ե/'                                  => 'Ye',
             '/(?:{ARMENIAN_WORD_START}|(?<=ա|ե|է|ը|ի|ո|ւ|օ|և|Ա|Ե|Է|Ը|Ի|Ո|Ւ|Օ|yev|Ye|YE))ե/'      => 'ye',
             '/{ARMENIAN_WORD_START}ո(?!ւ|վ)/'                                                       => 'vo',
-            '/{ARMENIAN_WORD_START}Ո(?!Ւ|Վ)(?={UPPER_LETTER})/'                                     => 'VO',
-            '/(?<={UPPER_LETTER}|[A-Z])Ո(?!Ւ)|{ARMENIAN_WORD_START}Ո(?=վ|Վ)/'                      => 'O',
+            '/{ARMENIAN_WORD_START}Ո(?!Ւ|Վ)(?={UPPER_LETTER}|[A-Z])/'                               => 'VO',
+            '/(?<={UPPER_LETTER}|[A-Z]|Ye)Ո(?!Ւ)|{ARMENIAN_WORD_START}Ո(?=վ|Վ)/'                   => 'O',
         ],
         // Greek (ELOT 743): "μπ" is "b" at the start and the end of a word, e.g. μπάλα "bala", but λάμπα "lampa"; the
         // "υ" of "αυ", "ευ", "ηυ" is "v" before a vowel or a voiced consonant, e.g. Ευρώπη "Evropi", but αυτός "aftos"

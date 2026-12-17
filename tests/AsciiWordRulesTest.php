@@ -155,6 +155,8 @@ final class AsciiWordRulesTest extends TestCase
                 'ևԵ'           => 'yevYe',
                 'ԵԵ'           => 'YEYE',
                 'ՈՈՐ'          => 'VOOR',
+                'ՈԵՐ'          => 'VOYER',
+                'աԵՈ'          => 'aYeO',
                 'աև գև ըե'     => 'ayev gev yye',
                 'ով Ով ՈՎ'     => 'ov Ov OV',
                 'ովքեր'        => 'ovqer',
