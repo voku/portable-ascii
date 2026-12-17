@@ -305,4 +305,17 @@ final class AsciiReplaceMapCacheTest extends TestCase
             static::assertSame($output, ASCII::to_ascii($str, $language), $str);
         }
     }
+
+    public function testShortStringsSeenOnceAreForgottenAfter256(): void
+    {
+        // 300 strings of 9 Cyrillic letters with different characters: each uses the map of long strings once
+        $letters = \preg_split('//u', 'абвгдежзиклмнопрстуфхцчшщ', -1, \PREG_SPLIT_NO_EMPTY);
+        static::assertIsArray($letters);
+        for ($i = 0; $i < 300; ++$i) {
+            $str = 'ыыыыыы' . $letters[$i % 25] . $letters[\intdiv($i, 25)] . 'э' . __FUNCTION__;
+            // the same output as in a long string
+            static::assertSame(\rtrim(ASCII::to_ascii($str . \str_repeat(' ', 70), 'ru')), ASCII::to_ascii($str, 'ru'));
+            static::assertLessThanOrEqual(256, \count(self::staticVariables('to_ascii_replace')['SHORT_SEEN_ONCE']));
+        }
+    }
 }
