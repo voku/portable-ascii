@@ -418,7 +418,7 @@ return [
         'ζ'  => 'z',
     ],
     // Greek (Elláda): ELOT 743 / ISO 843 transcription ("type 2"), the system of Greek passports and road signs.
-    // ASCII::WORD_RULES adds what depends on the position: "μπ" is "b" at the start and the end of a word, "αυ", "ευ",
+    // The word rules (build/word_rules.php) add what depends on the position: "μπ" is "b" at the start and the end of a word, "αυ", "ευ",
     // "ηυ" are "av", "ev", "iv" before a vowel or β γ δ ζ λ μ ν ρ, and "Θ", "Χ", "Ψ" are "TH", "CH", "PS" in upper-case
     // words. A diaeresis (ϊ, ϋ) or an accent on the first vowel (άυ) separates the two vowels.
     'el' => [
@@ -1862,7 +1862,7 @@ return [
     ],
     // Myanmar (Burmese)
     'my' => [
-        // The consonants have no inherent vowel here, ASCII::WORD_RULES adds it for "my" where no vowel follows.
+        // The consonants have no inherent vowel here, the word rules (build/word_rules.php) add it for "my" where no vowel follows.
         'န်ုပ်' => 'nub',
         'ောင်'  => 'aung',
         'ိုက်'  => 'aik',
@@ -2428,7 +2428,7 @@ return [
         // form for all other positions (ie, i, i, iu, ia). These values are the
         // ones for a character without its context: upper-case letters (usually
         // word-initial) use the initial form, lower-case letters the other form.
-        // For "uk", ASCII::WORD_RULES handles the other cases before this map.
+        // For "uk", the word rules (build/word_rules.php) handle the other cases before this map.
         // The 'зг' -> 'zgh' rule applies to "uk" only, not to the fallback for
         // other Cyrillic languages (see build/generate_data.php).
         'ЗГ' => 'ZGH',

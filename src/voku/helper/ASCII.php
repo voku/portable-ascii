@@ -262,171 +262,15 @@ final class ASCII
     private const SHORT_STRING_MAX_SCANNED_CHARS = 8;
 
     /**
-     * For ASCII::WORD_RULES in byte mode (no "u" modifier): a letter or combining mark in ASCII or Greek, and an
-     * upper-case letter in ASCII or Greek, as alternatives of a fixed length each (for lookbehinds). A "/u" pattern
-     * checks the whole string for valid UTF-8 on every call; byte patterns only match exact byte sequences.
+     * The languages with rules for letters that depend on their position in the word, which run before the language
+     * map: their patterns are generated from build/word_rules.php into data/ascii_word_rules.php.
      */
-    private const GREEK_WORD_LETTER = '[A-Za-z]|\xCE[\x86\x88-\xBF]|\xCF[\x80-\xBF]|\xCC[\x80-\xBF]|\xCD[\x80-\xAF]';
-
-    private const GREEK_UPPER_LETTER = '[A-Z]|\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]';
-
-    /**
-     * ELOT 743: "αυ", "ευ", "ηυ" are "av", "ev", "iv" before a vowel or one of β γ δ ζ λ μ ν ρ.
-     */
-    private const GREEK_BEFORE_V = 'α|ά|ε|έ|η|ή|ι|ί|ϊ|ΐ|ο|ό|υ|ύ|ϋ|ΰ|ω|ώ|β|γ|δ|ζ|λ|μ|ν|ρ|Α|Ά|Ε|Έ|Η|Ή|Ι|Ί|Ϊ|Ο|Ό|Υ|Ύ|Ϋ|Ω|Ώ|Β|Γ|Δ|Ζ|Λ|Μ|Ν|Ρ';
-
-    /**
-     * Byte mode: a letter or a mark ([\p{L}\p{M}]) from U+0080 to U+07FF (two UTF-8 bytes).
-     */
-    private const WORD_RULE_LETTER_OR_MARK = '(?:'
-        . '\xC2[\xAA\xB5\xBA]'
-        . '|\xC3[\x80-\x96\x98-\xB6\xB8-\xBF]'
-        . '|[\xC4-\xCA\xCC\xD0\xD1\xD3\xDA][\x80-\xBF]'
-        . '|\xCB[\x80\x81\x86-\x91\xA0-\xA4\xAC\xAE]'
-        . '|\xCD[\x80-\xB4\xB6\xB7\xBA-\xBD\xBF]'
-        . '|\xCE[\x86\x88-\x8A\x8C\x8E-\xA1\xA3-\xBF]'
-        . '|\xCF[\x80-\xB5\xB7-\xBF]'
-        . '|\xD2[\x80\x81\x83-\xBF]'
-        . '|\xD4[\x80-\xAF\xB1-\xBF]'
-        . '|\xD5[\x80-\x96\x99\xA0-\xBF]'
-        . '|\xD6[\x80-\x88\x91-\xBD\xBF]'
-        . '|\xD7[\x81\x82\x84\x85\x87\x90-\xAA\xAF-\xB2]'
-        . '|\xD8[\x90-\x9A\xA0-\xBF]'
-        . '|\xD9[\x80-\x9F\xAE-\xBF]'
-        . '|\xDB[\x80-\x93\x95-\x9C\x9F-\xA8\xAA-\xAF\xBA-\xBC\xBF]'
-        . '|\xDC[\x90-\xBF]'
-        . '|\xDD[\x80-\x8A\x8D-\xBF]'
-        . '|\xDE[\x80-\xB1]'
-        . '|\xDF[\x8A-\xB5\xBA\xBD]'
-        . ')';
-
-    /**
-     * Byte mode: an upper-case letter (\p{Lu}) from U+0080 to U+07FF (two UTF-8 bytes).
-     */
-    private const WORD_RULE_UPPER_LETTER = '(?:'
-        . '\xC3[\x80-\x96\x98-\x9E]'
-        . '|\xC4[\x80\x82\x84\x86\x88\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB9\xBB\xBD\xBF]'
-        . '|\xC5[\x81\x83\x85\x87\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB8\xB9\xBB\xBD]'
-        . '|\xC6[\x81\x82\x84\x86\x87\x89-\x8B\x8E-\x91\x93\x94\x96-\x98\x9C\x9D\x9F\xA0\xA2\xA4\xA6\xA7\xA9\xAC\xAE\xAF\xB1-\xB3\xB5\xB7\xB8\xBC]'
-        . '|\xC7[\x84\x87\x8A\x8D\x8F\x91\x93\x95\x97\x99\x9B\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB1\xB4\xB6-\xB8\xBA\xBC\xBE]'
-        . '|\xC8[\x80\x82\x84\x86\x88\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xBA\xBB\xBD\xBE]'
-        . '|\xC9[\x81\x83-\x86\x88\x8A\x8C\x8E]'
-        . '|\xCD[\xB0\xB2\xB6\xBF]'
-        . '|\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]'
-        . '|\xCF[\x8F\x92-\x94\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB4\xB7\xB9\xBA\xBD-\xBF]'
-        . '|\xD0[\x80-\xAF]'
-        . '|\xD1[\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB8\xBA\xBC\xBE]'
-        . '|\xD2[\x80\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB8\xBA\xBC\xBE]'
-        . '|\xD3[\x80\x81\x83\x85\x87\x89\x8B\x8D\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB8\xBA\xBC\xBE]'
-        . '|\xD4[\x80\x82\x84\x86\x88\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB1-\xBF]'
-        . '|\xD5[\x80-\x96]'
-        . ')';
-
-    /**
-     * Byte mode: a letter (\p{L}) from U+0080 to U+07FF (two UTF-8 bytes).
-     */
-    private const WORD_RULE_LETTER = '(?:'
-        . '\xC2[\xAA\xB5\xBA]'
-        . '|\xC3[\x80-\x96\x98-\xB6\xB8-\xBF]'
-        . '|[\xC4-\xCA\xD0\xD1\xD3\xDA][\x80-\xBF]'
-        . '|\xCB[\x80\x81\x86-\x91\xA0-\xA4\xAC\xAE]'
-        . '|\xCD[\xB0-\xB4\xB6\xB7\xBA-\xBD\xBF]'
-        . '|\xCE[\x86\x88-\x8A\x8C\x8E-\xA1\xA3-\xBF]'
-        . '|\xCF[\x80-\xB5\xB7-\xBF]'
-        . '|\xD2[\x80\x81\x8A-\xBF]'
-        . '|\xD4[\x80-\xAF\xB1-\xBF]'
-        . '|\xD5[\x80-\x96\x99\xA0-\xBF]'
-        . '|\xD6[\x80-\x88]'
-        . '|\xD7[\x90-\xAA\xAF-\xB2]'
-        . '|\xD8[\xA0-\xBF]'
-        . '|\xD9[\x80-\x8A\xAE\xAF\xB1-\xBF]'
-        . '|\xDB[\x80-\x93\x95\xA5\xA6\xAE\xAF\xBA-\xBC\xBF]'
-        . '|\xDC[\x90\x92-\xAF]'
-        . '|\xDD[\x8D-\xBF]'
-        . '|\xDE[\x80-\xA5\xB1]'
-        . '|\xDF[\x8A-\xAA\xB4\xB5\xBA]'
-        . ')';
-
-    /**
-     * Ukrainian: not after a letter or a mark, also not after a letter or a mark and an apostrophe (byte mode).
-     */
-    private const UKRAINIAN_WORD_START = '(?<![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . ')'
-        . '(?<![A-Za-z]\'|' . self::WORD_RULE_LETTER_OR_MARK . '\''
-        . '|[A-Za-z]’|' . self::WORD_RULE_LETTER_OR_MARK . '’'
-        . '|[A-Za-z]ʼ|' . self::WORD_RULE_LETTER_OR_MARK . 'ʼ)';
-
-    /**
-     * Ukrainian: after an upper-case letter, also after an upper-case letter and an apostrophe (byte mode).
-     */
-    private const UKRAINIAN_AFTER_UPPER = '(?<=[A-Z]|' . self::WORD_RULE_UPPER_LETTER
-        . '|[A-Z]\'|' . self::WORD_RULE_UPPER_LETTER . '\''
-        . '|[A-Z]’|' . self::WORD_RULE_UPPER_LETTER . '’'
-        . '|[A-Z]ʼ|' . self::WORD_RULE_UPPER_LETTER . 'ʼ)';
-
-    /**
-     * Rules for letters that depend on their position in the word or syllable, which a character map can not see.
-     * They run in this order before the language map, for the given language only (pattern => replacement); the
-     * default language ("en") also runs the Greek rules if the string has Greek letters.
-     *
-     * Most rules use byte mode (no "/u"): a "/u" rule costs about 1 us per KB of text even where nothing matches, more
-     * than the search itself. In byte mode a letter is a fixed byte sequence, and "\p{L}" etc. are the
-     * WORD_RULE_* byte classes, which know the letters up to U+07FF (Latin, Greek, Cyrillic, Armenian, Hebrew, Arabic
-     * etc.); letters of other scripts count as no letter there.
-     *
-     * @var array<string, array<string, string>>
-     */
-    private const WORD_RULES = [
-        // Central Kurdish: at the start of a word "و" before another letter (not "وو") is the consonant "w" and "ی"
-        // before "و" / "ی" is "y" (a word that starts with a vowel is written with "ئ", e.g. وڵات "wlat", but
-        // ئومێد "umed")
-        self::CENTRAL_KURDISH_LANGUAGE_CODE => [
-            '/(?<![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . '|\xE2\x80\x8C)و(?!و)(?=[A-Za-z]|' . self::WORD_RULE_LETTER . ')/' => 'w',
-            '/(?<![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . '|\xE2\x80\x8C)ی(?=و|ی)/'                                         => 'y',
-        ],
-        // Bulgarian (Transliteration Act): "ия" at the end of a word is "ia", e.g. София "Sofia", but приятел "priyatel"
-        self::BULGARIAN_LANGUAGE_CODE => [
-            '/(?<=И|и)я(?![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . ')/' => 'a',
-            '/(?<=И|и)Я(?![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . ')/' => 'A',
-        ],
-        // Ukrainian (Resolution No. 55 of 2010): lower-case letters at the start of a word, then upper-case letters
-        // inside of an upper-case word (an apostrophe does not start a new word). One rule per letter is faster than a
-        // character class or one preg_replace_callback(): PCRE can search for the fixed letter.
-        self::UKRAINIAN_LANGUAGE_CODE => [
-            '/' . self::UKRAINIAN_WORD_START . 'є/' => 'ye',
-            '/' . self::UKRAINIAN_WORD_START . 'ї/' => 'yi',
-            '/' . self::UKRAINIAN_WORD_START . 'й/' => 'y',
-            '/' . self::UKRAINIAN_WORD_START . 'ю/' => 'yu',
-            '/' . self::UKRAINIAN_WORD_START . 'я/' => 'ya',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Є/' => 'IE',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Ї/' => 'I',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Й/' => 'I',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Ю/' => 'IU',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Я/' => 'IA',
-        ],
-        // Greek (ELOT 743), in byte mode: "μπ" is "b" at the start and the end of a word, e.g. μπάλα "bala", but λάμπα
-        // "lampa"; the "υ" of "αυ", "ευ", "ηυ" is "v" before a vowel or a voiced consonant, e.g. Ευρώπη "Evropi", but
-        // αυτός "aftos" (the language map has "af", "ef", "if"); "Θ", "Χ", "Ψ" next to an upper-case letter are "TH",
-        // "CH", "PS", e.g. ΘΕΣΣΑΛΟΝΙΚΗ "THESSALONIKI" (not "Χ" after "Γ": "ΓΧ" is "NCH" in the language map)
-        self::GREEK_LANGUAGE_CODE => [
-            // before "μπ" becomes "b": "υ" before "μ" is "v" (ευμπ "evb"); also with a decomposed tonos (U+0301)
-            '/(?<=α|ε|η|Α|Ε|Η)(?:υ|ύ)(?:\xCC\x81)?(?=' . self::GREEK_BEFORE_V . ')/'                       => 'v',
-            '/(?<=Α|Ε|Η)(?:Υ|Ύ)(?:\xCC\x81)?(?=' . self::GREEK_BEFORE_V . ')/'                             => 'V',
-            '/(?<!' . self::GREEK_WORD_LETTER . ')μπ|μπ(?!' . self::GREEK_WORD_LETTER . ')/'               => 'b',
-            '/(?<!' . self::GREEK_WORD_LETTER . ')Μ(?:π|Π)|ΜΠ(?!' . self::GREEK_WORD_LETTER . ')/'         => 'B',
-            '/Θ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')Θ/'               => 'TH',
-            '/(?<!Γ)Χ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')(?<!Γ)Χ/'  => 'CH',
-            '/Ψ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')Ψ/'               => 'PS',
-        ],
-        // Burmese (with "/u": in byte mode these rules are slower for Burmese text)
-        self::MYANMAR_LANGUAGE_CODE => [
-            // the tone mark "dot below" is not written, and it can separate a consonant from its "asat"
-            '/\x{1037}/u' => '',
-            // a consonant (with its medials) has the inherent vowel "a", if no vowel sign, virama, asat or final
-            // consonant follows
-            '/([\x{1000}-\x{1020}\x{103F}][\x{103B}-\x{103E}]*+)(?![\x{102B}-\x{1036}\x{1039}\x{103A}]|[\x{1000}-\x{1020}]\x{103A})/u' => '$1a',
-            // "အ" only carries the vowel that follows
-            '/\x{1021}(?=[\x{102B}-\x{1036}\x{103B}-\x{103E}]|[\x{1000}-\x{1020}]\x{103A})/u' => '',
-        ],
+    private const WORD_RULE_LANGUAGES = [
+        self::CENTRAL_KURDISH_LANGUAGE_CODE => true,
+        self::BULGARIAN_LANGUAGE_CODE       => true,
+        self::UKRAINIAN_LANGUAGE_CODE       => true,
+        self::GREEK_LANGUAGE_CODE           => true,
+        self::MYANMAR_LANGUAGE_CODE         => true,
     ];
 
     /**
@@ -1244,7 +1088,7 @@ final class ASCII
             !$replace_single_chars_only
             &&
             // the default language has no rules of its own, but those of "el" for Greek letters
-            (isset(self::WORD_RULES[$language]) || $language === self::ENGLISH_LANGUAGE_CODE)
+            (isset(self::WORD_RULE_LANGUAGES[$language]) || $language === self::ENGLISH_LANGUAGE_CODE)
         ) {
             $str = self::apply_word_rules($str, $language, $wordRulesInput);
         }
@@ -1744,7 +1588,7 @@ final class ASCII
 
 
     /**
-     * Apply the rules of the language for letters that depend on their position in the word (see "WORD_RULES"); the
+     * Apply the rules of the language for letters that depend on their position in the word (see build/word_rules.php); the
      * default language applies the Greek rules to text with Greek letters.
      *
      * @param string $language <p>a language with rules, or the default language</p>
@@ -1783,7 +1627,12 @@ final class ASCII
             $str = \str_replace(['ي', 'ى', 'ك'], ['ی', 'ی', 'ک'], $str);
         }
 
-        $rules = self::WORD_RULES[$language];
+        static $WORD_RULES = null;
+        if ($WORD_RULES === null) {
+            $WORD_RULES = self::getData('ascii_word_rules');
+        }
+        /** @var array<string, string> $rules - pattern => replacement */
+        $rules = $WORD_RULES[$language];
 
         // INFO: the string is valid UTF-8, so "null" here is only a PCRE limit (then without these rules)
         return \preg_replace(\array_keys($rules), \array_values($rules), $str) ?? $str;

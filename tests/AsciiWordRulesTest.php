@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use voku\helper\ASCII;
 
 /**
- * Letters that depend on their position in the word or syllable ("ASCII::WORD_RULES"), and language-map corrections.
+ * Letters that depend on their position in the word or syllable (build/word_rules.php), and language-map corrections.
  *
  * @internal
  */
@@ -269,26 +269,52 @@ final class AsciiWordRulesTest extends TestCase
     }
 
     /**
+     * src/voku/helper/data/ascii_word_rules.php is generated from build/word_rules.php (php build/generate_data.php).
+     */
+    public function testGeneratedWordRulesAreUpToDate(): void
+    {
+        require_once __DIR__ . '/../build/generate_word_rules.php';
+
+        // the byte classes depend on the Unicode version of PCRE: U+0560 (Armenian, Unicode 11) is a letter since then
+        if (\preg_match('/^\p{L}$/u', "\u{0560}") !== 1) {
+            self::markTestSkipped('The PCRE of this PHP version has a Unicode version older than 11.');
+        }
+
+        self::assertSame(\generate_word_rules(), include __DIR__ . '/../src/voku/helper/data/ascii_word_rules.php');
+    }
+
+    public function testWordRuleLanguagesAreTheLanguagesOfTheGeneratedRules(): void
+    {
+        $languages = (new \ReflectionClassConstant(ASCII::class, 'WORD_RULE_LANGUAGES'))->getValue();
+        self::assertIsArray($languages);
+
+        self::assertSame(
+            \array_keys(include __DIR__ . '/../src/voku/helper/data/ascii_word_rules.php'),
+            \array_keys($languages)
+        );
+    }
+
+    /**
      * The byte classes of the word rules must match the Unicode properties they stand for, for every code point with
      * two UTF-8 bytes (U+0080 - U+07FF); a code point that is unassigned in the PCRE of this PHP version is skipped.
      *
-     * @return iterable<string, array{0: string, 1: string}>
+     * @return iterable<string, array{0: string}>
      */
     public static function provideWordRuleByteClasses(): iterable
     {
-        yield 'WORD_RULE_LETTER_OR_MARK' => ['WORD_RULE_LETTER_OR_MARK', '[\p{L}\p{M}]'];
-        yield 'WORD_RULE_UPPER_LETTER' => ['WORD_RULE_UPPER_LETTER', '\p{Lu}'];
-        yield 'WORD_RULE_LETTER' => ['WORD_RULE_LETTER', '\p{L}'];
+        yield 'letter or mark' => ['[\p{L}\p{M}]'];
+        yield 'upper-case letter' => ['\p{Lu}'];
+        yield 'letter' => ['\p{L}'];
     }
 
     /**
      * @dataProvider provideWordRuleByteClasses
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('provideWordRuleByteClasses')]
-    public function testWordRuleByteClasses(string $constant, string $property): void
+    public function testWordRuleByteClasses(string $property): void
     {
-        $byteClass = (new \ReflectionClassConstant(ASCII::class, $constant))->getValue();
-        self::assertIsString($byteClass);
+        require_once __DIR__ . '/../build/generate_word_rules.php';
+        $byteClass = \utf8_byte_class($property);
 
         $wrong = [];
         for ($codePoint = 0x80; $codePoint <= 0x7FF; ++$codePoint) {
@@ -303,5 +329,7 @@ final class AsciiWordRulesTest extends TestCase
         }
 
         self::assertSame([], $wrong);
+        // a byte of a character of three or more bytes is no letter: the classes match whole two-byte characters only
+        self::assertSame(0, \preg_match('/' . $byteClass . '/', "\u{0800}\u{FFFF}"));
     }
 }

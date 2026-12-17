@@ -7,7 +7,7 @@ declare(strict_types=1);
  * every request, and writes it as plain array literals (OPcache keeps them as
  * immutable arrays in shared memory, so loading them costs no CPU).
  *
- * Re-run this after changing src/voku/helper/data/ascii_by_languages.php or
+ * Re-run this after changing build/word_rules.php, src/voku/helper/data/ascii_by_languages.php or
  * src/voku/helper/data/ascii_extras_by_languages.php.
  *
  * Usage:
@@ -104,6 +104,10 @@ foreach ([$maps, $extras] as $mapsByLanguage) {
 }
 \ksort($keyPrefixes, \SORT_STRING);
 $generated['ascii_key_prefixes'] = $keyPrefixes;
+
+// the word rules of build/word_rules.php with their placeholders replaced (see build/generate_word_rules.php)
+require_once __DIR__ . '/generate_word_rules.php';
+$generated['ascii_word_rules'] = generate_word_rules();
 
 $outdated = 0;
 foreach ($generated as $name => $data) {

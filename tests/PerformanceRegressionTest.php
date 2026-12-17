@@ -225,7 +225,7 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
             ),
         ];
 
-        // languages with ASCII::WORD_RULES: the single-char-only mode skips the rules
+        // languages with word rules (build/word_rules.php): the single-char-only mode skips the rules
         $wordRuleTexts = [
             'bg'  => \str_repeat('Всички хора се раждат свободни и равни. София, линията. ', 32),
             'uk'  => \str_repeat('Усі люди народжуються вільними і рівними у своїй гідності. МАРІЯ, яма. ', 32),
