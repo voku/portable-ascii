@@ -1099,7 +1099,19 @@ final class ASCII
             \strlen($str) <= 64
         ) {
             $isValidUtf8 = true;
-            $str = self::to_ascii_replace($str, $language, $replace_extra_symbols, $replace_single_chars_only, $isValidUtf8);
+            $isPrintableAscii = false;
+            $str = self::to_ascii_replace(
+                $str,
+                $language,
+                $replace_extra_symbols,
+                $replace_single_chars_only,
+                $isValidUtf8,
+                $isPrintableAscii
+            );
+            if ($isPrintableAscii) {
+                // nothing is left to transliterate or to remove (e.g. "Größe" -> "Groesse")
+                return $str;
+            }
 
             if ($isValidUtf8) {
                 self::prepareAsciiMaps();
@@ -1646,21 +1658,29 @@ final class ASCII
      * without introducing per-input cache growth.
      *
      * @phpstan-param ASCII::*_LANGUAGE_CODE $language
+     *
+     * @param bool|null $isValidUtf8      <p>out: false if a short string is not valid UTF-8 (then it is returned as it is)</p>
+     * @param bool|null $isPrintableAscii <p>out: true if the output is known to be printable ASCII</p>
+     *
      * @param-out bool $isValidUtf8
+     * @param-out bool $isPrintableAscii
      */
     private static function to_ascii_replace(
         string $str,
         string $language,
         bool $replace_extra_symbols,
         bool $replace_single_chars_only,
-        ?bool &$isValidUtf8 = null
+        ?bool &$isValidUtf8 = null,
+        ?bool &$isPrintableAscii = null
     ): string {
         static $REPLACE_HELPER_CACHE = [];
         static $MAP_BY_FIRST_BYTE = [];
         // the lead bytes with more than 256 keys (e.g. 0xE0: Devanagari, with its consonant clusters)
         static $LARGE_FIRST_BYTES = [];
-        // the maps of short strings (see ASCII::to_ascii_replace_map_of_chars()), by the characters of the string
+        // the maps of short strings (see ASCII::to_ascii_replace_map_of_chars()) and whether their output is printable
+        // ASCII, by the characters of the string
         static $SHORT_FILTERED_MAP_CACHE = [];
+        $isPrintableAscii = false;
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
 
         if (!isset($REPLACE_HELPER_CACHE[$cacheKey])) {
@@ -1719,7 +1739,7 @@ final class ASCII
                 if ($filteredMap === null) {
                     $shortCacheKey = $cacheKey . ':' . \implode('|', $chars);
                     if (isset($SHORT_FILTERED_MAP_CACHE[$shortCacheKey])) {
-                        $filteredMap = $SHORT_FILTERED_MAP_CACHE[$shortCacheKey];
+                        [$filteredMap, $isPrintableAscii] = $SHORT_FILTERED_MAP_CACHE[$shortCacheKey];
                     } else {
                         $filteredMap = self::to_ascii_replace_map_of_chars(
                             $str,
@@ -1728,7 +1748,17 @@ final class ASCII
                             $replace_single_chars_only
                         );
                         if ($filteredMap !== []) {
-                            $SHORT_FILTERED_MAP_CACHE[$shortCacheKey] = $filteredMap;
+                            // every character has a key of its own, and all replacements are printable ASCII: then
+                            // so is the output, e.g. of German or French words (the caller skips its own checks)
+                            $isPrintableAscii = \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', \implode('', $filteredMap)) === 0;
+                            foreach ($chars as $char) {
+                                if (!isset($filteredMap[$char])) {
+                                    $isPrintableAscii = false;
+
+                                    break;
+                                }
+                            }
+                            $SHORT_FILTERED_MAP_CACHE[$shortCacheKey] = [$filteredMap, $isPrintableAscii];
                             if (\count($SHORT_FILTERED_MAP_CACHE) > 256) {
                                 // the oldest entry: arrays keep the order of insertion (array_shift() on a separate
                                 // queue renumbered all 256 entries on every call)

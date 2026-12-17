@@ -194,7 +194,8 @@ final class AsciiReplaceMapCacheTest extends TestCase
         $shortCache = self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE'];
         $eightKey = 'ru-0-0:' . \implode('|', \preg_split('//u', \str_replace(' ', '', $eight), -1, \PREG_SPLIT_NO_EMPTY));
         $nineKey = 'ru-0-0:' . \implode('|', \preg_split('//u', \str_replace(' ', '', $nine), -1, \PREG_SPLIT_NO_EMPTY));
-        $eightMap = $shortCache[$eightKey];
+        [$eightMap, $isPrintableAscii] = $shortCache[$eightKey];
+        static::assertTrue($isPrintableAscii);
         \ksort($eightMap, \SORT_STRING);
         static::assertSame(
             ['П' => 'P', 'а' => 'a', 'в' => 'v', 'и' => 'i', 'л' => 'l', 'о' => 'o', 'р' => 'r', 'у' => 'u'],
@@ -227,6 +228,23 @@ final class AsciiReplaceMapCacheTest extends TestCase
         // ... but the map of its character sequences
         $shortKey = 'kk-0-0:' . \implode('|', \preg_split('//u', \str_replace(' ', '', $cyrillicFirst), -1, \PREG_SPLIT_NO_EMPTY));
         static::assertArrayHasKey($shortKey, self::staticVariables('to_ascii_replace')['SHORT_FILTERED_MAP_CACHE']);
+    }
+
+    public function testShortStringsWithACharacterWithoutKeyAreNotPrintableAscii(): void
+    {
+        $replace = new \ReflectionMethod(ASCII::class, 'to_ascii_replace');
+        $replace->setAccessible(true);
+
+        $isValidUtf8 = null;
+        $isPrintableAscii = null;
+        static::assertSame('Groesse', $replace->invokeArgs(null, ['Größe', 'de', false, false, &$isValidUtf8, &$isPrintableAscii]));
+        static::assertTrue($isPrintableAscii);
+
+        // U+E000 has no key: the output keeps it, so ASCII::to_ascii() still has to remove it
+        static::assertSame("Groesse \u{E000}", $replace->invokeArgs(null, ["Größe \u{E000}", 'de', false, false, &$isValidUtf8, &$isPrintableAscii]));
+        static::assertFalse($isPrintableAscii);
+        static::assertSame('Groesse ', ASCII::to_ascii("Größe \u{E000}", 'de'));
+        static::assertSame("Groesse \u{E000}", ASCII::to_ascii("Größe \u{E000}", 'de', false));
     }
 
     public function testShortStringsWithoutKeysInTheMapAreNotCached(): void
