@@ -1184,52 +1184,69 @@ final class ASCII
             return $str;
         }
 
+        if ($replace_extra_symbols || isset($str[64])) {
+            return self::to_ascii_without_cache(
+                $str,
+                $language,
+                $remove_unsupported_chars,
+                $replace_extra_symbols,
+                $use_transliterate,
+                $replace_single_chars_only
+            );
+        }
+
         // the output of short strings is cached by the input: the same short string again (e.g. a tag, a category
-        // name or a slug) costs one array lookup instead of the regexes and strtr() below
+        // name or a slug) costs one array lookup instead of the regexes and strtr()
         static $SHORT_RESULT_CACHE = [];
         static $SHORT_RESULT_CACHE_COUNT = 0;
-        $resultCacheFlags = null;
-        if (!$replace_extra_symbols && !isset($str[64])) {
-            $resultCacheFlags = ($remove_unsupported_chars ? 1 : 0) | ($use_transliterate ? 2 : 0) | ($replace_single_chars_only ? 4 : 0);
-            if (isset($SHORT_RESULT_CACHE[$language][$resultCacheFlags][$str])) {
-                return $SHORT_RESULT_CACHE[$language][$resultCacheFlags][$str];
-            }
+        $flags = ($remove_unsupported_chars ? 1 : 0) | ($use_transliterate ? 2 : 0) | ($replace_single_chars_only ? 4 : 0);
+        if (isset($SHORT_RESULT_CACHE[$language][$flags][$str])) {
+            return $SHORT_RESULT_CACHE[$language][$flags][$str];
         }
-        $input = $str;
-        $inputLanguage = $language;
 
+        // at most 1000 strings (about 150 KB); then the cache starts again
+        if (++$SHORT_RESULT_CACHE_COUNT > 1000) {
+            $SHORT_RESULT_CACHE = [];
+            $SHORT_RESULT_CACHE_COUNT = 1;
+        }
+
+        return $SHORT_RESULT_CACHE[$language][$flags][$str] = self::to_ascii_without_cache(
+            $str,
+            $language,
+            $remove_unsupported_chars,
+            $replace_extra_symbols,
+            $use_transliterate,
+            $replace_single_chars_only
+        );
+    }
+
+    /**
+     * ASCII::to_ascii() without its fast path for printable ASCII and without its cache.
+     *
+     * @phpstan-param ASCII::*_LANGUAGE_CODE $language
+     */
+    private static function to_ascii_without_cache(
+        string $str,
+        string $language,
+        bool $remove_unsupported_chars,
+        bool $replace_extra_symbols,
+        bool $use_transliterate,
+        bool $replace_single_chars_only
+    ): string {
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
-        $isValidUtf8Checked = false;
-        // the input of the word rules (null: no rules); for the default language these are the Greek rules, which can
-        // replace all its Greek letters (e.g. "μπ" at the end of a word), so the check for Greek letters below looks at it
+        // the input of the word rules (null: no rules; else valid UTF-8): for the default language these are the Greek
+        // rules, which can replace all its Greek letters (e.g. "μπ" at the end of a word), so the check for Greek
+        // letters below looks at it
         $wordRulesInput = null;
-        if (!$replace_single_chars_only) {
-            $wordRulesLanguage = null;
-            // the default language first: it has no rules of its own (and is the most common)
-            if ($language !== self::ENGLISH_LANGUAGE_CODE) {
-                if (isset(self::WORD_RULES[$language])) {
-                    $wordRulesLanguage = $language;
-                }
-            } elseif (\strpos($str, "\xCE") !== false || \strpos($str, "\xCF") !== false) {
-                // the default language reads Greek letters (lead bytes 0xCE / 0xCF: U+0380-U+03FF) as "el" does;
-                // two strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us
-                $wordRulesLanguage = self::GREEK_LANGUAGE_CODE;
-            }
-
-            if ($wordRulesLanguage !== null) {
-                // the rules work on bytes: a malformed byte sequence inside a word would look like the end of the word,
-                // so invalid UTF-8 is cleaned first (as below); the rules replace whole characters with ASCII, so the
-                // result is valid UTF-8, and the check below is not needed again
-                if (\preg_match('//u', $str) !== 1) {
-                    $str = self::clean($str, false, false, false, false);
-                }
-                $wordRulesInput = $str;
-
-                $str = self::apply_word_rules($str, $wordRulesLanguage);
-                $isValidUtf8Checked = true;
-            }
+        if (
+            !$replace_single_chars_only
+            &&
+            // the default language has no rules of its own, but those of "el" for Greek letters
+            (isset(self::WORD_RULES[$language]) || $language === self::ENGLISH_LANGUAGE_CODE)
+        ) {
+            $str = self::apply_word_rules($str, $language, $wordRulesInput);
         }
 
         if (
@@ -1259,15 +1276,6 @@ final class ASCII
                     $str = (string) \preg_replace('/' . self::$REGEX_ASCII . '/', '', $str);
                 }
 
-                if ($resultCacheFlags !== null) {
-                    // at most 1000 strings (about 150 KB); then the cache starts again
-                    if (++$SHORT_RESULT_CACHE_COUNT > 1000) {
-                        $SHORT_RESULT_CACHE = [];
-                        $SHORT_RESULT_CACHE_COUNT = 1;
-                    }
-                    $SHORT_RESULT_CACHE[$inputLanguage][$resultCacheFlags][$input] = $str;
-                }
-
                 return $str;
             }
         }
@@ -1291,7 +1299,7 @@ final class ASCII
 
         // invalid UTF-8: strtr() could match a part of a malformed byte sequence against a valid key, so only the
         // malformed byte sequences are removed (as in ASCII::clean()), then the valid characters are converted as usual
-        if (!$isValidUtf8Checked && \preg_match('//u', $str) !== 1) {
+        if ($wordRulesInput === null && \preg_match('//u', $str) !== 1) {
             return self::to_ascii(
                 self::clean($str, false, false, false, false),
                 $language,
@@ -1732,10 +1740,35 @@ final class ASCII
 
 
     /**
-     * Apply the rules of a language for letters that depend on their position in the word (see "WORD_RULES").
+     * Apply the rules of the language for letters that depend on their position in the word (see "WORD_RULES"); the
+     * default language applies the Greek rules to text with Greek letters.
+     *
+     * @param string $language <p>a language with rules, or the default language</p>
+     *
+     * @param string|null $wordRulesInput <p>out: the input of the rules (valid UTF-8), or null if there are no rules</p>
+     *
+     * @param-out string|null $wordRulesInput
      */
-    private static function apply_word_rules(string $str, string $language): string
+    private static function apply_word_rules(string $str, string $language, ?string &$wordRulesInput): string
     {
+        $wordRulesInput = null;
+        if ($language === self::ENGLISH_LANGUAGE_CODE) {
+            // the default language reads Greek letters (lead bytes 0xCE / 0xCF: U+0380-U+03FF) as "el" does; two
+            // strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us
+            if (\strpos($str, "\xCE") === false && \strpos($str, "\xCF") === false) {
+                return $str;
+            }
+            $language = self::GREEK_LANGUAGE_CODE;
+        }
+
+        // the rules work on bytes: a malformed byte sequence inside a word would look like the end of the word, so
+        // invalid UTF-8 is cleaned first (as in ASCII::to_ascii()); the rules replace whole characters with ASCII, so
+        // the result is valid UTF-8
+        if (\preg_match('//u', $str) !== 1) {
+            $str = self::clean($str, false, false, false, false);
+        }
+        $wordRulesInput = $str;
+
         // The Kurdish rules and letter sequences (see build/generate_ckb_sequences.php) need the Kurdish letters, not
         // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")
         if (
@@ -1748,7 +1781,7 @@ final class ASCII
 
         $rules = self::WORD_RULES[$language];
 
-        // INFO: the caller checked for valid UTF-8, so "null" here is only a PCRE limit (then without these rules)
+        // INFO: the string is valid UTF-8, so "null" here is only a PCRE limit (then without these rules)
         return \preg_replace(\array_keys($rules), \array_values($rules), $str) ?? $str;
     }
 

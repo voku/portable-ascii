@@ -201,6 +201,8 @@ final class AsciiWordRulesTest extends TestCase
         // also if the Greek rules replace all Greek letters ("μπ" at the end of a word)
         self::assertSame($prefix . ' b z', ASCII::to_ascii($prefix . ' μπ ж', 'en', true, false, true));
         self::assertSame($prefix . ' b z', ASCII::to_ascii($prefix . ' μπ ж', 'el', true, false, true));
+        // also with Greek letters of the lead byte 0xCF only ("υ" is "u" in to_transliterate())
+        self::assertSame($prefix . ' yp z', ASCII::to_ascii($prefix . ' υπ ж', 'en', true, false, true));
     }
 
     public function testWordRulesDoNotApplyToTheDefaultLanguage(): void
