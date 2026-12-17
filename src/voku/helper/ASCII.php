@@ -269,6 +269,7 @@ final class ASCII
         self::CENTRAL_KURDISH_LANGUAGE_CODE => true,
         self::BULGARIAN_LANGUAGE_CODE       => true,
         self::UKRAINIAN_LANGUAGE_CODE       => true,
+        self::ARMENIAN_LANGUAGE_CODE        => true,
         self::GREEK_LANGUAGE_CODE           => true,
         self::MYANMAR_LANGUAGE_CODE         => true,
     ];

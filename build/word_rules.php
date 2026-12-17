@@ -63,6 +63,14 @@ return [
             '/{UKRAINIAN_AFTER_UPPER}Ю/' => 'IU',
             '/{UKRAINIAN_AFTER_UPPER}Я/' => 'IA',
         ],
+        // Armenian: "ո" is "vo" at the start of a word and "o" inside of it, e.g. որ "vor", but հոր "hor"; the language map
+        // has "o" and, for upper case, "Vo" (an upper-case letter mostly starts a word); "ու" is "u" everywhere. In an
+        // upper-case word "Ո" is "VO" at the start and "O" inside, e.g. ՈՍԿԻ "VOSKI", ՀՈՐ "HOR"
+        'hy' => [
+            '/(?<![A-Za-z]|{LETTER_OR_MARK})ո(?!ւ)/'                   => 'vo',
+            '/(?<![A-Za-z]|{LETTER_OR_MARK})Ո(?!Ւ)(?={UPPER_LETTER})/' => 'VO',
+            '/(?<={UPPER_LETTER})Ո(?!Ւ)/'                              => 'O',
+        ],
         // Greek (ELOT 743): "μπ" is "b" at the start and the end of a word, e.g. μπάλα "bala", but λάμπα "lampa"; the
         // "υ" of "αυ", "ευ", "ηυ" is "v" before a vowel or a voiced consonant, e.g. Ευρώπη "Evropi", but αυτός "aftos"
         // (the language map has "af", "ef", "if"); "Θ", "Χ", "Ψ" next to an upper-case letter are "TH", "CH", "PS",

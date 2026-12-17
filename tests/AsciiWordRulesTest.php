@@ -135,6 +135,22 @@ final class AsciiWordRulesTest extends TestCase
                 'Ĉapelo'       => 'Cxapelo',
                 'eĥoŝanĝo ĉiuĵaŭde' => 'ehxosxangxo cxiujxauxde',
             ]],
+            // "ո" is "vo" at the start of a word, "o" inside; "ու" is "u"
+            'hy' => ['hy', [
+                'որ'           => 'vor',
+                'Որ'           => 'Vor',
+                'ՈՐ'           => 'VOR',
+                'ոսկի'         => 'voski',
+                'ՈՍԿԻ'         => 'VOSKI',
+                'հոր'          => 'hor',
+                'ՀՈՐ'          => 'HOR',
+                'Ո'            => 'Vo',
+                'օրը ոչ'       => 'ory voch',
+                'ուր'          => 'ur',
+                'ՈՒՐ'          => 'UR',
+                'Ուրախ'        => 'Urakh',
+                '«ոսկի»'       => '<<voski>>',
+            ]],
             // ELOT 743 (#4); the default language reads Greek letters the same way
             'el' => ['el', self::GREEK_CASES],
             'en' => ['en', self::GREEK_CASES],
