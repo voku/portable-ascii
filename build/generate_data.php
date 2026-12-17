@@ -65,10 +65,12 @@ function export_scalar($value): string
 $maps = include $targetDir . 'ascii_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 $extras = include $targetDir . 'ascii_extras_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 
-// Multi-letter keys of these languages (e.g. Kurdish "وو" or "ەو" in Arabic script, Ukrainian "зг") apply to that language only: in the
-// all-languages map they would change the output for the other languages of the script, and their longer keys would
-// slow down strtr() for all long text in that script (it pre-filters by first byte). Their single letters stay.
-$languageOnlySequences = ['ckb', 'uk'];
+// Multi-letter keys of these languages (e.g. Kurdish "وو" or "ەو" in Arabic script, Ukrainian "зг", German "a" + U+0308)
+// apply to that language only: in the all-languages map they would change the output for the other languages of the
+// script (a decomposed "ä" would be "ae" in French, Swedish or the default language, as their precomposed "ä" is "a"),
+// and their longer keys would slow down strtr() for all long text in that script (it pre-filters by first byte). Their
+// single letters stay.
+$languageOnlySequences = ['ckb', 'uk', 'de', 'de_at', 'de_ch'];
 $mapsForAll = $maps;
 foreach ($languageOnlySequences as $language) {
     foreach ($mapsForAll[$language] as $key => $value) {

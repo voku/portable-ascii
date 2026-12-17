@@ -906,7 +906,8 @@ final class ASCII
         for ($i = 0; $i < $length; ++$i) {
             $stack[$size++] = $str_new[$i];
 
-            $char = (string) \substr($stack, $size - 3, 3);
+            // (all escapes have 3 bytes: none ends at the first two bytes)
+            $char = $size >= 3 ? (string) \substr($stack, $size - 3, 3) : '';
             if (isset($replacements[$char])) {
                 $insert = $replacements[$char];
             } else {

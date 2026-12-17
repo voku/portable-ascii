@@ -18,7 +18,8 @@ declare(strict_types=1);
  * become "ch" / "chh" and ड़ / ढ़ become "d" / "dh", which is how Hindi and
  * Nepali words are usually written in ASCII (e.g. "shiva", "chandra").
  *
- * Usage: php build/generate_devanagari_map.php
+ * Usage: php build/generate_devanagari_map.php [--check]
+ *   --check  exit 1 if the 'hi' block is outdated, write nothing
  */
 
 // consonant (or consonant cluster) => stem without the inherent "a"
@@ -117,6 +118,15 @@ $data = (string) \preg_replace(
 if ($count !== 1) {
     \fwrite(\STDERR, "Could not find the 'hi' block in {$file}\n");
     exit(1);
+}
+
+if (\in_array('--check', $argv, true)) {
+    if ($data !== (string) \file_get_contents($file)) {
+        \fwrite(\STDERR, "outdated: run php build/generate_devanagari_map.php\n");
+        exit(1);
+    }
+
+    exit(0);
 }
 
 \file_put_contents($file, $data);
