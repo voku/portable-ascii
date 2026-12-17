@@ -133,12 +133,16 @@ final class AsciiReplaceMapCacheTest extends TestCase
         $str = \str_repeat('гарна пісня ', 8);
         static::assertSame(\str_repeat('harna pisnia ', 8), ASCII::to_ascii($str, 'uk'));
 
-        $variants = self::staticVariables('to_ascii_replace_map')['LONG_FILTERED_MAP_CACHE']['uk-0-0']["\xD1\xD0"]['variants'] ?? [];
-        static::assertNotSame([], $variants);
-        foreach ($variants as $variant) {
-            static::assertArrayHasKey('г', $variant);
-            static::assertArrayNotHasKey('зг', $variant);
-        }
+        // the map for this string (other tests can leave other variants of these lead bytes in the cache)
+        $map = self::replaceMap($str, 'uk-0-0', self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']['uk-0-0'], true);
+        static::assertArrayHasKey('г', $map);
+        static::assertArrayNotHasKey('зг', $map);
+        $variants = self::staticVariables('to_ascii_replace_map')['LONG_FILTERED_MAP_CACHE']['uk-0-0']["\xD1\xD0"]['variants'];
+        static::assertContains($map, \array_map(static function (array $variant): array {
+            \ksort($variant, \SORT_STRING);
+
+            return $variant;
+        }, $variants));
     }
 
     public function testLongStringMapCachesEvictTheOldestSignatureTogether(): void
