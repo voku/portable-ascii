@@ -1099,7 +1099,6 @@ final class ASCII
             \strlen($str) <= 64
         ) {
             $isValidUtf8 = true;
-            $isPrintableAscii = false;
             $str = self::to_ascii_replace(
                 $str,
                 $language,
