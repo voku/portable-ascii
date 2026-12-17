@@ -7,7 +7,7 @@ declare(strict_types=1);
  * every request, and writes it as plain array literals (OPcache keeps them as
  * immutable arrays in shared memory, so loading them costs no CPU).
  *
- * Re-run this after changing src/voku/helper/data/ascii_by_languages.php or
+ * Re-run this after changing build/word_rules.php, src/voku/helper/data/ascii_by_languages.php or
  * src/voku/helper/data/ascii_extras_by_languages.php.
  *
  * Usage:
@@ -104,6 +104,16 @@ foreach ([$maps, $extras] as $mapsByLanguage) {
 }
 \ksort($keyPrefixes, \SORT_STRING);
 $generated['ascii_key_prefixes'] = $keyPrefixes;
+
+// the word rules of build/word_rules.php with their placeholders replaced (see build/generate_word_rules.php); the byte
+// classes depend on the Unicode version of PCRE, so a PCRE older than Unicode 11 (e.g. PHP 7.1 and 7.2, where U+0560 is
+// no letter) neither writes nor checks this file
+require_once __DIR__ . '/generate_word_rules.php';
+if (\preg_match('/^\p{L}$/u', "\u{0560}") === 1) {
+    $generated['ascii_word_rules'] = generate_word_rules();
+} else {
+    echo "Skipped ascii_word_rules: the PCRE of this PHP version has a Unicode version older than 11.\n";
+}
 
 $outdated = 0;
 foreach ($generated as $name => $data) {

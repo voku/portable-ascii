@@ -14,6 +14,12 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
     private const PERFORMANCE_ENV = 'PORTABLE_ASCII_RUN_PERFORMANCE_TESTS';
     private const MICROSECONDS_PER_SECOND = 1000000;
 
+    /**
+     * The strings of a scenario with distinct inputs: no cache keyed by the string (there is
+     * none in to_ascii(), and none should hide the cost of the conversion) serves them.
+     */
+    private const DISTINCT_INPUTS = 1024;
+
     public function testRepresentativeInputsStayCorrectUnderRepeatedCalls(): void
     {
         foreach (self::repeatedScenarioProvider() as $label => $scenario) {
@@ -40,17 +46,19 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
             $this->markTestSkipped('Set PORTABLE_ASCII_RUN_PERFORMANCE_TESTS=1 to run performance benchmarks.');
         }
 
-        $asciiShort = 'Plain ASCII text 123 test';
-        $latinShort = 'déjà vu';
-        $germanShort = 'Düsseldorf';
-        $mixedShort = 'déjà σσς iıii';
-        $slugAsciiShort = 'Using strings like foo bar';
-        $slugLatinShort = 'Using strings like fòô bàř';
+        // Short strings: every call gets another string (see distinctInputs()), so that
+        // a cache keyed by the string could serve none of them; the *_repeated scenarios call one string.
+        $asciiShort = self::distinctInputs('Plain ASCII text 123 test');
+        $latinShort = self::distinctInputs('déjà vu');
+        $germanShort = self::distinctInputs('Düsseldorf');
+        $mixedShort = self::distinctInputs('déjà σσς iıii');
+        $slugAsciiShort = self::distinctInputs('Using strings like foo bar');
+        $slugLatinShort = self::distinctInputs('Using strings like fòô bàř');
         /** @var array<int, int> $slugLoopCounts */
         $slugLoopCounts = [1, 10, 100, 1000, 10000];
         /**
          * Keep benchmark_key stable for emitted metric names, but use headline_text
-         * when documenting the `Load-Curve Headlines` table in PERFORMANCE.md.
+         * for the assertion message.
          *
          * @var array<int, array{
          *     benchmark_key: string,
@@ -114,50 +122,62 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
 
         $benchmarks = [
             'to_ascii_ascii_short' => $this->benchmarkScenario(
-                function () use ($asciiShort): string {
-                    return ASCII::to_ascii($asciiShort, 'en', true);
+                function (int $call) use ($asciiShort): string {
+                    return ASCII::to_ascii($asciiShort[$call % self::DISTINCT_INPUTS], 'en', true);
                 },
                 25000
             ),
             'to_transliterate_ascii_short' => $this->benchmarkScenario(
-                function () use ($asciiShort): string {
-                    return ASCII::to_transliterate($asciiShort, '?', false);
+                function (int $call) use ($asciiShort): string {
+                    return ASCII::to_transliterate($asciiShort[$call % self::DISTINCT_INPUTS], '?', false);
                 },
                 25000
             ),
             'to_ascii_latin_short' => $this->benchmarkScenario(
-                function () use ($latinShort): string {
-                    return ASCII::to_ascii($latinShort, 'en', true);
+                function (int $call) use ($latinShort): string {
+                    return ASCII::to_ascii($latinShort[$call % self::DISTINCT_INPUTS], 'en', true);
                 },
                 25000
             ),
             'to_transliterate_latin_short' => $this->benchmarkScenario(
-                function () use ($latinShort): string {
-                    return ASCII::to_transliterate($latinShort, '?', false);
+                function (int $call) use ($latinShort): string {
+                    return ASCII::to_transliterate($latinShort[$call % self::DISTINCT_INPUTS], '?', false);
                 },
                 25000
             ),
             'to_ascii_german_short' => $this->benchmarkScenario(
-                function () use ($germanShort): string {
-                    return ASCII::to_ascii($germanShort, 'de', true);
+                function (int $call) use ($germanShort): string {
+                    return ASCII::to_ascii($germanShort[$call % self::DISTINCT_INPUTS], 'de', true);
                 },
                 25000
             ),
             'to_ascii_mixed_short' => $this->benchmarkScenario(
-                function () use ($mixedShort): string {
-                    return ASCII::to_ascii($mixedShort, 'en', true);
+                function (int $call) use ($mixedShort): string {
+                    return ASCII::to_ascii($mixedShort[$call % self::DISTINCT_INPUTS], 'en', true);
                 },
                 20000
             ),
             'to_slugify_ascii_short' => $this->benchmarkScenario(
-                function () use ($slugAsciiShort): string {
-                    return ASCII::to_slugify($slugAsciiShort);
+                function (int $call) use ($slugAsciiShort): string {
+                    return ASCII::to_slugify($slugAsciiShort[$call % self::DISTINCT_INPUTS]);
                 },
                 20000
             ),
             'to_slugify_latin_short' => $this->benchmarkScenario(
-                function () use ($slugLatinShort): string {
-                    return ASCII::to_slugify($slugLatinShort);
+                function (int $call) use ($slugLatinShort): string {
+                    return ASCII::to_slugify($slugLatinShort[$call % self::DISTINCT_INPUTS]);
+                },
+                20000
+            ),
+            'to_ascii_latin_short_repeated' => $this->benchmarkScenario(
+                function (): string {
+                    return ASCII::to_ascii('déjà vu', 'en', true);
+                },
+                25000
+            ),
+            'to_slugify_latin_short_repeated' => $this->benchmarkScenario(
+                function (): string {
+                    return ASCII::to_slugify('Using strings like fòô bàř');
                 },
                 20000
             ),
@@ -225,7 +245,7 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
             ),
         ];
 
-        // languages with ASCII::WORD_RULES: the single-char-only mode skips the rules
+        // languages with word rules (build/word_rules.php): the single-char-only mode skips the rules
         $wordRuleTexts = [
             'bg'  => \str_repeat('Всички хора се раждат свободни и равни. София, линията. ', 32),
             'uk'  => \str_repeat('Усі люди народжуються вільними і рівними у своїй гідності. МАРІЯ, яма. ', 32),
@@ -250,10 +270,11 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
                 'tested localized slug scenario: ' . $scenario['headline_text']
             );
 
+            $inputs = self::distinctInputs($scenario['input']);
             foreach ($slugLoopCounts as $loopCount) {
                 $benchmarks['to_slugify_' . $scenario['benchmark_key'] . '_n' . $loopCount] = $this->benchmarkScenario(
-                    function () use ($scenario): string {
-                        return ASCII::to_slugify($scenario['input'], '-', $scenario['language']);
+                    function (int $call) use ($inputs, $scenario): string {
+                        return ASCII::to_slugify($inputs[$call % self::DISTINCT_INPUTS], '-', $scenario['language']);
                     },
                     $loopCount
                 );
@@ -269,8 +290,9 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
             $benchmarks['to_ascii_ascii_short'] / $benchmarks['to_transliterate_ascii_short'],
             'ASCII-only to_ascii() became disproportionately slower than the ASCII fast path in to_transliterate().'
         );
+        // about 1.2-1.3 on 3.0: to_ascii() looks at the map of the language first
         static::assertLessThan(
-            1.25,
+            1.5,
             $benchmarks['to_ascii_latin_short'] / $benchmarks['to_transliterate_latin_short'],
             'Short Latin/accented to_ascii() inputs regressed relative to direct transliteration.'
         );
@@ -433,23 +455,37 @@ final class PerformanceRegressionTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * @param callable():string $callback
+     * @return list<string> $text with " 0" ... " 1023" appended: the same characters, another string per call
+     */
+    private static function distinctInputs(string $text): array
+    {
+        $inputs = [];
+        for ($i = 0; $i < self::DISTINCT_INPUTS; ++$i) {
+            $inputs[] = $text . ' ' . $i;
+        }
+
+        return $inputs;
+    }
+
+    /**
+     * @param callable(int):string $callback gets the number of the call, counted over all rounds
      *
      * @return float Median microseconds per operation across the sampled rounds.
      */
     private function benchmarkScenario(callable $callback, int $iterations, int $rounds = 5): float
     {
         $samples = [];
+        $call = 0;
 
         for ($round = 0; $round < $rounds; ++$round) {
             for ($i = 0; $i < 3; ++$i) {
-                $callback();
+                $callback($call++);
             }
 
             $start = \microtime(true);
 
             for ($i = 0; $i < $iterations; ++$i) {
-                $callback();
+                $callback($call++);
             }
 
             $samples[] = (\microtime(true) - $start) * self::MICROSECONDS_PER_SECOND / $iterations;

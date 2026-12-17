@@ -262,171 +262,24 @@ final class ASCII
     private const SHORT_STRING_MAX_SCANNED_CHARS = 8;
 
     /**
-     * For ASCII::WORD_RULES in byte mode (no "u" modifier): a letter or combining mark in ASCII or Greek, and an
-     * upper-case letter in ASCII or Greek, as alternatives of a fixed length each (for lookbehinds). A "/u" pattern
-     * checks the whole string for valid UTF-8 on every call; byte patterns only match exact byte sequences.
-     */
-    private const GREEK_WORD_LETTER = '[A-Za-z]|\xCE[\x86\x88-\xBF]|\xCF[\x80-\xBF]|\xCC[\x80-\xBF]|\xCD[\x80-\xAF]';
-
-    private const GREEK_UPPER_LETTER = '[A-Z]|\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]';
-
-    /**
-     * ELOT 743: "αυ", "ευ", "ηυ" are "av", "ev", "iv" before a vowel or one of β γ δ ζ λ μ ν ρ.
-     */
-    private const GREEK_BEFORE_V = 'α|ά|ε|έ|η|ή|ι|ί|ϊ|ΐ|ο|ό|υ|ύ|ϋ|ΰ|ω|ώ|β|γ|δ|ζ|λ|μ|ν|ρ|Α|Ά|Ε|Έ|Η|Ή|Ι|Ί|Ϊ|Ο|Ό|Υ|Ύ|Ϋ|Ω|Ώ|Β|Γ|Δ|Ζ|Λ|Μ|Ν|Ρ';
-
-    /**
-     * Byte mode: a letter or a mark ([\p{L}\p{M}]) from U+0080 to U+07FF (two UTF-8 bytes).
-     */
-    private const WORD_RULE_LETTER_OR_MARK = '(?:'
-        . '\xC2[\xAA\xB5\xBA]'
-        . '|\xC3[\x80-\x96\x98-\xB6\xB8-\xBF]'
-        . '|[\xC4-\xCA\xCC\xD0\xD1\xD3\xDA][\x80-\xBF]'
-        . '|\xCB[\x80\x81\x86-\x91\xA0-\xA4\xAC\xAE]'
-        . '|\xCD[\x80-\xB4\xB6\xB7\xBA-\xBD\xBF]'
-        . '|\xCE[\x86\x88-\x8A\x8C\x8E-\xA1\xA3-\xBF]'
-        . '|\xCF[\x80-\xB5\xB7-\xBF]'
-        . '|\xD2[\x80\x81\x83-\xBF]'
-        . '|\xD4[\x80-\xAF\xB1-\xBF]'
-        . '|\xD5[\x80-\x96\x99\xA0-\xBF]'
-        . '|\xD6[\x80-\x88\x91-\xBD\xBF]'
-        . '|\xD7[\x81\x82\x84\x85\x87\x90-\xAA\xAF-\xB2]'
-        . '|\xD8[\x90-\x9A\xA0-\xBF]'
-        . '|\xD9[\x80-\x9F\xAE-\xBF]'
-        . '|\xDB[\x80-\x93\x95-\x9C\x9F-\xA8\xAA-\xAF\xBA-\xBC\xBF]'
-        . '|\xDC[\x90-\xBF]'
-        . '|\xDD[\x80-\x8A\x8D-\xBF]'
-        . '|\xDE[\x80-\xB1]'
-        . '|\xDF[\x8A-\xB5\xBA\xBD]'
-        . ')';
-
-    /**
-     * Byte mode: an upper-case letter (\p{Lu}) from U+0080 to U+07FF (two UTF-8 bytes).
-     */
-    private const WORD_RULE_UPPER_LETTER = '(?:'
-        . '\xC3[\x80-\x96\x98-\x9E]'
-        . '|\xC4[\x80\x82\x84\x86\x88\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB9\xBB\xBD\xBF]'
-        . '|\xC5[\x81\x83\x85\x87\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB8\xB9\xBB\xBD]'
-        . '|\xC6[\x81\x82\x84\x86\x87\x89-\x8B\x8E-\x91\x93\x94\x96-\x98\x9C\x9D\x9F\xA0\xA2\xA4\xA6\xA7\xA9\xAC\xAE\xAF\xB1-\xB3\xB5\xB7\xB8\xBC]'
-        . '|\xC7[\x84\x87\x8A\x8D\x8F\x91\x93\x95\x97\x99\x9B\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB1\xB4\xB6-\xB8\xBA\xBC\xBE]'
-        . '|\xC8[\x80\x82\x84\x86\x88\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xBA\xBB\xBD\xBE]'
-        . '|\xC9[\x81\x83-\x86\x88\x8A\x8C\x8E]'
-        . '|\xCD[\xB0\xB2\xB6\xBF]'
-        . '|\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]'
-        . '|\xCF[\x8F\x92-\x94\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB4\xB7\xB9\xBA\xBD-\xBF]'
-        . '|\xD0[\x80-\xAF]'
-        . '|\xD1[\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB8\xBA\xBC\xBE]'
-        . '|\xD2[\x80\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB8\xBA\xBC\xBE]'
-        . '|\xD3[\x80\x81\x83\x85\x87\x89\x8B\x8D\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB0\xB2\xB4\xB6\xB8\xBA\xBC\xBE]'
-        . '|\xD4[\x80\x82\x84\x86\x88\x8A\x8C\x8E\x90\x92\x94\x96\x98\x9A\x9C\x9E\xA0\xA2\xA4\xA6\xA8\xAA\xAC\xAE\xB1-\xBF]'
-        . '|\xD5[\x80-\x96]'
-        . ')';
-
-    /**
-     * Byte mode: a letter (\p{L}) from U+0080 to U+07FF (two UTF-8 bytes).
-     */
-    private const WORD_RULE_LETTER = '(?:'
-        . '\xC2[\xAA\xB5\xBA]'
-        . '|\xC3[\x80-\x96\x98-\xB6\xB8-\xBF]'
-        . '|[\xC4-\xCA\xD0\xD1\xD3\xDA][\x80-\xBF]'
-        . '|\xCB[\x80\x81\x86-\x91\xA0-\xA4\xAC\xAE]'
-        . '|\xCD[\xB0-\xB4\xB6\xB7\xBA-\xBD\xBF]'
-        . '|\xCE[\x86\x88-\x8A\x8C\x8E-\xA1\xA3-\xBF]'
-        . '|\xCF[\x80-\xB5\xB7-\xBF]'
-        . '|\xD2[\x80\x81\x8A-\xBF]'
-        . '|\xD4[\x80-\xAF\xB1-\xBF]'
-        . '|\xD5[\x80-\x96\x99\xA0-\xBF]'
-        . '|\xD6[\x80-\x88]'
-        . '|\xD7[\x90-\xAA\xAF-\xB2]'
-        . '|\xD8[\xA0-\xBF]'
-        . '|\xD9[\x80-\x8A\xAE\xAF\xB1-\xBF]'
-        . '|\xDB[\x80-\x93\x95\xA5\xA6\xAE\xAF\xBA-\xBC\xBF]'
-        . '|\xDC[\x90\x92-\xAF]'
-        . '|\xDD[\x8D-\xBF]'
-        . '|\xDE[\x80-\xA5\xB1]'
-        . '|\xDF[\x8A-\xAA\xB4\xB5\xBA]'
-        . ')';
-
-    /**
-     * Ukrainian: not after a letter or a mark, also not after a letter or a mark and an apostrophe (byte mode).
-     */
-    private const UKRAINIAN_WORD_START = '(?<![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . ')'
-        . '(?<![A-Za-z]\'|' . self::WORD_RULE_LETTER_OR_MARK . '\''
-        . '|[A-Za-z]’|' . self::WORD_RULE_LETTER_OR_MARK . '’'
-        . '|[A-Za-z]ʼ|' . self::WORD_RULE_LETTER_OR_MARK . 'ʼ)';
-
-    /**
-     * Ukrainian: after an upper-case letter, also after an upper-case letter and an apostrophe (byte mode).
-     */
-    private const UKRAINIAN_AFTER_UPPER = '(?<=[A-Z]|' . self::WORD_RULE_UPPER_LETTER
-        . '|[A-Z]\'|' . self::WORD_RULE_UPPER_LETTER . '\''
-        . '|[A-Z]’|' . self::WORD_RULE_UPPER_LETTER . '’'
-        . '|[A-Z]ʼ|' . self::WORD_RULE_UPPER_LETTER . 'ʼ)';
-
-    /**
-     * Rules for letters that depend on their position in the word or syllable, which a character map can not see.
-     * They run in this order before the language map, for the given language only (pattern => replacement); the
-     * default language ("en") also runs the Greek rules if the string has Greek letters.
+     * The languages with rules for letters that depend on their position in the word, which run before the language
+     * map: their patterns are generated from build/word_rules.php into data/ascii_word_rules.php.
      *
-     * Most rules use byte mode (no "/u"): a "/u" rule costs about 1 us per KB of text even where nothing matches, more
-     * than the search itself. In byte mode a letter is a fixed byte sequence, and "\p{L}" etc. are the
-     * WORD_RULE_* byte classes, which know the letters up to U+07FF (Latin, Greek, Cyrillic, Armenian, Hebrew, Arabic
-     * etc.); letters of other scripts count as no letter there.
-     *
-     * @var array<string, array<string, string>>
+     * The value is a pattern that matches every string in which a rule of the language can match ("": the rules always
+     * run), so that the rules only run where they are needed: one preg_match() instead of e.g. the ten rules of
+     * Ukrainian. It is written in bytes (PCRE then compares one byte of every letter, not ten letters), and a test
+     * compares it with the rules.
      */
-    private const WORD_RULES = [
-        // Central Kurdish: at the start of a word "و" before another letter (not "وو") is the consonant "w" and "ی"
-        // before "و" / "ی" is "y" (a word that starts with a vowel is written with "ئ", e.g. وڵات "wlat", but
-        // ئومێد "umed")
-        self::CENTRAL_KURDISH_LANGUAGE_CODE => [
-            '/(?<![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . '|\xE2\x80\x8C)و(?!و)(?=[A-Za-z]|' . self::WORD_RULE_LETTER . ')/' => 'w',
-            '/(?<![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . '|\xE2\x80\x8C)ی(?=و|ی)/'                                         => 'y',
-        ],
-        // Bulgarian (Transliteration Act): "ия" at the end of a word is "ia", e.g. София "Sofia", but приятел "priyatel"
-        self::BULGARIAN_LANGUAGE_CODE => [
-            '/(?<=И|и)я(?![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . ')/' => 'a',
-            '/(?<=И|и)Я(?![A-Za-z]|' . self::WORD_RULE_LETTER_OR_MARK . ')/' => 'A',
-        ],
-        // Ukrainian (Resolution No. 55 of 2010): lower-case letters at the start of a word, then upper-case letters
-        // inside of an upper-case word (an apostrophe does not start a new word). One rule per letter is faster than a
-        // character class or one preg_replace_callback(): PCRE can search for the fixed letter.
-        self::UKRAINIAN_LANGUAGE_CODE => [
-            '/' . self::UKRAINIAN_WORD_START . 'є/' => 'ye',
-            '/' . self::UKRAINIAN_WORD_START . 'ї/' => 'yi',
-            '/' . self::UKRAINIAN_WORD_START . 'й/' => 'y',
-            '/' . self::UKRAINIAN_WORD_START . 'ю/' => 'yu',
-            '/' . self::UKRAINIAN_WORD_START . 'я/' => 'ya',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Є/' => 'IE',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Ї/' => 'I',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Й/' => 'I',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Ю/' => 'IU',
-            '/' . self::UKRAINIAN_AFTER_UPPER . 'Я/' => 'IA',
-        ],
-        // Greek (ELOT 743), in byte mode: "μπ" is "b" at the start and the end of a word, e.g. μπάλα "bala", but λάμπα
-        // "lampa"; the "υ" of "αυ", "ευ", "ηυ" is "v" before a vowel or a voiced consonant, e.g. Ευρώπη "Evropi", but
-        // αυτός "aftos" (the language map has "af", "ef", "if"); "Θ", "Χ", "Ψ" next to an upper-case letter are "TH",
-        // "CH", "PS", e.g. ΘΕΣΣΑΛΟΝΙΚΗ "THESSALONIKI" (not "Χ" after "Γ": "ΓΧ" is "NCH" in the language map)
-        self::GREEK_LANGUAGE_CODE => [
-            // before "μπ" becomes "b": "υ" before "μ" is "v" (ευμπ "evb"); also with a decomposed tonos (U+0301)
-            '/(?<=α|ε|η|Α|Ε|Η)(?:υ|ύ)(?:\xCC\x81)?(?=' . self::GREEK_BEFORE_V . ')/'                       => 'v',
-            '/(?<=Α|Ε|Η)(?:Υ|Ύ)(?:\xCC\x81)?(?=' . self::GREEK_BEFORE_V . ')/'                             => 'V',
-            '/(?<!' . self::GREEK_WORD_LETTER . ')μπ|μπ(?!' . self::GREEK_WORD_LETTER . ')/'               => 'b',
-            '/(?<!' . self::GREEK_WORD_LETTER . ')Μ(?:π|Π)|ΜΠ(?!' . self::GREEK_WORD_LETTER . ')/'         => 'B',
-            '/Θ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')Θ/'               => 'TH',
-            '/(?<!Γ)Χ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')(?<!Γ)Χ/'  => 'CH',
-            '/Ψ(?=' . self::GREEK_UPPER_LETTER . ')|(?<=' . self::GREEK_UPPER_LETTER . ')Ψ/'               => 'PS',
-        ],
-        // Burmese (with "/u": in byte mode these rules are slower for Burmese text)
-        self::MYANMAR_LANGUAGE_CODE => [
-            // the tone mark "dot below" is not written, and it can separate a consonant from its "asat"
-            '/\x{1037}/u' => '',
-            // a consonant (with its medials) has the inherent vowel "a", if no vowel sign, virama, asat or final
-            // consonant follows
-            '/([\x{1000}-\x{1020}\x{103F}][\x{103B}-\x{103E}]*+)(?![\x{102B}-\x{1036}\x{1039}\x{103A}]|[\x{1000}-\x{1020}]\x{103A})/u' => '$1a',
-            // "အ" only carries the vowel that follows
-            '/\x{1021}(?=[\x{102B}-\x{1036}\x{103B}-\x{103E}]|[\x{1000}-\x{1020}]\x{103A})/u' => '',
-        ],
+    private const WORD_RULE_LANGUAGES = [
+        self::CENTRAL_KURDISH_LANGUAGE_CODE => '',
+        // "и" / "И", then "я" / "Я"
+        self::BULGARIAN_LANGUAGE_CODE       => '/\xD0[\x98\xB8](?:\xD1\x8F|\xD0\xAF)/',
+        // "Є", "Ї", "Й", "й", "Ю", "Я" or "ю", "я", "є", "ї"
+        self::UKRAINIAN_LANGUAGE_CODE       => '/\xD0[\x84\x87\x99\xAE\xAF\xB9]|\xD1[\x8E\x8F\x94\x97]/',
+        self::ARMENIAN_LANGUAGE_CODE        => '',
+        // "α", "ε", "η" (or upper case), then "υ", "ύ" (or upper case); "μ" / "Μ", then "π" / "Π"; "Θ", "Χ", "Ψ"
+        self::GREEK_LANGUAGE_CODE           => '/\xCE[\x91\x95\x97\xB1\xB5\xB7](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5])|\xCE[\x9C\xBC](?:\xCF\x80|\xCE\xA0)|\xCE[\x98\xA7\xA8]/',
+        self::MYANMAR_LANGUAGE_CODE         => '',
     ];
 
     /**
@@ -1184,55 +1037,6 @@ final class ASCII
             return $str;
         }
 
-        if ($replace_extra_symbols || isset($str[64])) {
-            return self::to_ascii_without_cache(
-                $str,
-                $language,
-                $remove_unsupported_chars,
-                $replace_extra_symbols,
-                $use_transliterate,
-                $replace_single_chars_only
-            );
-        }
-
-        // the output of short strings is cached by the input: the same short string again (e.g. a tag, a category
-        // name or a slug) costs one array lookup instead of the regexes and strtr()
-        static $SHORT_RESULT_CACHE = [];
-        static $SHORT_RESULT_CACHE_COUNT = 0;
-        $flags = ($remove_unsupported_chars ? 1 : 0) | ($use_transliterate ? 2 : 0) | ($replace_single_chars_only ? 4 : 0);
-        if (isset($SHORT_RESULT_CACHE[$language][$flags][$str])) {
-            return $SHORT_RESULT_CACHE[$language][$flags][$str];
-        }
-
-        // at most 1000 strings (about 150 KB); then the cache starts again
-        if (++$SHORT_RESULT_CACHE_COUNT > 1000) {
-            $SHORT_RESULT_CACHE = [];
-            $SHORT_RESULT_CACHE_COUNT = 1;
-        }
-
-        return $SHORT_RESULT_CACHE[$language][$flags][$str] = self::to_ascii_without_cache(
-            $str,
-            $language,
-            $remove_unsupported_chars,
-            $replace_extra_symbols,
-            $use_transliterate,
-            $replace_single_chars_only
-        );
-    }
-
-    /**
-     * ASCII::to_ascii() without its fast path for printable ASCII and without its cache.
-     *
-     * @phpstan-param ASCII::*_LANGUAGE_CODE $language
-     */
-    private static function to_ascii_without_cache(
-        string $str,
-        string $language,
-        bool $remove_unsupported_chars,
-        bool $replace_extra_symbols,
-        bool $use_transliterate,
-        bool $replace_single_chars_only
-    ): string {
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
@@ -1243,8 +1047,18 @@ final class ASCII
         if (
             !$replace_single_chars_only
             &&
-            // the default language has no rules of its own, but those of "el" for Greek letters
-            (isset(self::WORD_RULES[$language]) || $language === self::ENGLISH_LANGUAGE_CODE)
+            (
+                isset(self::WORD_RULE_LANGUAGES[$language])
+                ||
+                // the default language has no rules of its own, but those of "el" for Greek letters (lead bytes 0xCE /
+                // 0xCF: U+0380-U+03FF); checked here, as a call of ASCII::apply_word_rules() costs more than the check
+                // in a short string. Two strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us.
+                (
+                    $language === self::ENGLISH_LANGUAGE_CODE
+                    &&
+                    (\strpos($str, "\xCE") !== false || \strpos($str, "\xCF") !== false)
+                )
+            )
         ) {
             $str = self::apply_word_rules($str, $language, $wordRulesInput);
         }
@@ -1255,7 +1069,18 @@ final class ASCII
             \strlen($str) <= 64
         ) {
             $isValidUtf8 = true;
-            $str = self::to_ascii_replace($str, $language, $replace_extra_symbols, $replace_single_chars_only, $isValidUtf8);
+            $str = self::to_ascii_replace(
+                $str,
+                $language,
+                $replace_extra_symbols,
+                $replace_single_chars_only,
+                $isValidUtf8,
+                $isPrintableAscii
+            );
+            if ($isPrintableAscii) {
+                // nothing is left to transliterate or to remove (e.g. "Größe" -> "Groesse")
+                return $str;
+            }
 
             if ($isValidUtf8) {
                 self::prepareAsciiMaps();
@@ -1744,25 +1569,30 @@ final class ASCII
 
 
     /**
-     * Apply the rules of the language for letters that depend on their position in the word (see "WORD_RULES"); the
+     * Apply the rules of the language for letters that depend on their position in the word (see build/word_rules.php); the
      * default language applies the Greek rules to text with Greek letters.
      *
-     * @param string $language <p>a language with rules, or the default language</p>
+     * @param string $language <p>a language with rules, or the default language (for a string with Greek letters)</p>
      *
-     * @param string|null $wordRulesInput <p>out: the input of the rules (valid UTF-8), or null if there are no rules</p>
+     * @param string|null $wordRulesInput <p>out: the input of the rules (valid UTF-8), or null if a language with
+     *                                    rules does not need them for this string</p>
      *
      * @param-out string|null $wordRulesInput
      */
     private static function apply_word_rules(string $str, string $language, ?string &$wordRulesInput): string
     {
-        $wordRulesInput = null;
-        if ($language === self::ENGLISH_LANGUAGE_CODE) {
-            // the default language reads Greek letters (lead bytes 0xCE / 0xCF: U+0380-U+03FF) as "el" does; two
-            // strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us
-            if (\strpos($str, "\xCE") === false && \strpos($str, "\xCF") === false) {
-                return $str;
-            }
+        $isDefaultLanguage = $language === self::ENGLISH_LANGUAGE_CODE;
+        if ($isDefaultLanguage) {
+            // the default language reads Greek letters as "el" does (the caller checked that there are some)
             $language = self::GREEK_LANGUAGE_CODE;
+        }
+
+        // No letter that a rule of the language could replace, e.g. "Привіт світ" in Ukrainian: without the rules, and
+        // ASCII::to_ascii() checks the string as for a language without rules (it calls itself with the cleaned
+        // string, if it is not valid UTF-8). For the default language the caller needs the valid string.
+        $check = self::WORD_RULE_LANGUAGES[$language];
+        if (!$isDefaultLanguage && $check !== '' && \preg_match($check, $str) !== 1) {
+            return $str;
         }
 
         // the rules work on bytes: a malformed byte sequence inside a word would look like the end of the word, so
@@ -1772,6 +1602,10 @@ final class ASCII
             $str = self::clean($str, false, false, false, false);
         }
         $wordRulesInput = $str;
+
+        if ($isDefaultLanguage && \preg_match($check, $str) !== 1) {
+            return $str;
+        }
 
         // The Kurdish rules and letter sequences (see build/generate_ckb_sequences.php) need the Kurdish letters, not
         // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")
@@ -1783,7 +1617,12 @@ final class ASCII
             $str = \str_replace(['ي', 'ى', 'ك'], ['ی', 'ی', 'ک'], $str);
         }
 
-        $rules = self::WORD_RULES[$language];
+        static $WORD_RULES = null;
+        if ($WORD_RULES === null) {
+            $WORD_RULES = self::getData('ascii_word_rules');
+        }
+        /** @var array<string, string> $rules - pattern => replacement */
+        $rules = $WORD_RULES[$language];
 
         // INFO: the string is valid UTF-8, so "null" here is only a PCRE limit (then without these rules)
         return \preg_replace(\array_keys($rules), \array_values($rules), $str) ?? $str;
@@ -1797,21 +1636,31 @@ final class ASCII
      * without introducing per-input cache growth.
      *
      * @phpstan-param ASCII::*_LANGUAGE_CODE $language
+     *
+     * @param bool|null $isValidUtf8      <p>out: false if a short string is not valid UTF-8 (then it is returned as it is)</p>
+     * @param bool|null $isPrintableAscii <p>out: true if the output is known to be printable ASCII</p>
+     *
      * @param-out bool $isValidUtf8
+     * @param-out bool $isPrintableAscii
      */
     private static function to_ascii_replace(
         string $str,
         string $language,
         bool $replace_extra_symbols,
         bool $replace_single_chars_only,
-        ?bool &$isValidUtf8 = null
+        ?bool &$isValidUtf8 = null,
+        ?bool &$isPrintableAscii = null
     ): string {
         static $REPLACE_HELPER_CACHE = [];
         static $MAP_BY_FIRST_BYTE = [];
         // the lead bytes with more than 256 keys (e.g. 0xE0: Devanagari, with its consonant clusters)
         static $LARGE_FIRST_BYTES = [];
-        // the maps of short strings (see ASCII::to_ascii_replace_map_of_chars()), by the characters of the string
+        // the maps of short strings (see ASCII::to_ascii_replace_map_of_chars()) and whether their output is printable
+        // ASCII, by the characters of the string
         static $SHORT_FILTERED_MAP_CACHE = [];
+        // the characters of short strings that used the map of long strings once
+        static $SHORT_SEEN_ONCE = [];
+        $isPrintableAscii = false;
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
 
         if (!isset($REPLACE_HELPER_CACHE[$cacheKey])) {
@@ -1850,36 +1699,64 @@ final class ASCII
 
             if ($matchResult) {
                 $chars = $matches[0];
-                $filteredMap = null;
-                if (
-                    \count($chars) > self::SHORT_STRING_MAX_SCANNED_CHARS
-                    &&
-                    // the keys of the lead byte of the first character alone can be too many: then the scan below
-                    // follows directly (a guess which path is faster, both give the same output)
-                    !isset($LARGE_FIRST_BYTES[$cacheKey][$chars[0][0]])
-                ) {
-                    // e.g. Cyrillic or Greek text: the map of long strings (cached by the lead bytes) is faster than
-                    // the scan of all character sequences below; a larger map (e.g. Devanagari, with its consonant
-                    // clusters) would make each strtr() call slower than the scan
-                    $filteredMap = self::to_ascii_replace_map($str, $cacheKey, $MAP_BY_FIRST_BYTE[$cacheKey]);
-                    if (\count($filteredMap) > 256) {
-                        $filteredMap = null;
+                $shortCacheKey = $cacheKey . ':' . \implode('|', $chars);
+                if (isset($SHORT_FILTERED_MAP_CACHE[$shortCacheKey])) {
+                    // these characters again (e.g. the same string): a map of only their keys
+                    [$filteredMap, $isPrintableAscii] = $SHORT_FILTERED_MAP_CACHE[$shortCacheKey];
+                } else {
+                    $filteredMap = null;
+                    if (
+                        \count($chars) > self::SHORT_STRING_MAX_SCANNED_CHARS
+                        &&
+                        // the keys of the lead byte of the first character alone can be too many: then the scan below
+                        // follows directly (a guess which path is faster, both give the same output)
+                        !isset($LARGE_FIRST_BYTES[$cacheKey][$chars[0][0]])
+                        &&
+                        // the second time, the scan below builds the map of these characters for the cache
+                        !isset($SHORT_SEEN_ONCE[$shortCacheKey])
+                    ) {
+                        // e.g. Cyrillic or Greek text, seen for the first time: the map of long strings (cached by
+                        // the lead bytes) is faster than the scan of all character sequences below; a larger map
+                        // (e.g. Devanagari, with its consonant clusters) would make each strtr() call slower than
+                        // the scan
+                        if (\count($SHORT_SEEN_ONCE) >= 256) {
+                            $SHORT_SEEN_ONCE = [];
+                        }
+                        $SHORT_SEEN_ONCE[$shortCacheKey] = true;
+                        $filteredMap = self::to_ascii_replace_map($str, $cacheKey, $MAP_BY_FIRST_BYTE[$cacheKey]);
+                        if (\count($filteredMap) > 256) {
+                            $filteredMap = null;
+                        }
                     }
-                }
 
-                if ($filteredMap === null) {
-                    $shortCacheKey = $cacheKey . ':' . \implode('|', $chars);
-                    if (isset($SHORT_FILTERED_MAP_CACHE[$shortCacheKey])) {
-                        $filteredMap = $SHORT_FILTERED_MAP_CACHE[$shortCacheKey];
-                    } else {
+                    if ($filteredMap === null) {
                         $filteredMap = self::to_ascii_replace_map_of_chars(
                             $str,
                             $chars,
                             $REPLACE_HELPER_CACHE[$cacheKey],
                             $replace_single_chars_only
                         );
-                        if ($filteredMap !== []) {
-                            $SHORT_FILTERED_MAP_CACHE[$shortCacheKey] = $filteredMap;
+                        // every character has a key of its own, and all replacements are printable ASCII: then
+                        // so is the output, e.g. of German or French words (the caller skips its own checks)
+                        $isPrintableAscii = $filteredMap !== []
+                                            &&
+                                            \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', \implode('', $filteredMap)) === 0;
+                        if ($isPrintableAscii) {
+                            foreach ($chars as $char) {
+                                if (!isset($filteredMap[$char])) {
+                                    $isPrintableAscii = false;
+
+                                    break;
+                                }
+                            }
+                        }
+
+                        // A combining mark (U+0300 - U+036F) can form a key with the ASCII letter before it, which
+                        // is not part of the cache key: "é ̈" and "é ä" (decomposed) have the same characters, but
+                        // not the same map. So a map for a string with such a mark is not cached; all others are,
+                        // also an empty one (e.g. Chinese in a language without keys for it).
+                        if (\preg_match('/\xCC[\x80-\xBF]|\xCD[\x80-\xAF]/', $shortCacheKey) !== 1) {
+                            $SHORT_FILTERED_MAP_CACHE[$shortCacheKey] = [$filteredMap, $isPrintableAscii];
                             if (\count($SHORT_FILTERED_MAP_CACHE) > 256) {
                                 // the oldest entry: arrays keep the order of insertion (array_shift() on a separate
                                 // queue renumbered all 256 entries on every call)

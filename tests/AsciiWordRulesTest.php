@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use voku\helper\ASCII;
 
 /**
- * Letters that depend on their position in the word or syllable ("ASCII::WORD_RULES"), and language-map corrections.
+ * Letters that depend on their position in the word or syllable (build/word_rules.php), and language-map corrections.
  *
  * @internal
  */
@@ -134,6 +134,46 @@ final class AsciiWordRulesTest extends TestCase
             'eo' => ['eo', [
                 'Ĉapelo'       => 'Cxapelo',
                 'eĥoŝanĝo ĉiuĵaŭde' => 'ehxosxangxo cxiujxauxde',
+            ]],
+            // BGN/PCGN 1981: "ո" is "vo" at the start of a word (not "ով"), "o" inside; "ու" is "u"; "ե" is "ye" at the
+            // start of a word and after a vowel; "և" is "yev" at the start of a word and after a vowel (not "ը")
+            'hy' => ['hy', [
+                'Երևան'        => 'Yerevan',
+                'ԵՐԵՎԱՆ'       => 'YEREVAN',
+                'Եղեգնաձոր'    => 'Yeghegnadzor',
+                'Եղիշե'        => 'Yeghishe',
+                'Գայանե'       => 'Gayane',
+                'հայերեն'      => 'hayeren',
+                'գաե Գաե ԳԱԵ'  => 'gaye Gaye GAYE',
+                'ԵՍ'           => 'YES',
+                'Էջմիածին'     => 'Ejmiatsin',
+                'Գյումրի և Երևան' => 'Gyumri yev Yerevan',
+                // a later rule sees the output of an earlier one: "ե" after a replaced "Ե" or "և", "Ո" after "VO"
+                'աեե'          => 'ayeye',
+                'Եե'           => 'Yeye',
+                'ևե'           => 'yevye',
+                'ևԵ'           => 'yevYe',
+                'ԵԵ'           => 'YEYE',
+                'ՈՈՐ'          => 'VOOR',
+                'ՈԵՐ'          => 'VOYER',
+                'աԵՈ'          => 'aYeO',
+                'աև գև ըե'     => 'ayev gev yye',
+                'ով Ով ՈՎ'     => 'ov Ov OV',
+                'ովքեր'        => 'ovqer',
+                'Աբովյան'      => 'Abovyan',
+                'որ'           => 'vor',
+                'Որ'           => 'Vor',
+                'ՈՐ'           => 'VOR',
+                'ոսկի'         => 'voski',
+                'ՈՍԿԻ'         => 'VOSKI',
+                'հոր'          => 'hor',
+                'ՀՈՐ'          => 'HOR',
+                'Ո'            => 'Vo',
+                'օրը ոչ'       => 'ory voch',
+                'ուր'          => 'ur',
+                'ՈՒՐ'          => 'UR',
+                'Ուրախ'        => 'Urakh',
+                '«ոսկի»'       => '<<voski>>',
             ]],
             // ELOT 743 (#4); the default language reads Greek letters the same way
             'el' => ['el', self::GREEK_CASES],
@@ -266,29 +306,137 @@ final class AsciiWordRulesTest extends TestCase
         self::assertSame('lampa', ASCII::to_ascii("λά\x80μπα", 'el'));
         self::assertSame('lampa', ASCII::to_ascii("λά\x80μπα"));
         self::assertSame(\str_repeat('x', 70) . 'lampa', ASCII::to_ascii(\str_repeat('x', 70) . "λά\x80μπα", 'el'));
+        // a letter of a rule that only the cleaned string has ("μ", then "π": no rule looks at the string before)
+        self::assertSame('b', ASCII::to_ascii("μ\xFFπ", 'el'));
+        self::assertSame('b', ASCII::to_ascii("μ\xFFπ"));
+        self::assertSame(\str_repeat('x', 70) . ' b', ASCII::to_ascii(\str_repeat('x', 70) . " μ\xFFπ"));
+        self::assertSame(' ya', ASCII::to_ascii("\xD1\xFF\x8F я", 'uk'));
+    }
+
+    /**
+     * src/voku/helper/data/ascii_word_rules.php is generated from build/word_rules.php (php build/generate_data.php).
+     */
+    public function testGeneratedWordRulesAreUpToDate(): void
+    {
+        require_once __DIR__ . '/../build/generate_word_rules.php';
+
+        // the byte classes depend on the Unicode version of PCRE: U+0560 (Armenian, Unicode 11) is a letter since then
+        if (\preg_match('/^\p{L}$/u', "\u{0560}") !== 1) {
+            self::markTestSkipped('The PCRE of this PHP version has a Unicode version older than 11.');
+        }
+
+        self::assertSame(\generate_word_rules(), include __DIR__ . '/../src/voku/helper/data/ascii_word_rules.php');
+    }
+
+    public function testWordRuleLanguagesAreTheLanguagesOfTheGeneratedRules(): void
+    {
+        $languages = (new \ReflectionClassConstant(ASCII::class, 'WORD_RULE_LANGUAGES'))->getValue();
+        self::assertIsArray($languages);
+
+        self::assertSame(
+            \array_keys(include __DIR__ . '/../src/voku/helper/data/ascii_word_rules.php'),
+            \array_keys($languages)
+        );
+    }
+
+    /**
+     * The check of a language (the value in ASCII::WORD_RULE_LANGUAGES) must match wherever one of its rules matches:
+     * every rule is tried on all strings of up to three characters of the letters in its pattern (with a space, ASCII
+     * letters, an apostrophe and a combining mark), and on random strings of up to eight of them.
+     */
+    public function testWordRuleChecksMatchWhereARuleMatches(): void
+    {
+        $checks = (new \ReflectionClassConstant(ASCII::class, 'WORD_RULE_LANGUAGES'))->getValue();
+        self::assertIsArray($checks);
+        $wordRules = include __DIR__ . '/../build/word_rules.php';
+
+        \mt_srand(20261217);
+        $tried = 0;
+        $missed = [];
+        foreach ($checks as $language => $check) {
+            if ($check === '') {
+                continue;
+            }
+
+            // the letters that the source of the rules names (the generated byte classes stand for all letters)
+            \preg_match_all('/[^\x00-\x7F]/u', \implode('', \array_keys($wordRules['rules'][$language])), $matches);
+            $alphabet = \array_values(\array_unique($matches[0]));
+            if ($language === 'el') {
+                $alphabet = \array_merge($alphabet, \preg_split('//u', 'αηοπτςΑΗΟΠΤ', -1, \PREG_SPLIT_NO_EMPTY) ?: []);
+            }
+            $alphabet = \array_merge($alphabet, [' ', 'a', 'B', "'", "\u{0301}"]);
+            $count = \count($alphabet);
+
+            $strings = [];
+            foreach ($alphabet as $first) {
+                $strings[] = $first;
+                foreach ($alphabet as $second) {
+                    $strings[] = $first . $second;
+                    foreach ($alphabet as $third) {
+                        $strings[] = $first . $second . $third;
+                    }
+                }
+            }
+            for ($i = 0; $i < 20000; ++$i) {
+                $str = '';
+                for ($length = \mt_rand(4, 8); $length > 0; --$length) {
+                    $str .= $alphabet[\mt_rand(0, $count - 1)];
+                }
+                $strings[] = $str;
+            }
+
+            $rules = (include __DIR__ . '/../src/voku/helper/data/ascii_word_rules.php')[$language];
+            foreach ($strings as $str) {
+                ++$tried;
+                if (
+                    \preg_replace(\array_keys($rules), \array_values($rules), $str) !== $str
+                    &&
+                    \preg_match($check, $str) !== 1
+                ) {
+                    $missed[] = $language . ': ' . $str;
+                }
+            }
+        }
+
+        self::assertGreaterThan(60000, $tried);
+        self::assertSame([], $missed);
+    }
+
+    public function testWordRulesAreSkippedWithoutALetterOfARule(): void
+    {
+        // no rule can match (no "й", "я", ... / no "αυ", "μπ", "Θ", ...): the output is that of the language map
+        self::assertSame('Pryvit svit', ASCII::to_ascii('Привіт світ', 'uk'));
+        self::assertSame('Kalimera kosme', ASCII::to_ascii('Καλημέρα κόσμε', 'el'));
+        self::assertSame('Kalimera kosme', ASCII::to_ascii('Καλημέρα κόσμε'));
+        self::assertSame('Zdravey svyat', ASCII::to_ascii('Здравей свят', 'bg'));
+        // ... and with one
+        self::assertSame('Yizhak', ASCII::to_ascii('Їжак', 'uk'));
+        self::assertSame('yizhak', ASCII::to_ascii('їжак', 'uk'));
+        self::assertSame('Evropi', ASCII::to_ascii('Ευρώπη', 'el'));
+        self::assertSame('Sofia', ASCII::to_ascii('София', 'bg'));
     }
 
     /**
      * The byte classes of the word rules must match the Unicode properties they stand for, for every code point with
      * two UTF-8 bytes (U+0080 - U+07FF); a code point that is unassigned in the PCRE of this PHP version is skipped.
      *
-     * @return iterable<string, array{0: string, 1: string}>
+     * @return iterable<string, array{0: string}>
      */
     public static function provideWordRuleByteClasses(): iterable
     {
-        yield 'WORD_RULE_LETTER_OR_MARK' => ['WORD_RULE_LETTER_OR_MARK', '[\p{L}\p{M}]'];
-        yield 'WORD_RULE_UPPER_LETTER' => ['WORD_RULE_UPPER_LETTER', '\p{Lu}'];
-        yield 'WORD_RULE_LETTER' => ['WORD_RULE_LETTER', '\p{L}'];
+        yield 'letter or mark' => ['[\p{L}\p{M}]'];
+        yield 'upper-case letter' => ['\p{Lu}'];
+        yield 'letter' => ['\p{L}'];
     }
 
     /**
      * @dataProvider provideWordRuleByteClasses
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('provideWordRuleByteClasses')]
-    public function testWordRuleByteClasses(string $constant, string $property): void
+    public function testWordRuleByteClasses(string $property): void
     {
-        $byteClass = (new \ReflectionClassConstant(ASCII::class, $constant))->getValue();
-        self::assertIsString($byteClass);
+        require_once __DIR__ . '/../build/generate_word_rules.php';
+        $byteClass = \utf8_byte_class($property);
 
         $wrong = [];
         for ($codePoint = 0x80; $codePoint <= 0x7FF; ++$codePoint) {
@@ -303,5 +451,7 @@ final class AsciiWordRulesTest extends TestCase
         }
 
         self::assertSame([], $wrong);
+        // a byte of a character of three or more bytes is no letter: the classes match whole two-byte characters only
+        self::assertSame(0, \preg_match('/' . $byteClass . '/', "\u{0800}\u{FFFF}"));
     }
 }
