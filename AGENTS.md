@@ -35,8 +35,10 @@
 
 ## Generated data
 
-- `src/voku/helper/data/ascii_all_languages*.php` are generated. After changing `ascii_by_languages.php` or `ascii_extras_by_languages.php`, run `php build/generate_data.php`; `GeneratedDataTest` fails while they are outdated.
+- All files in `src/voku/helper/data/` (`ascii_*.php`) are generated. Never edit them by hand.
+- Edit the readable sources in `build/by_languages.php`, `build/extras_by_languages.php`, or `build/word_rules.php` (and `build/generate_devanagari_map.php` / `build/generate_ckb_sequences.php` for `hi`/`ckb`), then run `php build/generate_data.php`. `GeneratedDataTest` fails while any generated file is outdated.
 - Keep data files as plain array literals (no closures, loops or `array_map()`), so OPcache can store them as immutable arrays.
+- See `build/README.md` for details on all build scripts.
 
 ## Transliteration banks
 

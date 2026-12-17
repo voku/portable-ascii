@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Generates the Central Kurdish ("ckb") letter sequences in src/voku/helper/data/ascii_by_languages.php.
+ * Generates the Central Kurdish ("ckb") letter sequences in build/by_languages.php.
  *
  * In the Arabic script of Sorani, "و" and "ی" are both consonants (w, y) and vowels (u, i). to_ascii() replaces the
  * longest matching key first (strtr()), so a sequence key can not see the letters in front of it: the keys are
@@ -129,7 +129,7 @@ function ckbSequences(array $singleLetters): array
 }
 
 if (\realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
-    $file = __DIR__ . '/../src/voku/helper/data/ascii_by_languages.php';
+    $file = __DIR__ . '/by_languages.php';
     $php = (string) \file_get_contents($file);
 
     $maps = include $file; // NOSONAR: include returns the data array

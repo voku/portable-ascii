@@ -7,8 +7,7 @@ declare(strict_types=1);
  * every request, and writes it as plain array literals (OPcache keeps them as
  * immutable arrays in shared memory, so loading them costs no CPU).
  *
- * Re-run this after changing build/word_rules.php, src/voku/helper/data/ascii_by_languages.php or
- * src/voku/helper/data/ascii_extras_by_languages.php.
+ * Re-run this after changing build/by_languages.php, build/extras_by_languages.php, or build/word_rules.php.
  *
  * Usage:
  *   php build/generate_data.php          write the generated files
@@ -31,7 +30,7 @@ function export_array(array $data): string
         $lines[] = $line;
     }
 
-    return "[\n" . \implode(",\n", $lines) . "\n]";
+    return '[' . \implode(',', $lines) . ']';
 }
 
 /**
@@ -62,8 +61,8 @@ function export_scalar($value): string
 }
 
 // same merge as ASCII::prepareAsciiAndExtrasMaps(), then all languages into one map (later languages win)
-$maps = include $targetDir . 'ascii_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
-$extras = include $targetDir . 'ascii_extras_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
+$maps = include __DIR__ . '/by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
+$extras = include __DIR__ . '/extras_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 
 // Multi-letter keys of these languages (e.g. Kurdish "وو" or "ەو" in Arabic script, Ukrainian "зг", German "a" + U+0308)
 // apply to that language only: in the all-languages map they would change the output for the other languages of the
@@ -81,6 +80,8 @@ foreach ($languageOnlySequences as $language) {
 }
 
 $generated = [
+    'ascii_by_languages'         => $maps,
+    'ascii_extras_by_languages'  => $extras,
     'ascii_all_languages'        => \array_merge([], ...\array_values($mapsForAll)),
     'ascii_all_languages_extras' => \array_merge([], ...\array_values(\array_merge_recursive($mapsForAll, $extras))),
 ];

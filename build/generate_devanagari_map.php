@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Generates the Devanagari ('hi') block for src/voku/helper/data/ascii_by_languages.php.
+ * Generates the Devanagari ('hi') block for build/by_languages.php.
  *
  * Devanagari is an abugida: every consonant carries an inherent "a" that is
  * replaced by a following vowel sign (matra) or removed by the virama (्).
@@ -100,7 +100,7 @@ foreach ($map as $from => $to) {
 }
 $out .= "    ],\n";
 
-$file = __DIR__ . '/../src/voku/helper/data/ascii_by_languages.php';
+$file = __DIR__ . '/by_languages.php';
 $data = (string) \file_get_contents($file);
 if (\strpos($data, "\r\n") !== false) {
     // keep the checkout's line endings (e.g. git core.autocrlf on Windows)
