@@ -1088,8 +1088,18 @@ final class ASCII
         if (
             !$replace_single_chars_only
             &&
-            // the default language has no rules of its own, but those of "el" for Greek letters
-            (isset(self::WORD_RULE_LANGUAGES[$language]) || $language === self::ENGLISH_LANGUAGE_CODE)
+            (
+                isset(self::WORD_RULE_LANGUAGES[$language])
+                ||
+                // the default language has no rules of its own, but those of "el" for Greek letters (lead bytes 0xCE /
+                // 0xCF: U+0380-U+03FF); checked here, as a call of ASCII::apply_word_rules() costs more than the check
+                // in a short string. Two strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us.
+                (
+                    $language === self::ENGLISH_LANGUAGE_CODE
+                    &&
+                    (\strpos($str, "\xCE") !== false || \strpos($str, "\xCF") !== false)
+                )
+            )
         ) {
             $str = self::apply_word_rules($str, $language, $wordRulesInput);
         }
@@ -1603,21 +1613,16 @@ final class ASCII
      * Apply the rules of the language for letters that depend on their position in the word (see build/word_rules.php); the
      * default language applies the Greek rules to text with Greek letters.
      *
-     * @param string $language <p>a language with rules, or the default language</p>
+     * @param string $language <p>a language with rules, or the default language (for a string with Greek letters)</p>
      *
-     * @param string|null $wordRulesInput <p>out: the input of the rules (valid UTF-8), or null if there are no rules</p>
+     * @param string|null $wordRulesInput <p>out: the input of the rules (valid UTF-8)</p>
      *
-     * @param-out string|null $wordRulesInput
+     * @param-out string $wordRulesInput
      */
     private static function apply_word_rules(string $str, string $language, ?string &$wordRulesInput): string
     {
-        $wordRulesInput = null;
         if ($language === self::ENGLISH_LANGUAGE_CODE) {
-            // the default language reads Greek letters (lead bytes 0xCE / 0xCF: U+0380-U+03FF) as "el" does; two
-            // strpos() calls cost about 0.1 us for 2 KB of text, strpbrk() about 6 us
-            if (\strpos($str, "\xCE") === false && \strpos($str, "\xCF") === false) {
-                return $str;
-            }
+            // the default language reads Greek letters as "el" does (the caller checked that there are some)
             $language = self::GREEK_LANGUAGE_CODE;
         }
 
