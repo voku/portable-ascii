@@ -53,13 +53,6 @@ $stringy = S::create('déjà σσς iıii');
 $stringy->toTransliterate();              // 'deja sss iiii'
 ```
 
-If you need `transliterator_transliterate()` on PHP without the `intl` extension, take a look at [voku/transliterator-polyfill](https://github.com/voku/transliterator-polyfill), a limited polyfill backed by "Portable ASCII" for the transliterator IDs that are commonly used to get ASCII, e.g. `Any-Latin; Latin-ASCII`.
-
-```php
-use Voku\Transliterator\TransliteratorPolyfill;
-TransliteratorPolyfill::transliterate('Any-Latin; Latin-ASCII', 'Ελληνικά, Привет'); // 'Ellenika, Privet'
-```
-
 ## Install "Portable ASCII" via "composer require"
 ```shell
 composer require voku/portable-ascii
