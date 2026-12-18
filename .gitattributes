@@ -28,3 +28,4 @@
 /docs export-ignore
 /infection.json5 export-ignore
 /phpunit-legacy.xml export-ignore
+/.sonarcloud.properties export-ignore

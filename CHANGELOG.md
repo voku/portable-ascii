@@ -1,5 +1,9 @@
 # Changelog
 
+### 3.0.1 (2026-12-18)
+
+- fix: the Composer dist archive no longer ships ".sonarcloud.properties"
+
 ### 3.0.0 (2026-12-17)
 
 ## **Portable ASCII 3.0 – What's changed?**
