@@ -35,7 +35,7 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
 
     public function testIntlOrUnknownForTheRest()
     {
-        if (\extension_loaded('intl')) {
+        if (\extension_loaded('intl') || \class_exists(\Voku\Transliterator\Transliterator::class)) {
             static::assertSame('zhong wen kong bai', ASCII::to_transliterate('中文空白'));
             static::assertSame('DZ fi 1', ASCII::to_transliterate('Ǆ ﬁ ①'));
         } else {

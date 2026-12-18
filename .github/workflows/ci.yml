@@ -132,17 +132,14 @@ jobs:
           php build/generate_docs.php
           git diff --exit-code README.md || (echo "README.md is outdated: run php build/generate_docs.php" >&2; exit 1)
 
-  tests-without-mapping-data:
-    # Applications can leave out voku/portable-ascii-mapping-data via "replace" in
-    # their root composer.json; to_transliterate() then falls back to the language
-    # maps, intl and $unknown. Only MappingDataOptOutTest runs here: the other tests
-    # pin the exact bank output.
+  tests-with-transliterator-polyfill:
+    # Without ext-intl, to_transliterate() uses voku/transliterator-polyfill (a dev
+    # dependency) for $strict: the strict tests then expect intl's output.
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         php: [7.2, 8.4]
-        intl: [intl, ':intl']
     timeout-minutes: 10
     steps:
       - name: Checkout code
@@ -153,12 +150,49 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          extensions: zip, ${{ matrix.intl }}
+          extensions: zip, :intl
+          tools: composer
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
+
+      - name: Run tests
+        run: |
+          php -r 'require "vendor/autoload.php"; exit(!extension_loaded("intl") && class_exists(\Voku\Transliterator\Transliterator::class) ? 0 : 1);'
+          phpunit_major="$(php vendor/bin/phpunit --version | awk 'NR == 1 { print $2 }')"
+          phpunit_config="phpunit.xml"
+          if [[ "${phpunit_major%%.*}" -lt 10 ]]; then
+            phpunit_config="phpunit-legacy.xml"
+          fi
+          php vendor/bin/phpunit -c "$phpunit_config"
+
+  tests-without-mapping-data:
+    # Applications can leave out voku/portable-ascii-mapping-data via "replace" in
+    # their root composer.json; to_transliterate() then falls back to the language
+    # maps, intl (or voku/transliterator-polyfill) and $unknown. Only
+    # MappingDataOptOutTest runs here: the other tests pin the exact bank output.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [7.2, 8.4]
+        transliterator: [intl, polyfill, none]
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: zip, ${{ matrix.transliterator == 'intl' && 'intl' || ':intl' }}
           tools: composer
 
       - name: Replace the mapping data like an application would
         run: |
-          php -r '$c = json_decode(file_get_contents("composer.json"), true); unset($c["require"]["voku/portable-ascii-mapping-data"]); $c["replace"]["voku/portable-ascii-mapping-data"] = "*"; file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
+          php -r '$c = json_decode(file_get_contents("composer.json"), true); unset($c["require"]["voku/portable-ascii-mapping-data"]); $c["replace"]["voku/portable-ascii-mapping-data"] = "*"; if ($argv[1] === "none") { unset($c["require-dev"]["voku/transliterator-polyfill"]); } file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));' '${{ matrix.transliterator }}'
           composer update --prefer-dist --no-interaction # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           test ! -d vendor/voku/portable-ascii-mapping-data
 
@@ -169,7 +203,7 @@ jobs:
           if [[ "${phpunit_major%%.*}" -lt 10 ]]; then
             phpunit_config="phpunit-legacy.xml"
           fi
-          php -r 'exit(extension_loaded("intl") === ($argv[1] === "intl") ? 0 : 1);' '${{ matrix.intl }}'
+          php -r 'require "vendor/autoload.php"; exit(extension_loaded("intl") === ($argv[1] === "intl") && class_exists(\Voku\Transliterator\Transliterator::class) === ($argv[1] !== "none") ? 0 : 1);' '${{ matrix.transliterator }}'
           php vendor/bin/phpunit -c "$phpunit_config" --filter MappingDataOptOutTest
 
   phpstan:

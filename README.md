@@ -84,6 +84,21 @@ request, and ICU's data for Han characters about 100 ms more (measured on PHP 8.
 OPcache). Latin, Cyrillic and Greek text does not use intl (first call about 0.7 ms, later calls
 about 8 µs, instead of about 0.4 ms and 1 µs with the banks).
 
+## Without the `intl` extension
+
+`to_transliterate()` uses intl's `Transliterator` in strict mode (`$strict = true`) and, without the banks, for
+the characters that the language maps do not convert. Without intl, it uses
+[`voku/transliterator-polyfill`](https://github.com/voku/transliterator-polyfill) instead, if it is installed:
+
+```bash
+composer require voku/transliterator-polyfill
+```
+
+The polyfill runs ICU's transliteration rules in plain PHP and gives the same output as intl, except for word breaks
+in Thai, Lao, Khmer and Burmese (they need ICU's dictionaries). It is experimental and slower than intl: about 30 ms
+for the first strict call of a request and 60 µs for later calls, instead of about 15 ms and 20 µs (measured on
+PHP 8.3 CLI without OPcache). Without intl and without the polyfill, `$strict` has no effect.
+
 ##  Why Portable ASCII?[]()
 I need ASCII char handling in different classes and before I added this functions into "Portable UTF-8",
 but this repo is more modular and portable, because it has no dependencies.
@@ -423,7 +438,7 @@ ASCII::to_transliterate('déjà σσς iıii'); // 'deja sss iiii'
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `string|null $unknown [optional] <p>Character use if character unknown. (default is '?') But you can also use NULL to keep the unknown chars.</p>`
-- `bool $strict [optional] <p>Use "transliterator_transliterate()" from PHP-Intl`
+- `bool $strict [optional] <p>Use "transliterator_transliterate()" from PHP-Intl, or without PHP-Intl "voku/transliterator-polyfill" (if installed)</p>`
 
 **Return:**
 - `string <p>A String that contains only ASCII characters.</p>`

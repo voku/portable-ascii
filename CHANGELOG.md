@@ -1,5 +1,12 @@
 # Changelog
 
+### Unreleased
+
+- `ASCII::to_transliterate()` without the `intl` extension: uses
+  [`voku/transliterator-polyfill`](https://github.com/voku/transliterator-polyfill) (if installed, see `suggest`)
+  where it used intl's `Transliterator`, i.e. for `$strict = true` and without the banks; the output is intl's, except
+  for word breaks in Thai, Lao, Khmer and Burmese
+
 ### 3.0.1 (2026-12-18)
 
 - fix: the Composer dist archive no longer ships ".sonarcloud.properties"

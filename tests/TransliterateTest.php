@@ -254,7 +254,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     public function testToTransliterate()
     {
         $testsStrict = [];
-        if (\extension_loaded('intl') === true) {
+        if (\extension_loaded('intl') === true || \class_exists(\Voku\Transliterator\Transliterator::class)) {
             // ---
 
             $testString = \file_get_contents(__DIR__ . '/fixtures/sample-unicode-chart.txt');

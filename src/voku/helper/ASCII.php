@@ -178,6 +178,11 @@ final class ASCII
     private const REGEX_PRINTABLE_ASCII = '[^\x20-\x7E]';
 
     /**
+     * The ICU transliterator for to_transliterate(): ext-intl's, or "voku/transliterator-polyfill"'s without ext-intl.
+     */
+    private const TRANSLITERATOR_ID = 'NFKC; [:Nonspacing Mark:] Remove; NFKC; Any-Latin; Latin-ASCII;';
+
+    /**
      * UTF-8 continuation bytes (10xxxxxx), e.g. for "strspn()".
      *
      * @var string
@@ -1347,7 +1352,8 @@ final class ASCII
      * @param string      $str     <p>The input string.</p>
      * @param string|null $unknown [optional] <p>Character use if character unknown. (default is '?')
      *                             But you can also use NULL to keep the unknown chars.</p>
-     * @param bool        $strict  [optional] <p>Use "transliterator_transliterate()" from PHP-Intl
+     * @param bool        $strict  [optional] <p>Use "transliterator_transliterate()" from PHP-Intl, or without
+     *                             PHP-Intl "voku/transliterator-polyfill" (if installed)</p>
      *
      * @psalm-pure
      *
@@ -1386,7 +1392,9 @@ final class ASCII
                 : "\x01" . $unknown;
 
             if ($SUPPORT_INTL === null) {
-                $SUPPORT_INTL = \extension_loaded('intl');
+                // without ext-intl, "voku/transliterator-polyfill" (if installed) runs the same ICU rules in PHP
+                $SUPPORT_INTL = \extension_loaded('intl')
+                    || \class_exists(\Voku\Transliterator\Transliterator::class);
             }
 
             $warmPathAlreadyApplied = false;
@@ -1437,11 +1445,13 @@ final class ASCII
                 ) {
                     if (!isset($TRANSLITERATOR)) {
                         // INFO: see "*-Latin" rules via "transliterator_list_ids()"
-                        $TRANSLITERATOR = \transliterator_create('NFKC; [:Nonspacing Mark:] Remove; NFKC; Any-Latin; Latin-ASCII;');
+                        $TRANSLITERATOR = \extension_loaded('intl')
+                            ? \Transliterator::create(self::TRANSLITERATOR_ID)
+                            : \Voku\Transliterator\Transliterator::create(self::TRANSLITERATOR_ID);
                     }
 
                     // INFO: https://unicode.org/cldr/utility/character.jsp
-                    $str_tmp = \transliterator_transliterate($TRANSLITERATOR, $str);
+                    $str_tmp = $TRANSLITERATOR === null ? false : $TRANSLITERATOR->transliterate($str);
 
                     if ($str_tmp !== false) {
                         $str = $str_tmp;
