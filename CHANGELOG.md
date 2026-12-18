@@ -1,9 +1,5 @@
 # Changelog
 
-### Unreleased
-
-- docs: the `transliterator_transliterate()` polyfill from #167 is now its own package, [voku/transliterator-polyfill](https://github.com/voku/transliterator-polyfill); its extraction contract moved there (`docs/history/`)
-
 ### 3.0.1 (2026-12-18)
 
 - fix: the Composer dist archive no longer ships ".sonarcloud.properties"
