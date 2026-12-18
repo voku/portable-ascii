@@ -28,6 +28,8 @@ final class Transliterator
     /**
      * Create a limited transliterator wrapper for supported forward IDs.
      *
+     * Returns null and triggers E_USER_WARNING for an ID with an unsupported step.
+     *
      * @return self|null
      */
     public static function create(string $id, int $direction = self::FORWARD)
@@ -64,6 +66,17 @@ final class Transliterator
         if (TransliteratorId::containsUnsupportedRuleSyntax($id)) {
             \trigger_error(
                 'transliterator_create(): polyfill does not support custom ICU rules',
+                \E_USER_WARNING
+            );
+
+            return null;
+        }
+
+        // Like transliterator_create(), reject an unsupported ID here and not only on the first transliterate().
+        $unsupportedStep = TransliteratorPolyfill::findUnsupportedStep($id);
+        if ($unsupportedStep !== null) {
+            \trigger_error(
+                'transliterator_create(): ' . TransliteratorPolyfill::unsupportedStepMessage($unsupportedStep),
                 \E_USER_WARNING
             );
 

@@ -189,12 +189,12 @@ jobs:
         run: |
           php -r '$manifest = json_decode(file_get_contents("composer.json"), true); if (isset($manifest["repositories"])) { fwrite(STDERR, "Release manifest contains repository override\n"); exit(1); }'
           # The synthetic version and ../../ path live in this runner only.
-          composer config --json repositories.current-root '{"type":"path","url":"../../","options":{"symlink":true,"versions":{"voku/portable-ascii":"2.1.99"}}}'
+          composer config --json repositories.current-root '{"type":"path","url":"../../","options":{"symlink":true,"versions":{"voku/portable-ascii":"3.0.99"}}}'
       - name: Install current checkout as runtime dependency
         run: |
           composer update --no-install --prefer-dist --no-interaction --no-progress
           composer install --prefer-dist --no-interaction --no-progress
-          composer show voku/portable-ascii | grep -F '2.1.99'
+          composer show voku/portable-ascii | grep -F '3.0.99'
       - name: Execute child tests against current root
         run: php vendor/bin/phpunit --configuration phpunit.xml
 

@@ -137,14 +137,7 @@ final class TransliteratorPolyfill
             return false;
         }
 
-        $rawSteps = \array_values(\array_filter(
-            \array_map('trim', \explode(';', $transliterator)),
-            static function (string $step): bool {
-                return $step !== '';
-            }
-        ));
-
-        if (\count($rawSteps) === 0) {
+        if ($transliterator === '') {
             \trigger_error(
                 'transliterator_transliterate(): polyfill received empty transliterator ID',
                 \E_USER_WARNING
@@ -153,24 +146,15 @@ final class TransliteratorPolyfill
             return false;
         }
 
-        $steps = [];
-        foreach ($rawSteps as $step) {
-            $normalizedStep = self::normalizeStep($step);
-            if ($normalizedStep === null) {
-                \trigger_error(
-                    \sprintf(
-                        'transliterator_transliterate(): polyfill does not support transliterator step "%s". Supported: %s',
-                        $step,
-                        \implode(', ', self::SUPPORTED_STEPS)
-                        . ', Any-Upper, Any-Lower, limited <language>-ASCII and <language>-Latin[/BGN] aliases'
-                    ),
-                    \E_USER_WARNING
-                );
+        $unsupportedStep = null;
+        $steps = self::parseSteps($transliterator, $unsupportedStep);
+        if ($unsupportedStep !== null) {
+            \trigger_error(
+                'transliterator_transliterate(): ' . self::unsupportedStepMessage($unsupportedStep),
+                \E_USER_WARNING
+            );
 
-                return false;
-            }
-
-            $steps[] = $normalizedStep;
+            return false;
         }
 
         if ($start !== 0 || $end !== -1) {
@@ -178,6 +162,55 @@ final class TransliteratorPolyfill
         }
 
         return self::applyPipeline($steps, $string);
+    }
+
+    /**
+     * Returns the first step of a normalized, non-empty transliterator ID that this polyfill does not support,
+     * or null if every step is supported.
+     *
+     * @internal used by Transliterator::create() to reject unsupported IDs up front, like transliterator_create()
+     */
+    public static function findUnsupportedStep(string $normalizedId): ?string
+    {
+        $unsupportedStep = null;
+        self::parseSteps($normalizedId, $unsupportedStep);
+
+        return $unsupportedStep;
+    }
+
+    /**
+     * @internal
+     */
+    public static function unsupportedStepMessage(string $step): string
+    {
+        return \sprintf(
+            'polyfill does not support transliterator step "%s". Supported: %s',
+            $step,
+            \implode(', ', self::SUPPORTED_STEPS) . ', limited <language>-ASCII and <language>-Latin[/BGN] aliases'
+        );
+    }
+
+    /**
+     * @param string      $normalizedId    a non-empty ID, normalized by TransliteratorId::normalize()
+     * @param string|null $unsupportedStep set to the first unsupported step, if any
+     *
+     * @return list<NormalizedStep> the steps, empty if a step is unsupported
+     */
+    private static function parseSteps(string $normalizedId, ?string &$unsupportedStep): array
+    {
+        $steps = [];
+        foreach (\explode(';', $normalizedId) as $step) {
+            $normalizedStep = self::normalizeStep($step);
+            if ($normalizedStep === null) {
+                $unsupportedStep = $step;
+
+                return [];
+            }
+
+            $steps[] = $normalizedStep;
+        }
+
+        return $steps;
     }
 
     /**

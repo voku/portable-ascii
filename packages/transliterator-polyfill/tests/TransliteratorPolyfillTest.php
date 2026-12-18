@@ -212,8 +212,9 @@ final class TransliteratorPolyfillTest extends \PHPUnit\Framework\TestCase
 
     public function testArabicLatinAlias(): void
     {
+        // ج is "j", as in ICU's "Arabic-Latin; Latin-ASCII" (portable-ascii 2.x gave "g")
         $result = TransliteratorPolyfill::transliterate('Arabic-Latin', 'أبجد');
-        static::assertSame('abgd', $result);
+        static::assertSame('abjd', $result);
     }
 
     // ─── Mixed-language / accented character tests ──────────────────────

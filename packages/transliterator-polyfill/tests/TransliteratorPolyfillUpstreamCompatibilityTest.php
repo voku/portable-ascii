@@ -192,6 +192,28 @@ final class TransliteratorPolyfillUpstreamCompatibilityTest extends \PHPUnit\Fra
         static::assertStringContainsString('object', $captured['warning']);
     }
 
+    public function testCreateRejectsAnUnsupportedIdUpFront(): void
+    {
+        // Like transliterator_create(): an unsupported ID gives null, not an object that fails on its first use.
+        $captured = self::callCapturingWarning(static function () {
+            return Transliterator::create('Latin-ASCII; Katakana-Hiragana');
+        });
+
+        static::assertNull($captured['result']);
+        static::assertNotNull($captured['warning']);
+        static::assertStringContainsString('transliterator_create()', $captured['warning']);
+        static::assertStringContainsString('"Katakana-Hiragana"', $captured['warning']);
+    }
+
+    public function testCreateAcceptsSupportedPipelinesAndLanguageAliases(): void
+    {
+        $transliterator = Transliterator::create(' NFD; [:Nonspacing Mark:] Remove; NFC; Russian-Latin/BGN; Any-Lower ;');
+
+        static::assertInstanceOf(Transliterator::class, $transliterator);
+        static::assertSame('NFD;[:Nonspacing Mark:] Remove;NFC;Russian-Latin/BGN;Any-Lower', $transliterator->getId());
+        static::assertSame('privet', $transliterator->transliterate('Привет'));
+    }
+
     public function testCreateFromRulesIsRejectedBecauseThereIsNoFullIcuParserExecutor(): void
     {
         $captured = self::callCapturingWarning(static function () {
