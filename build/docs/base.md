@@ -30,6 +30,7 @@ The project based on ...
 
 * [Alternative](#alternative)
 * [Install](#install-portable-ascii-via-composer-require)
+* [Leaving out the transliteration banks](#leaving-out-the-transliteration-banks)
 * [Why Portable ASCII?](#why-portable-ascii)
 * [Requirements and Recommendations](#requirements-and-recommendations)
 * [Usage](#usage)
@@ -57,6 +58,31 @@ $stringy->toTransliterate();              // 'deja sss iiii'
 composer require voku/portable-ascii
 ```
 
+## Leaving out the transliteration banks
+
+`ASCII::to_transliterate()` uses the Unicode transliteration banks from
+[`voku/portable-ascii-mapping-data`](https://github.com/voku/portable-ascii-mapping-data),
+which `composer require voku/portable-ascii` installs automatically. Applications that have
+the `intl` extension, or do not use `to_transliterate()`, can leave the banks out in their
+root `composer.json`:
+
+```json
+{
+    "replace": {
+        "voku/portable-ascii-mapping-data": "*"
+    }
+}
+```
+
+`to_transliterate()` then uses the language maps of `to_ascii()`, then intl's
+`Transliterator` (if installed), then `$unknown`. The output is different but reasonable; it
+is not identical to the bank tables. `to_ascii()` and `to_slugify()` are not affected.
+intl is only used for characters that the language maps do not convert (e.g. CJK, emoji, `ﬁ`):
+creating its transliterator then adds about 8 ms to the first such `to_transliterate()` call of a
+request, and ICU's data for Han characters about 100 ms more (measured on PHP 8.3 CLI without
+OPcache). Latin, Cyrillic and Greek text does not use intl (first call about 0.7 ms, later calls
+about 8 µs, instead of about 0.4 ms and 1 µs with the banks).
+
 ##  Why Portable ASCII?[]()
 I need ASCII char handling in different classes and before I added this functions into "Portable UTF-8",
 but this repo is more modular and portable, because it has no dependencies.
@@ -64,8 +90,8 @@ but this repo is more modular and portable, because it has no dependencies.
 ## Requirements and Recommendations
 
 *   No extensions are required to run this library. Portable ASCII only needs PCRE library that is available by default since PHP 4.2.0 and cannot be disabled since PHP 5.3.0. "\u" modifier support in PCRE for ASCII handling is not a must.
-*   PHP 7.0 is the minimum requirement
-*   PHP 8.0 is also supported
+*   PHP 7.1 is the minimum requirement
+*   up to PHP 8.5 is also supported
 
 ## Usage
 

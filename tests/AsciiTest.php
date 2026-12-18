@@ -93,14 +93,14 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'Internationalizaetion'                    => 'Internationalizaetion',
             "中 - &#20013; - %&? - \xc2\x80"            => 'Zhong  - &#20013; - %&? - EUR',
             'Un été brûlant sur la côte'               => 'Un ete brulant sur la cote',
-            'Αυτή είναι μια δοκιμή'                    => 'Auti inai mia dokimi',
+            'Αυτή είναι μια δοκιμή'                    => 'Afti einai mia dokimi',
             'أحبك'                                     => 'ahbk',
             'キャンパス'                                    => 'kiyanpasu',
             'биологическом'                            => 'biologiceskom',
             '정, 병호'                                    => 'jeong, byeongho',
             'ますだ, よしひこ'                                => 'masuda, yoshihiko',
-            'मोनिच'                                    => 'MaoNaiCa',
-            'क्षȸ'                                     => 'KaShhadb',
+            'मोनिच'                                    => 'monicha',
+            'क्षȸ'                                     => 'kshadb',
             'أحبك 😀'                                   => 'ahbk ',
             'ذرزسشصضطظعغػؼؽؾؿ 5.99€'                   => 'thrzsshsdtthaagh 5.99EUR',
             'ذرزسشصضطظعغػؼؽؾؿ £5.99'                   => 'thrzsshsdtthaagh PS5.99',
@@ -142,18 +142,18 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'deja vu'                                  => 'deja vu',
             'déjà vu'                                  => 'deja vu',
             'déjà σσς iıii'                            => 'deja sss iiii',
-            "test\x80-\xBFöäü"                         => 'test-',
+            "test\x80-\xBFöäü"                         => 'test-oau',
             'Internationalizaetion'                    => 'Internationalizaetion',
             "中 - &#20013; - %&? - \xc2\x80"            => ' - &#20013; - %&? - ',
             'Un été brûlant sur la côte'               => 'Un ete brulant sur la cote',
-            'Αυτή είναι μια δοκιμή'                    => 'Auti inai mia dokimi',
+            'Αυτή είναι μια δοκιμή'                    => 'Afti einai mia dokimi',
             'أحبك'                                     => 'ahbk',
             'キャンパス'                                    => '',
             'биологическом'                            => 'biologiceskom',
             '정, 병호'                                    => ', ',
             'ますだ, よしひこ'                                => ', ',
-            'मोनिच'                                    => 'MaNaCa',
-            'क्षȸ'                                     => 'KaShhadb',
+            'मोनिच'                                    => 'monicha',
+            'क्षȸ'                                     => 'kshadb',
             'أحبك 😀'                                   => 'ahbk ',
             'ذرزسشصضطظعغػؼؽؾؿ 5.99€'                   => 'thrzsshsdtthaagh 5.99EUR',
             'ذرزسشصضطظعغػؼؽؾؿ £5.99'                   => 'thrzsshsdtthaagh PS5.99',
@@ -386,6 +386,14 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         $this->assertRemoveInvisibleCharactersSame('κόσμε 	 | tes%20öäü%20\u00edtest', "κόσ\0με 	%00 | tes%20öäü%20\u00edtest", true, '');
         static::assertSame('%00foo', ASCII::remove_invisible_characters('%00foo'));
         static::assertSame('foo', ASCII::remove_invisible_characters('%00foo', true));
+
+        // documented limits: url-encoded tab / newline / carriage return stay ...
+        static::assertSame('a%09b%0Ac%0Dd', ASCII::remove_invisible_characters('a%09b%0Ac%0Dd', true));
+        // ... and only the strict mode removes C1 controls and format characters
+        foreach (["\u{0080}", "\u{200B}", "\u{200D}", "\u{FEFF}", "\u{00AD}"] as $char) {
+            static::assertSame('a' . $char . 'b', ASCII::remove_invisible_characters('a' . $char . 'b'));
+            static::assertSame('ab', \str_replace(' ', '', ASCII::remove_invisible_characters('a' . $char . 'b', false, '', false)));
+        }
     }
 
     private function assertRemoveInvisibleCharactersSame(
@@ -451,6 +459,22 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         $languages = ASCII::getAllLanguages();
         static::assertSame('de', $languages['german']);
         static::assertSame('latin', $languages['extra_latin_chars_language_code']);
+
+        // only the "*_LANGUAGE_CODE" constants, not the private helper constants
+        static::assertArrayNotHasKey('regex_printable_ascii', $languages);
+        static::assertArrayNotHasKey('unknown_transliteration_markers', $languages);
+        static::assertArrayNotHasKey('utf8_multibyte_sequence_rx', $languages);
+        static::assertContainsOnly('string', $languages);
+
+        $reflection = new \ReflectionClass(ASCII::class);
+        $codes = \array_filter(
+            $reflection->getConstants(),
+            static function (string $name): bool {
+                return \substr($name, -14) === '_LANGUAGE_CODE';
+            },
+            \ARRAY_FILTER_USE_KEY
+        );
+        static::assertSame(\array_values($codes), \array_values($languages));
     }
 
     public function testInvalidCharToAscii()
@@ -574,14 +598,14 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 
     public function testToAsciiSingleCharOnlyUsesExpectedMappings()
     {
-        static::assertSame('Aiti einai mia dokimi ', ASCII::to_ascii('Αυτή είναι μια δοκιμή ', 'el', true, false, false, true));
-        static::assertSame('ttyaniungyath ', ASCII::to_ascii('တတျနိုငျသ ', 'my', true, false, false, true));
+        static::assertSame('Ayti einai mia dokimi ', ASCII::to_ascii('Αυτή είναι μια δοκιμή ', 'el', true, false, false, true));
+        static::assertSame('ttyniungyth ', ASCII::to_ascii('တတျနိုငျသ ', 'my', true, false, false, true));
     }
 
     /**
      * When language='' or 'en', to_ascii() merges ALL language replacement maps,
      * which includes Myanmar (my, maxKey=5) and Bengali (bn, maxKey=5).  The old code
-     * read maxKeyLength from ascii_language_max_key for 'en' (=0) / '' (missing, also 0)
+     * used a per-language maxKeyLength lookup (0 for 'en' and '')
      * and only bumped that value to 2 — causing the 3/4/5-char replacement loops to be
      * skipped entirely, so multi-character Myanmar/Bengali ligatures were transliterated
      * character-by-character and produced wrong output instead of the correct merged-map
@@ -791,6 +815,27 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testToSlugifyWithTheDefaultSeparatorAsWithOtherSeparators()
+    {
+        // "-" takes a shorter path: the same output as another separator (in input without it)
+        $inputs = [
+            '', ' ', '-', '--', '_', ' - _ ', "\t\n\r\x0B\x0C", "'", " ' ", "'a'", " 'a' ", "a ' b", '-a-', '_a_', ' a ',
+            '--a--b--', 'a - b', 'a_-_b', "a\tb\nc", 'Hello World!', 'Größere Äpfel über Straßen', "it's", 'C\'est la vie',
+            '@home', 'a@b', 'CamelCaseWord', ' Leading and trailing ', '___', '1 - 2', 'Съешь ещё', '- ж -',
+        ];
+        foreach ($inputs as $input) {
+            foreach ([true, false] as $lower) {
+                static::assertSame(
+                    \str_replace('~', '-', ASCII::to_slugify($input, '~', 'en', [], false, $lower)),
+                    ASCII::to_slugify($input, '-', 'en', [], false, $lower),
+                    \var_export([$input, $lower], true)
+                );
+            }
+        }
+        static::assertSame('its', ASCII::to_slugify(" it's "));
+        static::assertSame('a-b', ASCII::to_slugify("\t-a_ _b- "));
+    }
+
     public function testToSlugifyReplacesAtSignsWithSeparator()
     {
         static::assertSame('foo-bar', ASCII::to_slugify('foo@bar'));
@@ -977,10 +1022,8 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 
         $staticVars = $replace->getStaticVariables();
         $shortCache = $staticVars['SHORT_FILTERED_MAP_CACHE'];
-        $shortQueue = $staticVars['SHORT_FILTERED_MAP_CACHE_QUEUE'];
 
         static::assertCount(256, $shortCache);
-        static::assertCount(256, $shortQueue);
 
         \preg_match_all('/./u', $pairs[0], $firstPairChars);
         \preg_match_all('/./u', $pairs[1], $secondPairChars);
@@ -993,8 +1036,9 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertArrayNotHasKey($firstShortCacheKey, $shortCache);
         static::assertArrayHasKey($secondShortCacheKey, $shortCache);
         static::assertArrayHasKey($lastShortCacheKey, $shortCache);
-        static::assertSame($secondShortCacheKey, $shortQueue[0]);
-        static::assertSame($lastShortCacheKey, $shortQueue[255]);
+        // the cache keeps the order of insertion: the oldest entry is the next to go
+        static::assertSame($secondShortCacheKey, \array_keys($shortCache)[0]);
+        static::assertSame($lastShortCacheKey, \array_keys($shortCache)[255]);
     }
 
     public function testAsciiLanguageReplacementMapCacheIsHitOnRepeatedLookup()

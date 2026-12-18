@@ -20,6 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         php: [
+            7.1,
             7.2,
             7.3,
             7.4,
@@ -37,7 +38,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.37.2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
           coverage: xdebug
@@ -49,7 +50,7 @@ jobs:
         run: echo "directory=$(composer config cache-dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache composer dependencies
-        uses: actions/cache@v6.0.0
+        uses: actions/cache@v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.directory }}
           key: ${{ matrix.php }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -58,9 +59,9 @@ jobs:
       - name: Install dependencies
         run: |
           if [[ "${{ matrix.composer }}" == "lowest" ]]; then
-            composer update --prefer-dist --no-interaction --prefer-lowest --prefer-stable
+            composer update --prefer-dist --no-interaction --prefer-lowest --prefer-stable # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           elif [[ "${{ matrix.composer }}" == "basic" ]]; then
-            composer update --prefer-dist --no-interaction
+            composer update --prefer-dist --no-interaction # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           fi;
 
           composer dump-autoload -o
@@ -104,6 +105,73 @@ jobs:
           path: |
             build/logs
 
+  readme:
+    # README.md is generated (see AGENTS.md); this fails when the generator's
+    # dependencies can't be installed or the README is out of date.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: 8.4
+          coverage: none
+          tools: composer
+
+      - name: Install the README generator
+        run: |
+          # the generator only needs this project's autoloader, not its dependencies
+          composer dump-autoload
+          composer install --prefer-dist --no-interaction --working-dir=build
+
+      - name: Check that README.md is up to date
+        run: |
+          php build/generate_docs.php
+          git diff --exit-code README.md || (echo "README.md is outdated: run php build/generate_docs.php" >&2; exit 1)
+
+  tests-without-mapping-data:
+    # Applications can leave out voku/portable-ascii-mapping-data via "replace" in
+    # their root composer.json; to_transliterate() then falls back to the language
+    # maps, intl and $unknown. Only MappingDataOptOutTest runs here: the other tests
+    # pin the exact bank output.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [7.2, 8.4]
+        intl: [intl, ':intl']
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: zip, ${{ matrix.intl }}
+          tools: composer
+
+      - name: Replace the mapping data like an application would
+        run: |
+          php -r '$c = json_decode(file_get_contents("composer.json"), true); unset($c["require"]["voku/portable-ascii-mapping-data"]); $c["replace"]["voku/portable-ascii-mapping-data"] = "*"; file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
+          composer update --prefer-dist --no-interaction # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
+          test ! -d vendor/voku/portable-ascii-mapping-data
+
+      - name: Run opt-out tests
+        run: |
+          phpunit_major="$(php vendor/bin/phpunit --version | awk 'NR == 1 { print $2 }')"
+          phpunit_config="phpunit.xml"
+          if [[ "${phpunit_major%%.*}" -lt 10 ]]; then
+            phpunit_config="phpunit-legacy.xml"
+          fi
+          php -r 'exit(extension_loaded("intl") === ($argv[1] === "intl") ? 0 : 1);' '${{ matrix.intl }}'
+          php vendor/bin/phpunit -c "$phpunit_config" --filter MappingDataOptOutTest
+
   phpstan:
     runs-on: ubuntu-latest
     strategy:
@@ -122,7 +190,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.37.2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
           coverage: none
@@ -134,7 +202,7 @@ jobs:
         run: echo "directory=$(composer config cache-dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache composer dependencies
-        uses: actions/cache@v6.0.0
+        uses: actions/cache@v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.directory }}
           key: phpstan-composer-${{ hashFiles('**/composer.json') }}
@@ -142,7 +210,7 @@ jobs:
 
       - name: Install runtime dependencies
         run: |
-          composer update --prefer-dist --no-interaction --no-dev
+          composer update --prefer-dist --no-interaction --no-dev # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           composer dump-autoload -o
 
       - name: Install PHPStan
@@ -161,7 +229,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.37.2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: 8.3
           coverage: xdebug
@@ -173,7 +241,7 @@ jobs:
         run: echo "directory=$(composer config cache-dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache composer dependencies
-        uses: actions/cache@v6.0.0
+        uses: actions/cache@v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.directory }}
           key: infection-composer-${{ hashFiles('composer.json', '.github/workflows/ci.yml') }}
@@ -181,7 +249,7 @@ jobs:
 
       - name: Install runtime dependencies
         run: |
-          composer update --prefer-dist --no-interaction --no-dev
+          composer update --prefer-dist --no-interaction --no-dev # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           composer dump-autoload -o
 
       - name: Install Infection and PHPStan

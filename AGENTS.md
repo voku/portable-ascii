@@ -29,8 +29,20 @@
 ## Documentation
 
 - `README.md` is generated. Do not edit the generated API section by hand.
-- Regenerate it from the repository root with `php build/generate_docs.php`.
+- Regenerate it from the repository root with `php build/generate_docs.php`, after `composer install --working-dir=build`. The generator version is pinned in `build/composer.lock`, and the CI job `readme` fails when `README.md` is outdated.
+- Edit the text around the API section in `build/docs/base.md`, not in `README.md`: the next regeneration overwrites `README.md`.
 - The generator reads `build/docs/base.md` and `src/voku/helper/ASCII.php`.
+
+## Generated data
+
+- All files in `src/voku/helper/data/` (`ascii_*.php`) are generated. Never edit them by hand.
+- Edit the readable sources in `build/by_languages.php`, `build/extras_by_languages.php`, or `build/word_rules.php` (and `build/generate_devanagari_map.php` / `build/generate_ckb_sequences.php` for `hi`/`ckb`), then run `php build/generate_data.php`. `GeneratedDataTest` fails while any generated file is outdated.
+- Keep data files as plain array literals (no closures, loops or `array_map()`), so OPcache can store them as immutable arrays.
+- See `build/README.md` for details on all build scripts.
+
+## Transliteration banks
+
+- The Unicode banks (`x*.php`) live in `voku/portable-ascii-mapping-data`, not in this repository. `ASCII::to_transliterate()` must keep working without that package (opt-out via root `replace`); `tests/MappingDataOptOutTest.php` covers that mode and runs in CI's `tests-without-mapping-data` job.
 
 ## Notes
 

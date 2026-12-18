@@ -3,9 +3,12 @@
         "config:recommended",
         ":preserveSemverRanges"
     ],
-    "packageRules": [{
+    "packageRules": [
+        {
             "matchPackageNames": [
-                "!phpunit/phpunit"
-            ]
-    }]
+                "phpunit/phpunit"
+            ],
+            "enabled": false
+        }
+    ]
 }
