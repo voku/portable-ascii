@@ -170,7 +170,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             '日 = הط^2'                                 => ' = t^2',
             'ךכלם 国会 غػؼؽ 9.81 m/s2'                   => '  gh 9.81 m/s2',
             'The #会 comment at @בגדה = 10% of *&*'     => 'The # comment at @ = 10% of *&*',
-            '∀ i ∈ ℕ'                                  => ' i  ',
+            '∀ i ∈ ℕ'                                  => ' i  N',
             '👍 💩 😄 ❤ 👍 💩 😄 ❤أحبك'                      => '       ahbk',
             'আমি   '                                   => 'ami   ',
         ];
@@ -1458,5 +1458,124 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
 
         static::assertGreaterThan(480, $checked);
+    }
+
+    /**
+     * Unicode defines both forms as equivalent, so a letter must not get lost in only one of them.
+     *
+     * @return void
+     */
+    public function testAccentedLettersAreNotDroppedInAnyLanguage()
+    {
+        if (!\class_exists(\Normalizer::class)) {
+            static::markTestSkipped('intl is not loaded');
+        }
+
+        $languages = ['en', 'de', 'el', 'el__greeklish', 'uk', 'ru', 'ru__gost_2000_b', 'ru__passport_2013', 'bg', 'mk', 'kk', 'da'];
+        $checked = 0;
+        foreach ([[0xC0, 0x24F], [0x370, 0x52F], [0x1E00, 0x1FFC], [0x2126, 0x212B]] as [$first, $last]) {
+            for ($codePoint = $first; $codePoint <= $last; ++$codePoint) {
+                $char = (string) \json_decode(\sprintf('"\\u%04X"', $codePoint));
+                $decomposed = (string) \Normalizer::normalize($char, \Normalizer::FORM_D);
+                if ($decomposed === $char || \preg_match('/^\p{L}/u', $decomposed) !== 1) {
+                    continue;
+                }
+
+                foreach ($languages as $language) {
+                    // a language can have a value of its own for the composed form (e.g. "ї" in Ukrainian)
+                    if (ASCII::to_ascii($char, $language) === '') {
+                        static::assertSame('', ASCII::to_ascii($decomposed, $language), \sprintf('U+%04X %s', $codePoint, $language));
+                    }
+                }
+
+                ++$checked;
+            }
+        }
+
+        static::assertGreaterThan(780, $checked);
+    }
+
+    /**
+     * @dataProvider lettersAndNumbersInOtherFormsProvider
+     *
+     * @param string $str      <p>the string to convert</p>
+     * @param string $expected <p>the ASCII string</p>
+     * @param string $slug     <p>the slug</p>
+     * @param string $language <p>the language</p>
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('lettersAndNumbersInOtherFormsProvider')]
+    public function testLettersAndNumbersInOtherFormsAreNotDropped(string $str, string $expected, string $slug, string $language = 'en')
+    {
+        static::assertSame($expected, ASCII::to_ascii($str, $language));
+        // the path of long strings
+        static::assertSame(\str_repeat('x', 65) . $expected, ASCII::to_ascii(\str_repeat('x', 65) . $str, $language));
+        static::assertSame($slug, ASCII::to_slugify($str, '-', $language));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string, 3?: string}>
+     */
+    public static function lettersAndNumbersInOtherFormsProvider(): array
+    {
+        return [
+            'Belarusian'              => ['Быкаў ў Менску', 'Bykau u Mensku', 'bykau-u-mensku'],
+            'Uzbek'                   => ['Ўзбекистон', 'Uzbekiston', 'uzbekiston'],
+            'Chuvash'                 => ['Чӑваш', 'Cavas', 'cavas'],
+            'Ancient Greek'           => ['Ἑλλάς Ὀδυσσεύς', 'Ellas Odyssefs', 'ellas-odyssefs'],
+            'Ancient Greek, "el"'     => ['Ἀθῆναι', 'Athinai', 'athinai', 'el'],
+            'Ancient Greek, Greeklish' => ['ἦν ὥρα', 'hn wra', 'hn-wra', 'el__greeklish'],
+            'Ukrainian'               => ['ӣ ѝ', 'y y', 'y-y', 'uk'],
+            'full width'              => ['ｉＰｈｏｎｅ １５', 'iPhone 15', 'iphone-15'],
+            'full width, number'      => ['Windows１１', 'Windows11', 'windows11'],
+            'full width, hyphen'      => ['０３－１２３４', '03-1234', '03-1234'],
+            'full width, date'        => ['２０２６／１２／２１', '2026/12/21', '20261221'],
+            'Roman numerals'          => ['Ludwig ⅩⅣ', 'Ludwig XIV', 'ludwig-xiv'],
+            'fraction'                => ['1½', '1 1/2', '1-12'],
+            'units'                   => ['5㎞ 3㎏ 10㎧', '5km 3kg 10m/s', '5km-3kg-10ms'],
+            'mathematical letters'    => ['ℕ ℝ ℌ', 'N R H', 'n-r-h'],
+            'numero sign'             => ['№5', 'No5', 'no5'],
+            'hyphen'                  => ['co‐operate', 'co-operate', 'co-operate'],
+            'non-breaking hyphen'     => ['co‑operate', 'co-operate', 'co-operate'],
+            'minus sign'              => ['5−3', '5-3', '5-3'],
+        ];
+    }
+
+    /**
+     * @return void
+     */
+    public function testExtraSymbolsKeepTheirValues()
+    {
+        static::assertSame(' No. 5', ASCII::to_ascii('№5', 'en', true, true));
+        static::assertSame('≠', ASCII::to_ascii('≠', 'en', false));
+        static::assertSame('', ASCII::to_ascii('©×≠'));
+    }
+
+    /**
+     * An ASCII letter with a combining mark is a key of the map, too, in short and in long strings.
+     *
+     * @return void
+     */
+    public function testShortAndLongStringsWithCombiningMarksAreTheSame()
+    {
+        $strings = [
+            "Vie\u{0323}\u{0302}t Nam đa\u{0302}\u{0301}t nu\u{031B}o\u{031B}\u{0301}c",
+            "Gro\u{0308}\u{00DF}e u\u{0308}ber A\u{0308}pfel ж",
+            "e\u{0308}\u{00E9} хорошо e\u{0301}",
+            "a\u{030A}\u{0301} क्षत्रिय o\u{0308}",
+        ];
+        foreach (['en', 'de', 'da', 'ru', 'vi', 'hi'] as $language) {
+            foreach ($strings as $str) {
+                static::assertLessThanOrEqual(64, \strlen($str));
+                foreach ([false, true] as $singleCharsOnly) {
+                    static::assertSame(
+                        \str_repeat('x', 65) . ' ' . ASCII::to_ascii($str, $language, true, false, false, $singleCharsOnly),
+                        ASCII::to_ascii(\str_repeat('x', 65) . ' ' . $str, $language, true, false, false, $singleCharsOnly),
+                        $language . ' ' . $str
+                    );
+                }
+            }
+        }
     }
 }

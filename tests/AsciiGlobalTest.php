@@ -68,6 +68,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 10 => 'ḇ',
                 11 => 'ɓ',
                 12 => 'ƀ',
+                13 => 'ｂ',
             ],
             $array['b']
         );
@@ -96,6 +97,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 10 => 'ḇ',
                 11 => 'ɓ',
                 12 => 'ƀ',
+                13 => 'ｂ',
             ],
             $array['b']
         );
@@ -119,14 +121,15 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 10 => 'ḇ',
                 11 => 'ɓ',
                 12 => 'ƀ',
+                13 => 'ｂ',
             ],
             $array['b']
         );
         static::assertSame(
             [
                 0 => '&',
-                1 => '﹠',
-                2 => '＆',
+                1 => '＆',
+                2 => '﹠',
             ],
             $array['&']
         );
@@ -151,14 +154,15 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 10 => 'ḇ',
                 11 => 'ɓ',
                 12 => 'ƀ',
+                13 => 'ｂ',
             ],
             $array['b']
         );
         static::assertSame(
             [
                 0 => '&',
-                1 => '﹠',
-                2 => '＆',
+                1 => '＆',
+                2 => '﹠',
             ],
             $array['&']
         );
