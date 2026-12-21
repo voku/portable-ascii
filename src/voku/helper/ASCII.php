@@ -1527,6 +1527,11 @@ final class ASCII
 
                     // merge new entries into the warm map for future calls
                     if ($charMap !== []) {
+                        if ($unknown !== null && \preg_match('/[^\x00-\x7F]/', $unknown) === 1) {
+                            // no warm map: the next call would apply it first and then convert the fallback, too
+                            return \strtr($str, $charMap);
+                        }
+
                         if (isset($WARM_MAPS[$unknownCacheKey])) {
                             foreach ($charMap as $k => $v) {
                                 $WARM_MAPS[$unknownCacheKey][$k] = $v;

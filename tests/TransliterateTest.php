@@ -555,6 +555,22 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     /**
      * @return void
      */
+    public function testFallbackThatIsNotAsciiStaysTheSame()
+    {
+        // the first call must not make the next one convert the fallback itself
+        foreach (['中' => '中', 'ä😀!' => 'ä😀!', '?' => '?', '!' => '!'] as $unknown => $expected) {
+            for ($call = 1; $call <= 3; ++$call) {
+                foreach ([false, true] as $strict) {
+                    static::assertSame('Zha' . $expected . 'b', ASCII::to_transliterate('Жa😀b', $unknown, false), $unknown . ', call ' . $call);
+                    ASCII::to_transliterate('中ä', $unknown, $strict);
+                }
+            }
+        }
+    }
+
+    /**
+     * @return void
+     */
     public function testStrictAfterSlugWithTransliterate()
     {
         $cold = ASCII::to_transliterate('東京', 'cold', true);

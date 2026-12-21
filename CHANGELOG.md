@@ -3,6 +3,7 @@
 ### Unreleased
 
 - fix: the result of `ASCII::to_transliterate()` no longer depends on earlier calls (voku/portable-ascii#209). With `$strict = true` and `ext-intl`, and without `voku/portable-ascii-mapping-data` also with `$strict = false`, characters that an earlier call had cached for the same `$unknown` were replaced before intl or the language maps saw the string. For example, strict "Ж" gave "Z", but "Zh" after a non-strict call, and `to_slugify()` with `$use_transliterate = true` changed later strict calls with `$unknown = null`. The default `$unknown = '?'` was not affected with the mapping data installed.
+- fix: a `$unknown` that is not ASCII is no longer converted itself from the second call on (voku/portable-ascii#209). For example, "😀" with "中" gave "中", and then "Zhong ".
 - docs: `ASCII::to_transliterate()` says that `$strict = true` without `ext-intl` gives the same result as `false`.
 
 ### 3.0.1 (2026-12-18)
