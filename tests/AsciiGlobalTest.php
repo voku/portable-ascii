@@ -63,6 +63,11 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 5 => 'ბ',
                 6 => 'ب',
                 7 => 'ব',
+                8 => 'ḃ',
+                9 => 'ḅ',
+                10 => 'ḇ',
+                11 => 'ɓ',
+                12 => 'ƀ',
             ],
             $array['b']
         );
@@ -86,6 +91,11 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 5 => 'ბ',
                 6 => 'ب',
                 7 => 'ব',
+                8 => 'ḃ',
+                9 => 'ḅ',
+                10 => 'ḇ',
+                11 => 'ɓ',
+                12 => 'ƀ',
             ],
             $array['b']
         );
@@ -104,6 +114,11 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 5 => 'ბ',
                 6 => 'ب',
                 7 => 'ব',
+                8 => 'ḃ',
+                9 => 'ḅ',
+                10 => 'ḇ',
+                11 => 'ɓ',
+                12 => 'ƀ',
             ],
             $array['b']
         );
@@ -131,6 +146,11 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 5 => 'ბ',
                 6 => 'ب',
                 7 => 'ব',
+                8 => 'ḃ',
+                9 => 'ḅ',
+                10 => 'ḇ',
+                11 => 'ɓ',
+                12 => 'ƀ',
             ],
             $array['b']
         );
