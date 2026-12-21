@@ -1408,20 +1408,29 @@ final class ASCII
             // The warm map holds single characters. Only the banks work like that: intl and the language
             // maps (without the banks) have to see the original string first, because they also convert
             // sequences, and an earlier call may have cached another result for one of the characters.
-            $warmPathAlreadyApplied = false;
+            //
+            // strtr() reads the whole map on every call: with a large map (e.g. of Chinese characters), a string is
+            // faster without it if it has less than 1 byte per 16 entries.
+            $useWarmMap = isset($WARM_MAPS[$unknownCacheKey])
+                &&
+                (
+                    \count($WARM_MAPS[$unknownCacheKey]) <= 512
+                    ||
+                    isset($str[\count($WARM_MAPS[$unknownCacheKey]) >> 4])
+                );
             if (
+                $useWarmMap
+                &&
                 $unknown !== '?'
                 &&
                 $HAS_BANKS
                 &&
                 !$useIntl
                 &&
-                isset($WARM_MAPS[$unknownCacheKey])
-                &&
                 \preg_match('//u', $str) === 1
             ) {
                 $str = \strtr($str, $WARM_MAPS[$unknownCacheKey]);
-                $warmPathAlreadyApplied = true;
+                $useWarmMap = false;
             }
 
             // Keep warm-path ASCII hits on the single return below for mutation stability.
@@ -1463,11 +1472,7 @@ final class ASCII
                 }
 
                 // warm path: if we already built a map for this $unknown value, try it first
-                if (
-                    !$warmPathAlreadyApplied
-                    &&
-                    isset($WARM_MAPS[$unknownCacheKey])
-                ) {
+                if ($useWarmMap) {
                     $str = \strtr($str, $WARM_MAPS[$unknownCacheKey]);
                 }
 
@@ -1484,6 +1489,10 @@ final class ASCII
                         $seenChars[$c] = true;
 
                         if (!\array_key_exists($c, $TRANSLIT_CHAR_CACHE)) {
+                            if (\count($TRANSLIT_CHAR_CACHE) >= 4096) {
+                                $TRANSLIT_CHAR_CACHE = [];
+                            }
+
                             $ordC0 = \ord($c[0]);
                             $ordC1 = \ord($c[1]);
 
@@ -1525,22 +1534,24 @@ final class ASCII
                         }
                     }
 
-                    // merge new entries into the warm map for future calls
                     if ($charMap !== []) {
-                        if ($unknown !== null && \preg_match('/' . self::$REGEX_ASCII . '/', $unknown) === 1) {
-                            // no warm map: the next call would apply it first and then convert or remove the fallback, too
-                            return \strtr($str, $charMap);
-                        }
+                        $str = \strtr($str, $charMap);
 
-                        if (isset($WARM_MAPS[$unknownCacheKey])) {
+                        // Merge the new entries into the warm map for future calls, but not with a fallback that the
+                        // next call would convert or remove, too (it applies the map first).
+                        if ($unknown === null || \preg_match('/' . self::$REGEX_ASCII . '/', $unknown) !== 1) {
+                            if (!isset($WARM_MAPS[$unknownCacheKey]) && \count($WARM_MAPS) >= 32) {
+                                $WARM_MAPS = [];
+                            }
+
                             foreach ($charMap as $k => $v) {
                                 $WARM_MAPS[$unknownCacheKey][$k] = $v;
                             }
-                        } else {
-                            $WARM_MAPS[$unknownCacheKey] = $charMap;
-                        }
 
-                        $str = \strtr($str, $WARM_MAPS[$unknownCacheKey]);
+                            if (\count($WARM_MAPS[$unknownCacheKey]) > 4096) {
+                                $WARM_MAPS[$unknownCacheKey] = \array_slice($charMap, 0, 4096);
+                            }
+                        }
                     }
                 }
             }
@@ -1675,11 +1686,14 @@ final class ASCII
         static $SHORT_SEEN_ONCE = [];
         $isPrintableAscii = false;
 
-        // Unknown languages share the fallback index. charsArrayWithOneLanguage() normalizes the name again
-        // (e.g. "de-de-de" arrives here as "de_de" and still has a German map).
-        if (!isset(self::$ASCII_MAPS[$language])
-            && !isset(self::charsArray($replace_extra_symbols)[self::get_language($language)])) {
-            $language = '';
+        // One index per language: charsArrayWithOneLanguage() normalizes the name again (e.g. "de-de-de" arrives here
+        // as "de_de" and still has the German map), and unknown languages share the fallback index.
+        if (!isset(self::$ASCII_MAPS[$language])) {
+            $language = self::get_language($language);
+            /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
+            if (!isset(self::charsArray($replace_extra_symbols)[$language])) {
+                $language = '';
+            }
         }
 
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
@@ -2022,7 +2036,8 @@ final class ASCII
      */
     private static function get_language(string $language)
     {
-        if ($language === '') {
+        // a longer name is never a known language, and the regex below would take quadratic time for it
+        if ($language === '' || isset($language[255])) {
             return '';
         }
 
