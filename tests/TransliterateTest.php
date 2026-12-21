@@ -506,6 +506,64 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame('ahbk 😀 ♥ 𐎁 𠾴 ᎈ y', \strtolower(ASCII::to_transliterate('أحبك 😀 ♥ 𐎁 𠾴 ᎈ ý', null, false)));
     }
 
+    /**
+     * A fallback string that no other call used has an empty cache, so its first result is the cold one.
+     *
+     * @dataProvider callHistoryProvider
+     *
+     * @param string $str     <p>the string to transliterate</p>
+     * @param string $earlier <p>the string of the earlier call</p>
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('callHistoryProvider')]
+    public function testResultDoesNotDependOnEarlierCalls(string $str, string $earlier)
+    {
+        $cold = [];
+        foreach ([true, false] as $strict) {
+            $cold[(int) $strict] = ASCII::to_transliterate($str, 'cold' . (int) $strict . \md5($str), $strict);
+            // every character is known, so that the result is the same for each fallback
+            static::assertStringNotContainsString('cold', $cold[(int) $strict]);
+        }
+
+        foreach (['warm' . \md5($str), '!', '', null, '?'] as $unknown) {
+            foreach ([false, true] as $earlierStrict) {
+                ASCII::to_transliterate($earlier, $unknown, $earlierStrict);
+
+                static::assertSame($cold[1], ASCII::to_transliterate($str, $unknown, true), 'strict, unknown: ' . \var_export($unknown, true));
+                static::assertSame($cold[0], ASCII::to_transliterate($str, $unknown, false), 'not strict, unknown: ' . \var_export($unknown, true));
+            }
+        }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function callHistoryProvider(): array
+    {
+        return [
+            'Cyrillic'                    => ['Ж', 'Ж'],
+            'Chinese'                     => ['中文', '中文'],
+            'Japanese unit'               => ['㍑', '㍑'],
+            'Devanagari'                  => ['श', 'श'],
+            'Greek'                       => ['ᾷ', 'ᾷ'],
+            'only a part was seen before' => ['Жук 中文', 'к文'],
+            'intl converts it in context' => ['अ।', '।'],
+        ];
+    }
+
+    /**
+     * @return void
+     */
+    public function testStrictAfterSlugWithTransliterate()
+    {
+        $cold = ASCII::to_transliterate('東京', 'cold', true);
+
+        ASCII::to_slugify('東京', '-', 'en', [], false, true, true);
+
+        static::assertSame($cold, ASCII::to_transliterate('東京', null, true));
+    }
+
     public static function specialCharacterProvider(): array
     {
         return [

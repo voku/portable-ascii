@@ -423,7 +423,7 @@ ASCII::to_transliterate('déjà σσς iıii'); // 'deja sss iiii'
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `string|null $unknown [optional] <p>Character use if character unknown. (default is '?') But you can also use NULL to keep the unknown chars.</p>`
-- `bool $strict [optional] <p>Use "transliterator_transliterate()" from PHP-Intl`
+- `bool $strict [optional] <p>Use "transliterator_transliterate()" from PHP-Intl. Without the "intl" extension, the result is the same as with FALSE.</p>`
 
 **Return:**
 - `string <p>A String that contains only ASCII characters.</p>`
