@@ -1347,7 +1347,8 @@ final class ASCII
      * @param string      $str     <p>The input string.</p>
      * @param string|null $unknown [optional] <p>Character use if character unknown. (default is '?')
      *                             But you can also use NULL to keep the unknown chars.</p>
-     * @param bool        $strict  [optional] <p>Use "transliterator_transliterate()" from PHP-Intl
+     * @param bool        $strict  [optional] <p>Use "transliterator_transliterate()" from PHP-Intl.
+     *                             Without the "intl" extension, the result is the same as with FALSE.</p>
      *
      * @psalm-pure
      *
@@ -1364,6 +1365,8 @@ final class ASCII
         static $TRANSLITERATOR = null;
 
         static $SUPPORT_INTL = null;
+
+        static $HAS_BANKS = null;
 
         /** @var array<string, string|false> */
         static $TRANSLIT_CHAR_CACHE = [];
@@ -1389,9 +1392,29 @@ final class ASCII
                 $SUPPORT_INTL = \extension_loaded('intl');
             }
 
+            if ($HAS_BANKS === null) {
+                $HAS_BANKS = \class_exists(\Voku\PortableAsciiMappingData\BankMap::class);
+            }
+
+            $useIntl = $SUPPORT_INTL === true
+                &&
+                (
+                    $strict
+                    ||
+                    // without "voku/portable-ascii-mapping-data", intl replaces the banks
+                    !$HAS_BANKS
+                );
+
+            // The warm map holds single characters. Only the banks work like that: intl and the language
+            // maps (without the banks) have to see the original string first, because they also convert
+            // sequences, and an earlier call may have cached another result for one of the characters.
             $warmPathAlreadyApplied = false;
             if (
                 $unknown !== '?'
+                &&
+                $HAS_BANKS
+                &&
+                !$useIntl
                 &&
                 isset($WARM_MAPS[$unknownCacheKey])
                 &&
@@ -1410,10 +1433,8 @@ final class ASCII
                     $str = self::clean($str);
                 }
 
-                $hasBanks = self::hasTransliterationBanks();
-
                 if (
-                    !$hasBanks
+                    !$HAS_BANKS
                     &&
                     \preg_match('/[^\x00-\x7F]/', $str) === 1
                 ) {
@@ -1422,14 +1443,7 @@ final class ASCII
                 }
 
                 if (
-                    (
-                        $strict
-                        ||
-                        // without "voku/portable-ascii-mapping-data", intl replaces the banks
-                        !$hasBanks
-                    )
-                    &&
-                    $SUPPORT_INTL === true
+                    $useIntl
                     &&
                     // intl's rules leave ASCII unchanged: skip creating the transliterator (several ms per request)
                     // when the language maps already converted every character; a PCRE failure is not "ASCII only"
@@ -1483,7 +1497,7 @@ final class ASCII
 
                             $bank = $ord >> 8;
                             if (!isset($UTF8_TO_TRANSLIT[$bank])) {
-                                $UTF8_TO_TRANSLIT[$bank] = $hasBanks ? \Voku\PortableAsciiMappingData\BankMap::load(\sprintf('x%03x', $bank)) : [];
+                                $UTF8_TO_TRANSLIT[$bank] = $HAS_BANKS ? \Voku\PortableAsciiMappingData\BankMap::load(\sprintf('x%03x', $bank)) : [];
                             }
 
                             $bankPos = $ord & 255;
@@ -1513,6 +1527,11 @@ final class ASCII
 
                     // merge new entries into the warm map for future calls
                     if ($charMap !== []) {
+                        if ($unknown !== null && \preg_match('/' . self::$REGEX_ASCII . '/', $unknown) === 1) {
+                            // no warm map: the next call would apply it first and then convert or remove the fallback, too
+                            return \strtr($str, $charMap);
+                        }
+
                         if (isset($WARM_MAPS[$unknownCacheKey])) {
                             foreach ($charMap as $k => $v) {
                                 $WARM_MAPS[$unknownCacheKey][$k] = $v;
@@ -2070,21 +2089,6 @@ final class ASCII
     {
         // skipcq: PHP-A1001 - every caller passes a fixed file name from this class, never user input
         return include __DIR__ . '/data/' . $file . '.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
-    }
-
-    /**
-     * Whether "voku/portable-ascii-mapping-data" is installed. Applications can
-     * leave it out via "replace" in their root composer.json; resolved once.
-     */
-    private static function hasTransliterationBanks(): bool
-    {
-        static $HAS_BANKS = null;
-
-        if ($HAS_BANKS === null) {
-            $HAS_BANKS = \class_exists(\Voku\PortableAsciiMappingData\BankMap::class);
-        }
-
-        return $HAS_BANKS;
     }
 
     /**

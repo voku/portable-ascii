@@ -79,6 +79,21 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame('zhong wen', $result);
     }
 
+    /**
+     * @return void
+     */
+    public function testResultDoesNotDependOnEarlierCalls()
+    {
+        // the language maps know "L" + U+0302, but not U+0302 alone
+        ASCII::to_transliterate("\u{302}", '!');
+        static::assertSame('L', ASCII::to_transliterate("L\u{302}", '!'));
+
+        // intl turns the fullwidth sign into U+00A2, which only the language maps know
+        ASCII::to_transliterate("\u{FFE0}", '!');
+        static::assertSame('c', ASCII::to_transliterate("\u{A2}", '!'));
+        static::assertSame('c', ASCII::to_transliterate("\u{A2}", '!', true));
+    }
+
     public function testWhitespaceNormalisationStillApplies()
     {
         static::assertSame('a b c d', ASCII::to_transliterate("a\u{3000}b\u{1680}c\u{FFA0}d"));
