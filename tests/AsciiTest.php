@@ -1382,4 +1382,72 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame(' oneindig ', ASCII::to_ascii($str, 'nl', true, true));
         static::assertSame(' infinito ', ASCII::to_ascii($str, 'it', true, true));
     }
+
+    /**
+     * @dataProvider latinLettersOfLivingAlphabetsProvider
+     *
+     * @param string $str      <p>the string to convert</p>
+     * @param string $expected <p>the ASCII string</p>
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('latinLettersOfLivingAlphabetsProvider')]
+    public function testLatinLettersOfLivingAlphabetsAreNotDropped(string $str, string $expected)
+    {
+        foreach (['en', 'de', 'fr'] as $language) {
+            static::assertSame($expected, ASCII::to_ascii($str, $language), $language);
+            // the path of long strings
+            static::assertSame(\str_repeat('x', 65) . $expected, ASCII::to_ascii(\str_repeat('x', 65) . $str, $language), $language);
+        }
+
+        static::assertSame(\strtolower(\str_replace(' ', '-', $expected)), ASCII::to_slugify($str));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function latinLettersOfLivingAlphabetsProvider(): array
+    {
+        return [
+            'Hausa'                => ['ɗan Ɗan Ƙasa ƙasa ɓera Ƴar ƴar', 'dan Dan Kasa kasa bera Yar yar'],
+            'Ewe'                  => ['Eʋegbe Ʋegbe Ɖeka ɖeka Ƒe ƒe Ɣe ɣe', 'Evegbe Vegbe Deka deka Fe fe Ge ge'],
+            'Akan'                 => ['Ɔdɔ Ɛna ɛna', 'Odo Ena ena'],
+            'Bambara'              => ['Ɲama ɲama', 'Nama nama'],
+            'Kabiye'               => ['Ɩ ɩ', 'I i'],
+            'Kanuri'               => ['Kǝla Ǝ Ɍa aɍa', 'Kela E Ra ara'],
+            'Serer'                => ['ƈ Ƈ ƥ Ƥ ƭ Ƭ', 'c C p P t T'],
+            'Skolt Sami'           => ['ǩiõll ǥ Ǥ', 'kioll g G'],
+            'Jarai'                => ['Ƀôn ƀôn', 'Bon bon'],
+            'Croatian digraph'     => ['Ǆungla ǅungla ǆep', 'DZungla Dzungla dzep'],
+            'romanized Arabic'     => ['Ḥasan ḥasan Ḏ ḏ Ḫ ḫ', 'Hasan hasan D d H h'],
+            'romanized Indic'      => ['Mahābhārata Ṛgveda ṝ ḷ ṁ ṅ', 'Mahabharata Rgveda r l m n'],
+            'Irish, old spelling'  => ['Ḃ ḃ Ċ ċ Ḋ ḋ Ḟ ḟ Ṁ ṁ Ṗ ṗ', 'B b C c D d F f M m P p'],
+            'caron'                => ['Ǧ ǧ Ȟ ȟ ǰ', 'G g H h j'],
+        ];
+    }
+
+    /**
+     * @return void
+     */
+    public function testAccentedLatinLettersMatchTheirDecomposedForm()
+    {
+        if (!\class_exists(\Normalizer::class)) {
+            static::markTestSkipped('intl is not loaded');
+        }
+
+        $checked = 0;
+        for ($codePoint = 0xC0; $codePoint <= 0x212B; ++$codePoint) {
+            $char = (string) \json_decode(\sprintf('"\\u%04X"', $codePoint));
+            $decomposed = (string) \Normalizer::normalize($char, \Normalizer::FORM_D);
+            if (\preg_match('/^[A-Za-z]\p{Mn}+$/u', $decomposed) !== 1) {
+                continue;
+            }
+
+            ++$checked;
+            static::assertSame(ASCII::to_ascii($decomposed), ASCII::to_ascii($char), \sprintf('U+%04X', $codePoint));
+            static::assertSame(1, \preg_match('/^[A-Za-z]+$/', ASCII::to_ascii($char)), \sprintf('U+%04X', $codePoint));
+        }
+
+        static::assertGreaterThan(480, $checked);
+    }
 }
