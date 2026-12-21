@@ -1,6 +1,6 @@
 # Changelog
 
-### Unreleased
+### 3.1.0 (2026-12-21)
 
 - output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` no longer drop 213 Latin letters (voku/portable-ascii#208). 172 are accented letters such as `Ḥ`, `Ǩ` or `Ẇ`, which were only kept in their decomposed form, so "Ḥasan" gave "asan" or "Hasan" depending on how it was typed. 41 are letters of living alphabets, e.g. of Hausa, Fula, Serer, Ewe, Akan, Bambara, Kanuri and Skolt Sami: the slug of "ɗan" was "an" and is now "dan". No existing mapping changes. Slugs that contained such letters change when they are generated again.
 - fix: the result of `ASCII::to_transliterate()` no longer depends on earlier calls (voku/portable-ascii#209). With `$strict = true` and `ext-intl`, and without `voku/portable-ascii-mapping-data` also with `$strict = false`, characters that an earlier call had cached for the same `$unknown` were replaced before intl or the language maps saw the string. For example, strict "Ж" gave "Z", but "Zh" after a non-strict call, and `to_slugify()` with `$use_transliterate = true` changed later strict calls with `$unknown = null`. The default `$unknown = '?'` was not affected with the mapping data installed.
