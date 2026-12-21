@@ -555,13 +555,13 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     /**
      * @return void
      */
-    public function testFallbackThatIsNotAsciiStaysTheSame()
+    public function testFallbackStaysTheSame()
     {
         // the first call must not make the next one convert the fallback itself
-        foreach (['中' => '中', 'ä😀!' => 'ä😀!', '?' => '?', '!' => '!'] as $unknown => $expected) {
+        foreach (['中', 'ä😀!', "\x00", "\x01", "\x7F", "\t", "\n", '?', '!'] as $unknown) {
             for ($call = 1; $call <= 3; ++$call) {
                 foreach ([false, true] as $strict) {
-                    static::assertSame('Zha' . $expected . 'b', ASCII::to_transliterate('Жa😀b', $unknown, false), $unknown . ', call ' . $call);
+                    static::assertSame('Zha' . $unknown . 'b', ASCII::to_transliterate('Жa😀b', $unknown, false), \bin2hex($unknown) . ', call ' . $call);
                     ASCII::to_transliterate('中ä', $unknown, $strict);
                 }
             }

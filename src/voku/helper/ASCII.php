@@ -1527,8 +1527,8 @@ final class ASCII
 
                     // merge new entries into the warm map for future calls
                     if ($charMap !== []) {
-                        if ($unknown !== null && \preg_match('/[^\x00-\x7F]/', $unknown) === 1) {
-                            // no warm map: the next call would apply it first and then convert the fallback, too
+                        if ($unknown !== null && \preg_match('/' . self::$REGEX_ASCII . '/', $unknown) === 1) {
+                            // no warm map: the next call would apply it first and then convert or remove the fallback, too
                             return \strtr($str, $charMap);
                         }
 

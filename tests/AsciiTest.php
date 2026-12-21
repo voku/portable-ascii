@@ -951,15 +951,24 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $collisionTestKey = "\x00null";
 
-        static::assertSame($collisionTestKey, ASCII::to_transliterate('😀', $collisionTestKey, false));
+        // "null" and this string must not share their replacements, in any order
+        for ($call = 1; $call <= 2; ++$call) {
+            static::assertSame($collisionTestKey, ASCII::to_transliterate('😀', $collisionTestKey, false));
+            static::assertSame('😀Zh', ASCII::to_transliterate('😀Ж', null, false));
+        }
+
+        static::assertSame('[?]', ASCII::to_transliterate('😀', '[?]', false));
 
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('to_transliterate');
         $method->setAccessible(true);
 
         $warmMaps = $method->getStaticVariables()['WARM_MAPS'];
-        static::assertArrayHasKey("\x01" . $collisionTestKey, $warmMaps);
-        static::assertArrayNotHasKey($collisionTestKey . "\x01", $warmMaps);
+        static::assertArrayHasKey("\x01[?]", $warmMaps);
+        static::assertArrayNotHasKey('[?]', $warmMaps);
+        static::assertArrayNotHasKey("[?]\x01", $warmMaps);
+        // a fallback with a control character is not cached
+        static::assertArrayNotHasKey("\x01" . $collisionTestKey, $warmMaps);
     }
 
     public function testToAsciiWithUnsupportedChars()
