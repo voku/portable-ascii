@@ -521,12 +521,12 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     {
         $cold = [];
         foreach ([true, false] as $strict) {
-            $cold[(int) $strict] = ASCII::to_transliterate($str, 'cold' . (int) $strict . \md5($str), $strict);
+            $cold[(int) $strict] = ASCII::to_transliterate($str, 'cold' . (int) $strict . \bin2hex($str), $strict);
             // every character is known, so that the result is the same for each fallback
             static::assertStringNotContainsString('cold', $cold[(int) $strict]);
         }
 
-        foreach (['warm' . \md5($str), '!', '', null, '?'] as $unknown) {
+        foreach (['warm' . \bin2hex($str), '!', '', null, '?'] as $unknown) {
             foreach ([false, true] as $earlierStrict) {
                 ASCII::to_transliterate($earlier, $unknown, $earlierStrict);
 
