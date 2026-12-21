@@ -1674,12 +1674,22 @@ final class ASCII
         // the characters of short strings that used the map of long strings once
         static $SHORT_SEEN_ONCE = [];
         $isPrintableAscii = false;
+
+        // Unknown languages share the fallback index. charsArrayWithOneLanguage() normalizes the name again
+        // (e.g. "de-de-de" arrives here as "de_de" and still has a German map).
+        if (!isset(self::$ASCII_MAPS[$language])
+            && !isset(self::charsArray($replace_extra_symbols)[self::get_language($language)])) {
+            $language = '';
+        }
+
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
 
         if (!isset($REPLACE_HELPER_CACHE[$cacheKey])) {
             $langAll = self::getAsciiAllReplacementMap($replace_extra_symbols, $replace_single_chars_only);
 
-            $langSpecific = self::getAsciiLanguageReplacementMap($language, $replace_extra_symbols, $replace_single_chars_only);
+            $langSpecific = $language === ''
+                ? []
+                : self::getAsciiLanguageReplacementMap($language, $replace_extra_symbols, $replace_single_chars_only);
 
             if ($langSpecific === []) {
                 $REPLACE_HELPER_CACHE[$cacheKey] = $langAll;
@@ -2018,6 +2028,10 @@ final class ASCII
 
         static $LANGUAGE_CACHE = [];
         if (!isset($LANGUAGE_CACHE[$language])) {
+            if (\count($LANGUAGE_CACHE) >= 256) {
+                $LANGUAGE_CACHE = [];
+            }
+
             if (
                 \strpos($language, '_') === false
                 &&
