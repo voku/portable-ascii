@@ -63,6 +63,27 @@ final class AsciiReplaceMapCacheTest extends TestCase
         return $byFirstByte;
     }
 
+    public function testUnknownLanguagesShareTheFallbackIndex(): void
+    {
+        static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', ''));
+        $before = \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']);
+
+        for ($i = 0; $i < 32; ++$i) {
+            static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'zz-' . $i));
+        }
+
+        static::assertSame($before, \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']));
+        static::assertSame('Aepfel', ASCII::to_ascii('Äpfel', 'de-de-de'));
+    }
+
+    public function testLanguageCacheIsBounded(): void
+    {
+        for ($i = 0; $i < 257; ++$i) {
+            ASCII::to_ascii('Äpfel', 'unknown' . $i);
+            static::assertLessThanOrEqual(256, \count(self::staticVariables('get_language')['LANGUAGE_CACHE']));
+        }
+    }
+
     public function testLongStringMapLeavesOutAbsentKeysOfMoreThanOneCharacter(): void
     {
         $map = self::byFirstByte([
