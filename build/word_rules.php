@@ -10,11 +10,11 @@ $greekVowelPairs = [
     '/(?<=α|ε|η|ο|Α|Ε|Η|Ο)\xE1(?:\xBD[\x90-\x97\xBA\xBB]|\xBF[\xA0\xA1\xA6])/' => 'υ',
     // U+1F59, U+1F5B, U+1F5D, U+1F5F and U+1FE8 - U+1FEB
     '/(?<=Α|Ε|Η|Ο)\xE1(?:\xBD[\x99\x9B\x9D\x9F]|\xBF[\xA8-\xAB])/'                   => 'Υ',
-    // decomposed: combining marks, but not a diaeresis (U+0308)
-    '/(?<=(?:α|ε|η|ο|Α|Ε|Η|Ο)(?:υ|ύ)|(?:Α|Ε|Η|Ο)(?:Υ|Ύ))(?:\xCC[\x80-\x87\x89-\xBF]|\xCD[\x80-\xAF])+/' => '',
+    // decomposed: combining marks, but not a diaeresis (U+0308, or U+0344 with an accent)
+    '/(?<=(?:α|ε|η|ο|Α|Ε|Η|Ο)(?:υ|ύ)|(?:Α|Ε|Η|Ο)(?:Υ|Ύ))(?:\xCC[\x80-\x87\x89-\xBF]|\xCD[\x80-\x83\x85-\xAF])+/' => '',
     // a decomposed diaeresis
-    '/(?<=α|ε|η|ο|Α|Ε|Η|Ο)(?:υ|ύ)\xCC\x88/'                                      => 'ϋ',
-    '/(?<=Α|Ε|Η|Ο)(?:Υ|Ύ)\xCC\x88/'                                              => 'Ϋ',
+    '/(?<=α|ε|η|ο|Α|Ε|Η|Ο)(?:υ|ύ)(?:\xCC\x88|\xCD\x84)/'                                      => 'ϋ',
+    '/(?<=Α|Ε|Η|Ο)(?:Υ|Ύ)(?:\xCC\x88|\xCD\x84)/'                                              => 'Ϋ',
 ];
 
 /**

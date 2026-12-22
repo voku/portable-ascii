@@ -306,7 +306,7 @@ final class AsciiWordRulesTest extends TestCase
             self::assertSame('avrio', ASCII::to_ascii('α' . $upsilon . 'ριο'), $upsilon);
             self::assertSame('ourio', ASCII::to_ascii('ο' . $upsilon . 'ριο'), $upsilon);
         }
-        foreach (["ύ\u{0308}", "υ\u{0301}\u{0308}"] as $upsilon) {
+        foreach (["ύ\u{0308}", "υ\u{0301}\u{0308}", "υ\u{0344}", "υ\u{0313}\u{0344}"] as $upsilon) {
             self::assertSame('ayto', ASCII::to_ascii('α' . $upsilon . 'το'), $upsilon);
         }
         // code points without a character are no letters
