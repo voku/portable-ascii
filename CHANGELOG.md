@@ -1,5 +1,10 @@
 # Changelog
 
+### 3.1.1 (unreleased)
+
+- performance: Greek texts are faster again, with the same output. Since 3.1.0, the rule for "Θ" next to an upper-case letter took 25 µs instead of 0.5 µs on a text of 4,200 characters, and those for "Χ" and "Ψ" had the same problem. This also affected Greek text in the default language.
+- docs: `ASCII::to_filename()` keeps the case of the name, as its example now shows; the readme names the data package as the only dependency.
+
 ### 3.1.0 (2026-12-22)
 
 - output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` no longer drop 213 Latin letters (voku/portable-ascii#208). 172 are accented letters such as `Ḥ`, `Ǩ` or `Ẇ`, which were only kept in their decomposed form, so "Ḥasan" gave "asan" or "Hasan" depending on how it was typed. 41 are letters of living alphabets, e.g. of Hausa, Fula, Serer, Ewe, Akan, Bambara, Kanuri and Skolt Sami: the slug of "ɗan" was "an" and is now "dan". No existing mapping changes. Slugs that contained such letters change when they are generated again.
