@@ -577,6 +577,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['Hlukhiv', 'Глухів', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['Galagan', 'Ґалаґан', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['universitet', 'университет', ASCII::KAZAKH_LANGUAGE_CODE],
+            ['donishgoh', 'донишгоҳ', ASCII::TAJIK_LANGUAGE_CODE],
             ['univerzitni', 'univerzitní', ASCII::CZECH_LANGUAGE_CODE],
             ['besoegende', 'besøgende', ASCII::DANISH_LANGUAGE_CODE],
             ['Odwiedzajacy', 'Odwiedzający', ASCII::POLISH_LANGUAGE_CODE],
