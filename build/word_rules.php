@@ -39,15 +39,17 @@ $greekVowelPairs = [
 return [
     'parts' => [
         // an accented letter of ancient Greek (U+1F00 - U+1FFC, without the accents that are characters of their own)
-        'GREEK_EXTENDED_LETTER' => '\xE1[\xBC\xBD][\x80-\xBF]|\xE1\xBE[\x80-\xBC\xBE]|\xE1\xBF[\x82-\x8C\x90-\x9B\xA0-\xAC\xB2-\xBC]',
+        'GREEK_EXTENDED_LETTER' => '\xE1\xBC[\x80-\x95\x98-\x9D\xA0-\xBF]|\xE1\xBD[\x80-\x85\x88-\x8D\x90-\x97\x99\x9B\x9D\x9F-\xBD]'
+            . '|\xE1\xBE[\x80-\xB4\xB6-\xBC\xBE]|\xE1\xBF[\x82-\x84\x86-\x8C\x90-\x93\x96-\x9B\xA0-\xAC\xB2-\xB4\xB6-\xBC]',
         // a letter or a combining mark in ASCII or Greek
         'GREEK_WORD_LETTER'     => '[A-Za-z]|\xCE[\x86\x88-\xBF]|\xCF[\x80-\xBF]|\xCC[\x80-\xBF]|\xCD[\x80-\xAF]|{GREEK_EXTENDED_LETTER}',
-        // an upper-case letter in ASCII or Greek
-        'GREEK_UPPER_LETTER'    => '[A-Z]|\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]'
+        // an upper-case letter in Greek, and in ASCII or Greek
+        'GREEK_UPPER'           => '\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]'
             . '|\xE1\xBC[\x88-\x8F\x98-\x9D\xA8-\xAF\xB8-\xBF]|\xE1\xBD[\x88-\x8D\x99\x9B\x9D\x9F\xA8-\xAF]'
             . '|\xE1\xBE[\x88-\x8F\x98-\x9F\xA8-\xAF\xB8-\xBC]|\xE1\xBF[\x88-\x8C\x98-\x9B\xA8-\xAC\xB8-\xBC]',
-        // the same for a decomposed letter: the match starts after its combining marks ("\K")
-        'GREEK_UPPER_WITH_MARKS' => '(?<=Α|Ε|Η|Ι|Ο|Ρ|Υ|Ω)(?:\xCC[\x80-\xBF]|\xCD[\x80-\xAF])+\K',
+        'GREEK_UPPER_LETTER'    => '[A-Z]|{GREEK_UPPER}',
+        // after an upper-case Greek letter with combining marks: the match starts after its combining marks ("\K")
+        'GREEK_UPPER_WITH_MARKS' => '(?<={GREEK_UPPER})(?:\xCC[\x80-\xBF]|\xCD[\x80-\xAF])+\K',
         // ELOT 743: "αυ", "ευ", "ηυ" are "av", "ev", "iv" before a vowel or one of β γ δ ζ λ μ ν ρ
         'GREEK_BEFORE_V'        => 'α|ά|ε|έ|η|ή|ι|ί|ϊ|ΐ|ο|ό|υ|ύ|ϋ|ΰ|ω|ώ|β|γ|δ|ζ|λ|μ|ν|ρ|Α|Ά|Ε|Έ|Η|Ή|Ι|Ί|Ϊ|Ο|Ό|Υ|Ύ|Ϋ|Ω|Ώ|Β|Γ|Δ|Ζ|Λ|Μ|Ν|Ρ|{GREEK_EXTENDED_LETTER}',
         // Ukrainian: not after a letter or a mark, also not after a letter or a mark and an apostrophe

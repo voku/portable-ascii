@@ -314,10 +314,14 @@ final class AsciiWordRulesTest extends TestCase
             self::assertSame('ATO', ASCII::to_ascii('Α' . $unassigned . 'ΤΟ', 'el'));
             self::assertSame('Th', ASCII::to_ascii('Θ' . $unassigned, 'el'));
         }
+        foreach (["\u{1F16}", "\u{1F46}", "\u{1F5A}", "\u{1F7E}", "\u{1FB5}", "\u{1FC5}", "\u{1FD4}", "\u{1FF5}"] as $unassigned) {
+            self::assertSame('af', ASCII::to_ascii('αυ' . $unassigned, 'el'));
+        }
         // the letter before "Θ", "Χ" or "Ψ" is an upper-case one
         foreach (['ἈΘ' => "Α\u{0313}Θ", 'ἘΧ' => "Ε\u{0313}Χ", 'ἸΨ' => "Ι\u{0313}Ψ", 'ΑΫΘ' => "ΑΥ\u{0308}Θ", 'ΆΥΧ' => "Α\u{0301}ΥΧ", 'ῬΘ' => "Ρ\u{0314}Θ"] as $composed => $decomposed) {
             self::assertSame(ASCII::to_ascii($composed, 'el'), ASCII::to_ascii($decomposed, 'el'), $composed);
         }
+        self::assertSame('ATH ACH APS', ASCII::to_ascii("Ἀ\u{0301}Θ Ά\u{0313}Χ ᾼ\u{0301}Ψ", 'el'));
         self::assertSame('ATH ECH IPS AYTH AYCH', ASCII::to_ascii('ἈΘ ἘΧ ἸΨ ΑΫΘ ΆΥΧ', 'el'));
 
         foreach (['ΰ', 'ῢ', "\u{1FE3}", 'ῧ'] as $upsilon) {
