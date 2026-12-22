@@ -1,0 +1,68 @@
+name: Benchmark
+
+# What does a pull request cost, or save, in real use? Compares its base with the merge of the pull request (the default
+# checkout, so that the base has no commits that the other side lacks) on real texts, with the benchmark
+# of voku/portable-ascii-benchmark ("regression/"), on the oldest and the newest PHP version. The result is in the
+# summary of each job, also which calls give a different result; a slower result does not fail the job. More PHP
+# versions: the workflow "Regression benchmark" there.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Ref to compare with'
+        required: false
+        default: 'master'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'src/**'
+      - 'composer.json'
+      - '.github/workflows/benchmark.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Benchmark, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.1', '8.5']
+    steps:
+      - name: Checkout head (merged into the base)
+        uses: actions/checkout@v7
+        with:
+          path: head
+          persist-credentials: false
+
+      - name: Checkout base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || inputs.base || 'master' }}
+          path: base
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: opcache
+          coverage: none
+          tools: composer
+
+      - name: Compare
+        uses: voku/portable-ascii-benchmark/regression@6b011528f2d332a6aec334128a6ab23f84248081
+        with:
+          base: base
+          head: head
+          # as in production, the first pass finds the compiled data files in OPcache
+          php-args: '-d opcache.enable_cli=1 -d opcache.file_cache=/tmp -d opcache.file_cache_only=1 -d opcache.file_update_protection=0'

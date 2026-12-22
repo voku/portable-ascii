@@ -114,9 +114,15 @@ return [
             '/(?<=Α|Ε|Η)(?:Υ|Ύ)(?={GREEK_BEFORE_V})/'                                    => 'V',
             '/(?<!{GREEK_WORD_LETTER})μπ|μπ(?!{GREEK_WORD_LETTER})/'                   => 'b',
             '/(?<!{GREEK_WORD_LETTER})Μ(?:π|Π)|ΜΠ(?!{GREEK_WORD_LETTER})/'             => 'B',
-            '/Θ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})Θ|{GREEK_UPPER_WITH_MARKS}Θ/'                   => 'TH',
-            '/(?<!Γ)Χ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})(?<!Γ)Χ|{GREEK_UPPER_WITH_MARKS}Χ/'       => 'CH',
-            '/Ψ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})Ψ|{GREEK_UPPER_WITH_MARKS}Ψ/'                   => 'PS',
+            // two rules per letter: PCRE searches for the first bytes of a match, so one rule for both, where a match
+            // starts with a combining mark or the letter, is up to 50 times slower. The rule with the marks comes first:
+            // after the other one, the letter before the marks could already be "TH"
+            '/{GREEK_UPPER_WITH_MARKS}Θ/'                                                => 'TH',
+            '/Θ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})Θ/'                     => 'TH',
+            '/{GREEK_UPPER_WITH_MARKS}Χ/'                                                => 'CH',
+            '/(?<!Γ)Χ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})(?<!Γ)Χ/'         => 'CH',
+            '/{GREEK_UPPER_WITH_MARKS}Ψ/'                                                => 'PS',
+            '/Ψ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})Ψ/'                     => 'PS',
         ],
         // Greeklish has the vowel pairs in its map
         'el__greeklish' => $greekVowelPairs,
