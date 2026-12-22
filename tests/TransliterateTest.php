@@ -109,6 +109,9 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame("X\n", ASCII::to_transliterate("😀\n", 'X', false));
     }
 
+    /**
+     * Whitespace, typographic punctuation and control characters are cleaned up.
+     */
     public function testCleanupOfTransliterationInput()
     {
         $rc = new \ReflectionClass(ASCII::class);
@@ -121,6 +124,9 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame('xy', $method->invoke(null, "x\x01y"));
     }
 
+    /**
+     * U+1680, U+3000 and U+FFA0 do not start with 0xC2 or 0xE2.
+     */
     public function testCleanupOfWhitespaceWithOtherLeadingBytes()
     {
         $rc = new \ReflectionClass(ASCII::class);

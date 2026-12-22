@@ -28,6 +28,9 @@ final class TransliterationWhitespaceCompatibilityTest extends TestCase
         }
     }
 
+    /**
+     * The same as for the default "$unknown", in the first call and in later ones.
+     */
     public function testExplicitFallbackPreservesUnicodeWhitespace(): void
     {
         foreach (["\u{FFA0}", "\u{1680}", "\u{3000}"] as $index => $whitespace) {
