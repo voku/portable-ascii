@@ -1089,7 +1089,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * A name with a region has the map of the language, if the region has none of its own (voku/portable-ascii#222).
+     * ASCII::NAMES_WITH_UNDERSCORE is a copy of the names in the maps.
      */
     public function testTheNamesWithOneUnderscoreAreTheOnesOfTheMaps(): void
     {
@@ -1101,6 +1101,9 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         self::assertEqualsCanonicalizing(\array_values($names), \array_keys($expected));
     }
 
+    /**
+     * A name with a region has the map of the language, if the region has none of its own (voku/portable-ascii#222).
+     */
     public function testLanguageWithARegionUsesTheMapOfTheLanguage()
     {
         $cases = [
@@ -1146,6 +1149,45 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             ASCII::charsArray(true)['latin_symbols'],
             ASCII::charsArrayWithOneLanguage('latin_symbols', true, false)
         );
+    }
+
+    /**
+     * With a region that has no map of its own, characters without a mapping are transliterated, not removed.
+     */
+    public function testLanguageWithARegionKeepsOtherScripts()
+    {
+        $cases = [
+            ['en_US', '北京', 'Bei Jing ', 'bei-jing'],
+            ['en-GB', 'Москва 北京', 'Moskva Bei Jing ', 'moskva-bei-jing'],
+            ['uk_UA', 'Київ 北京', 'Kyiv Bei Jing ', 'kyiv-bei-jing'],
+            ['da_DK', 'Ærø 北京', 'Aeroe Bei Jing ', 'aeroe-bei-jing'],
+            ['de_DE.UTF-8', 'Größe 北京', 'Groesse Bei Jing ', 'groesse-bei-jing'],
+            // the language itself, also as "de_DE", and a region with a map of its own
+            ['en', '北京', '', ''],
+            ['uk', 'Київ 北京', 'Kyiv ', 'kyiv'],
+            ['de', 'Größe 北京', 'Groesse ', 'groesse'],
+            ['de_DE', 'Größe 北京', 'Groesse ', 'groesse'],
+            ['de-de', 'Größe 北京', 'Groesse ', 'groesse'],
+            ['de_AT', 'Größe 北京', 'Groesse ', 'groesse'],
+        ];
+        // the values of "voku/portable-ascii-mapping-data"
+        if (!\class_exists(\Voku\PortableAsciiMappingData\BankMap::class)) {
+            static::markTestSkipped('"voku/portable-ascii-mapping-data" is not installed');
+        }
+
+        foreach ($cases as [$language, $str, $expected, $slug]) {
+            static::assertSame($expected, ASCII::to_ascii($str, $language), $language);
+            static::assertSame($slug, ASCII::to_slugify($str, '-', $language), $language);
+            // a long string, and one with a malformed byte
+            $long = \str_repeat('x', 64);
+            static::assertSame($long . $expected, ASCII::to_ascii($long . $str, $language), $language);
+            static::assertSame($expected, ASCII::to_ascii("\xFF" . $str, $language), $language);
+            static::assertSame($expected, ASCII::to_ascii($str . "\xFF", $language), $language);
+        }
+
+        // short and long strings have the same result
+        static::assertSame('TH', ASCII::to_ascii('Þ', 'en_US'));
+        static::assertSame($long . 'TH', ASCII::to_ascii($long . 'Þ', 'en_US'));
     }
 
     public function testGetLanguageEmptyInputDoesNotPopulateCache()

@@ -332,6 +332,10 @@ en, en_GB, or en-GB. For example, passing "de" results in "äöü" mapping
 to "aeoeue" rather than "aou" as in other languages. Malformed UTF-8 byte
 sequences are removed, the valid characters around them are converted.
 
+A name with a region that has no map of its own (e.g. "en_US" or "uk_UA", but
+not "de_AT" or "de_DE") uses the map of the language, and
+ASCII::to_transliterate() for the characters that the map does not have.
+
 EXAMPLE: <code>
 ASCII::to_ascii('�Düsseldorf�', 'en'); // Dusseldorf
 </code>

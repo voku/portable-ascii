@@ -1041,6 +1041,10 @@ final class ASCII
      * to "aeoeue" rather than "aou" as in other languages. Malformed UTF-8 byte
      * sequences are removed, the valid characters around them are converted.
      *
+     * A name with a region that has no map of its own (e.g. "en_US" or "uk_UA", but
+     * not "de_AT" or "de_DE") uses the map of the language, and
+     * ASCII::to_transliterate() for the characters that the map does not have.
+     *
      * EXAMPLE: <code>
      * ASCII::to_ascii('�Düsseldorf�', 'en'); // Dusseldorf
      * </code>
@@ -1086,8 +1090,15 @@ final class ASCII
             return $str;
         }
 
+        $languageName = $language;
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
+
+        // "en_US" or "uk_UA", not "en", "de-AT" or "de_DE": only the language has a map, so the characters without a
+        // mapping are transliterated as in a language without a map
+        $isRegionOnly = $languageName !== $language
+            &&
+            !\in_array(\str_replace('-', '_', \strtolower($languageName)), [$language, $language . '_' . $language], true);
 
         // the input of the word rules (null: the rules did not run; else valid UTF-8): for the default language these are
         // the Greek rules, which can replace all its Greek letters (e.g. "μπ" at the end of a word), so the check for
@@ -1139,7 +1150,7 @@ final class ASCII
 
             if ($isValidUtf8) {
                 self::prepareAsciiMaps();
-                if (!isset(self::$ASCII_MAPS[$language])) {
+                if ($isRegionOnly || !isset(self::$ASCII_MAPS[$language])) {
                     $use_transliterate = true;
                 }
 
@@ -1182,7 +1193,7 @@ final class ASCII
         if ($wordRulesInput === null && \preg_match('//u', $str) !== 1) {
             return self::to_ascii(
                 self::clean($str, false, false, false, false),
-                $language,
+                $languageName,
                 $remove_unsupported_chars,
                 $replace_extra_symbols,
                 $use_transliterate,
@@ -1191,7 +1202,7 @@ final class ASCII
         }
 
         self::prepareAsciiMaps();
-        if (!isset(self::$ASCII_MAPS[$language])) {
+        if ($isRegionOnly || !isset(self::$ASCII_MAPS[$language])) {
             $use_transliterate = true;
         }
 
@@ -1199,9 +1210,12 @@ final class ASCII
         // to_transliterate() avoids an expensive replacement-map pass that
         // rarely contributes useful substitutions for non-Latin long strings.
         // Greek letters need the map: the default language reads them as "el" does ("αυτός" is "aftos", not "autos");
-        // other characters with the same lead bytes (Coptic, Greek symbols, U+0387) keep this path
+        // other characters with the same lead bytes (Coptic, Greek symbols, U+0387) keep this path. Not for "en_US": it
+        // would have other results for short and long strings (e.g. "Þ").
         if (
             $use_transliterate
+            &&
+            !$isRegionOnly
             &&
             !$replace_extra_symbols
             &&
