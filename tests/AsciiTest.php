@@ -1482,10 +1482,17 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
                 }
 
                 foreach ($languages as $language) {
-                    // a language can have a value of its own for the composed form (e.g. "ї" in Ukrainian)
-                    if (ASCII::to_ascii($char, $language) === '') {
-                        static::assertSame('', ASCII::to_ascii($decomposed, $language), \sprintf('U+%04X %s', $codePoint, $language));
+                    if ($language === 'ru__passport_2013' && ($char === 'Ї' || $char === 'ї')) {
+                        // the passport table leaves out "і", but not the Ukrainian letter "ї"
+                        continue;
                     }
+
+                    // the values can differ (e.g. "ї" in Ukrainian), but only both forms can be left out
+                    static::assertSame(
+                        ASCII::to_ascii($char, $language) === '',
+                        ASCII::to_ascii($decomposed, $language) === '',
+                        \sprintf('U+%04X %s', $codePoint, $language)
+                    );
                 }
 
                 ++$checked;
