@@ -512,7 +512,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['Turkmen', 'Түркмен', ASCII::TURKMEN_LANGUAGE_CODE],
             ['aithy', 'ไทย', ASCII::THAI_LANGUAGE_CODE],
             ['pSto', 'پښتو', ASCII::PASHTO_LANGUAGE_CODE],
-            ['odd\'iaa', 'ଓଡ଼ିଆ', ASCII::ORIYA_LANGUAGE_CODE],
+            ['orriaa', 'ଓଡ଼ିଆ', ASCII::ORIYA_LANGUAGE_CODE],
             ['Mongol xel', 'Монгол хэл', ASCII::MONGOLIAN_LANGUAGE_CODE],
             ['hangugeo', '한국어', ASCII::KOREAN_LANGUAGE_CODE],
             ['Kyrgyzca', 'Кыргызча', ASCII::KIRGHIZ_LANGUAGE_CODE],

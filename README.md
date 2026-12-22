@@ -181,7 +181,7 @@ echo $array['orig'][$tmpKey]; // 'ё'
 </code>
 
 **Parameters:**
-- `string $language [optional] <p>Language of the source string e.g.: en, de_at, or de-ch. (default is 'en') | ASCII::*_LANGUAGE_CODE</p>`
+- `string $language [optional] <p>Language of the source string e.g.: en, de_at, or de-ch. A region without a map of its own has the map of the language, e.g. "uk" for "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>`
 - `bool $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " pound ".</p>`
 - `bool $asOrigReplaceArray [optional] <p>TRUE === return {orig: list<string>, replace: list<string>} array</p>`
 
@@ -332,13 +332,17 @@ en, en_GB, or en-GB. For example, passing "de" results in "äöü" mapping
 to "aeoeue" rather than "aou" as in other languages. Malformed UTF-8 byte
 sequences are removed, the valid characters around them are converted.
 
+A name with a region that has no map of its own (e.g. "en_US" or "uk_UA", but
+not "de_AT" or "de_DE") uses the map of the language, and
+ASCII::to_transliterate() for the characters that the map does not have.
+
 EXAMPLE: <code>
 ASCII::to_ascii('�Düsseldorf�', 'en'); // Dusseldorf
 </code>
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `string $language [optional] <p>Language of the source string. (default is 'en') | ASCII::*_LANGUAGE_CODE</p>`
+- `string $language [optional] <p>Language of the source string, also with a region, e.g. "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>`
 - `bool $remove_unsupported_chars [optional] <p>Whether to remove the unsupported characters.</p>`
 - `bool $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " pound * ".</p>`
 - `bool $use_transliterate [optional] <p>Use ASCII::to_transliterate() for unknown chars.</p>`
@@ -399,7 +403,7 @@ Converts a string into a URL-friendly slug.
 **Parameters:**
 - `string $str <p>The string input.</p>`
 - `string $separator [optional] <p>The string used to replace whitespace.</p>`
-- `string $language [optional] <p>Language of the source string. (default is 'en') | ASCII::*_LANGUAGE_CODE</p>`
+- `string $language [optional] <p>Language of the source string, also with a region, e.g. "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>`
 - `array<string, string> $replacements [optional] <p>A map of replaceable strings.</p>`
 - `bool $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " * pound ".</p>`
 - `bool $use_str_to_lower [optional] <p>Use "string to lower" for the input.</p>`

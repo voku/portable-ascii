@@ -212,7 +212,8 @@ final class AsciiKurdishTest extends TestCase
             if (
                 \preg_match('/^[\x{0600}-\x{06FF}]{2,}$/u', $key) === 1
                 &&
-                \preg_match('/[ەێۆڵڕڤھۊ]/u', $key) !== 1
+                // (a letter with a hamza, U+0654, is one letter)
+                \preg_match('/[ەێۆڵڕڤھۊ\x{0654}]/u', $key) !== 1
             ) {
                 $sequences[] = $key;
             }

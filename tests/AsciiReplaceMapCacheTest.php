@@ -82,11 +82,10 @@ final class AsciiReplaceMapCacheTest extends TestCase
         static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'nl'));
         $before = \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']);
 
-        // these names need to be normalized twice, e.g. "d-d-de" -> "d_de" -> "de"
-        foreach (['d-d-de', 'de-e-e', 'de-de-de', 'DE-de-DE_DE'] as $language) {
+        foreach (['DE', 'de_DE', 'de-LU', 'de-de-de', 'DE-de-DE_DE', 'de_DE.UTF-8'] as $language) {
             static::assertSame('Aepfel mp', ASCII::to_ascii('Äpfel μπ', $language), $language);
         }
-        static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'n-n-nl'));
+        static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'nl_BE'));
 
         static::assertSame($before, \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']));
     }
@@ -368,15 +367,18 @@ final class AsciiReplaceMapCacheTest extends TestCase
         // build/generate_data.php writes them; a short string only builds the sequences of 3-5 characters that continue one
         $dataDir = __DIR__ . '/../src/voku/helper/data/';
         $expected = [];
-        foreach (['ascii_by_languages', 'ascii_extras_by_languages'] as $file) {
-            foreach (include $dataDir . $file . '.php' as $map) {
-                foreach ($map as $key => $unused) {
-                    $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);
-                    static::assertIsArray($chars);
-                    static::assertLessThanOrEqual(5, \count($chars), (string) $key);
-                    for ($length = 2; $length < \count($chars); ++$length) {
-                        $expected[\implode('', \array_slice($chars, 0, $length))] = true;
-                    }
+        $maps = \array_merge(
+            \array_values(include $dataDir . 'ascii_by_languages.php'), // NOSONAR: include returns the data array
+            \array_values(include $dataDir . 'ascii_extras_by_languages.php'), // NOSONAR: include returns the data array
+            [include $dataDir . 'ascii_all_languages.php'] // NOSONAR: include returns the data array
+        );
+        foreach ($maps as $map) {
+            foreach ($map as $key => $unused) {
+                $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);
+                static::assertIsArray($chars);
+                static::assertLessThanOrEqual(5, \count($chars), (string) $key);
+                for ($length = 2, $count = \count($chars); $length < $count; ++$length) {
+                    $expected[\implode('', \array_slice($chars, 0, $length))] = true;
                 }
             }
         }

@@ -33,6 +33,16 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame('namaste', ASCII::to_transliterate('नमस्ते'));
     }
 
+    /**
+     * Without the banks, the language maps have the decomposed letters, and intl composes the others.
+     */
+    public function testDecomposedLettersHaveTheSameResult()
+    {
+        static::assertSame('baRi', ASCII::to_transliterate("ব\u{09BE}\u{09A1}\u{09BC}\u{09BF}"));
+        static::assertSame(ASCII::to_transliterate('が'), ASCII::to_transliterate("\u{304B}\u{3099}"));
+        static::assertSame(ASCII::to_ascii('が', 'ja'), ASCII::to_ascii("\u{304B}\u{3099}", 'ja'));
+    }
+
     public function testIntlOrUnknownForTheRest()
     {
         if (\extension_loaded('intl')) {

@@ -265,6 +265,42 @@ final class ASCII
     private const GREEK_ACCENTED_VOWEL_PAIR = '(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF])\xE1(?:\xBD[\x90-\x9F\xBA\xBB]|\xBF[\xA0\xA1\xA6\xA8-\xAB])|(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5]))[\xCC\xCD]';
 
     /**
+     * The names in the maps with one underscore. For all others, a part after "_" is a region or script without a map of
+     * its own (see ASCII::get_language()). The list avoids to load the maps for the name.
+     */
+    private const NAMES_WITH_UNDERSCORE = [
+        self::GERMAN_AUSTRIAN_LANGUAGE_CODE    => true,
+        self::GERMAN_SWITZERLAND_LANGUAGE_CODE => true,
+        self::FRENCH_AUSTRIAN_LANGUAGE_CODE    => true,
+        self::FRENCH_SWITZERLAND_LANGUAGE_CODE => true,
+        'currency_short'                       => true,
+        'latin_symbols'                        => true,
+    ];
+
+    /**
+     * Matches every string with a decomposed letter of data/ascii_compositions.php (generated from
+     * build/compositions.php), so that ASCII::to_transliterate() only loads and uses the list where it is needed; a test
+     * compares it with the list. It is written in bytes and starts with a byte that is rare in the text of the script, not
+     * with the first byte of its letters: "\xE0" is a part of every Hindi letter. That makes it 3 times faster there.
+     */
+    private const DECOMPOSED_LETTER_RX = '/'
+        // the sign nukta: Bengali, Gurmukhi and Odia; Devanagari
+        . '\xBC(?<=\xE0[\xA6\xA8\xAC]\xBC|[\xA8\xB0\xB3]\xE0\xA4\xBC)'
+        // Japanese: U+3099, U+309A; half-width: U+FF9E, U+FF9F
+        . '|(?<=\xE3\x82)[\x99\x9A]|\xEF\xBE[\x9E\x9F]'
+        // Cyrillic with U+0300, U+0301, U+0306 or U+0308; Arabic script: U+0653 - U+0655
+        . '|\xCC[\x80\x81\x86\x88](?<=[\xD0\xD1][\x80-\xBF]..)|(?<=\xD9)[\x93-\x95]'
+        . '|(?<=\xE0)(?:'
+        // vowel signs (if the mark is also a letter of its own, with the first part): Bengali, Odia, Tamil
+        . '\xA7\x87\xE0(?:\xA6\xBE|\xA7\x97)|\xAD(?:[\x96\x97]|\x87\xE0\xAC\xBE)|\xAF(?:\x97|[\x86\x87]\xE0\xAE\xBE)'
+        // Telugu, Kannada, Malayalam, Sinhala
+        . '|\xB1\x96|\xB3(?:[\x95\x96]|\x86\xE0\xB3\x82)|\xB5(?:\x97|[\x86\x87]\xE0\xB4\xBE)|\xB7\x99\xE0\xB7[\x8A\x8F\x9F]'
+        . ')'
+        // Burmese
+        . '|\xAE(?<=\xE1\x80\xA5\xE1\x80\xAE)'
+        . '/s';
+
+    /**
      * Strings of up to 64 bytes with more non-ASCII characters use the replacement map of long strings, if it has at
      * most 256 entries.
      */
@@ -407,8 +443,9 @@ final class ASCII
      * echo $array['orig'][$tmpKey]; // 'ё'
      * </code>
      *
-     * @param string $language              [optional] <p>Language of the source string e.g.: en, de_at, or de-ch.
-     *                                      (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
+     * @param string $language              [optional] <p>Language of the source string e.g.: en, de_at, or de-ch. A
+     *                                      region without a map of its own has the map of the language, e.g. "uk"
+     *                                      for "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
      * @param bool   $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " pound ".</p>
      * @param bool   $asOrigReplaceArray    [optional] <p>TRUE === return {orig: list<string>, replace: list<string>}
      *                                      array</p>
@@ -1004,13 +1041,17 @@ final class ASCII
      * to "aeoeue" rather than "aou" as in other languages. Malformed UTF-8 byte
      * sequences are removed, the valid characters around them are converted.
      *
+     * A name with a region that has no map of its own (e.g. "en_US" or "uk_UA", but
+     * not "de_AT" or "de_DE") uses the map of the language, and
+     * ASCII::to_transliterate() for the characters that the map does not have.
+     *
      * EXAMPLE: <code>
      * ASCII::to_ascii('�Düsseldorf�', 'en'); // Dusseldorf
      * </code>
      *
      * @param string    $str                       <p>The input string.</p>
-     * @param string    $language                  [optional] <p>Language of the source string.
-     *                                             (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
+     * @param string    $language                  [optional] <p>Language of the source string, also with a region,
+     *                                             e.g. "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
      * @param bool      $remove_unsupported_chars  [optional] <p>Whether to remove the
      *                                             unsupported characters.</p>
      * @param bool      $replace_extra_symbols     [optional]  <p>Add some more replacements e.g. "£" with " pound
@@ -1049,8 +1090,15 @@ final class ASCII
             return $str;
         }
 
+        $languageName = $language;
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
+
+        // "en_US" or "uk_UA", not "en", "de-AT" or "de_DE": only the language has a map, so the characters without a
+        // mapping are transliterated as in a language without a map
+        $isRegionOnly = $languageName !== $language
+            &&
+            !\in_array(\str_replace('-', '_', \strtolower($languageName)), [$language, $language . '_' . $language], true);
 
         // the input of the word rules (null: the rules did not run; else valid UTF-8): for the default language these are
         // the Greek rules, which can replace all its Greek letters (e.g. "μπ" at the end of a word), so the check for
@@ -1102,7 +1150,7 @@ final class ASCII
 
             if ($isValidUtf8) {
                 self::prepareAsciiMaps();
-                if (!isset(self::$ASCII_MAPS[$language])) {
+                if ($isRegionOnly || !isset(self::$ASCII_MAPS[$language])) {
                     $use_transliterate = true;
                 }
 
@@ -1145,7 +1193,7 @@ final class ASCII
         if ($wordRulesInput === null && \preg_match('//u', $str) !== 1) {
             return self::to_ascii(
                 self::clean($str, false, false, false, false),
-                $language,
+                $languageName,
                 $remove_unsupported_chars,
                 $replace_extra_symbols,
                 $use_transliterate,
@@ -1154,7 +1202,7 @@ final class ASCII
         }
 
         self::prepareAsciiMaps();
-        if (!isset(self::$ASCII_MAPS[$language])) {
+        if ($isRegionOnly || !isset(self::$ASCII_MAPS[$language])) {
             $use_transliterate = true;
         }
 
@@ -1162,9 +1210,12 @@ final class ASCII
         // to_transliterate() avoids an expensive replacement-map pass that
         // rarely contributes useful substitutions for non-Latin long strings.
         // Greek letters need the map: the default language reads them as "el" does ("αυτός" is "aftos", not "autos");
-        // other characters with the same lead bytes (Coptic, Greek symbols, U+0387) keep this path
+        // other characters with the same lead bytes (Coptic, Greek symbols, U+0387) keep this path. Not for "en_US": it
+        // would have other results for short and long strings (e.g. "Þ").
         if (
             $use_transliterate
+            &&
+            !$isRegionOnly
             &&
             !$replace_extra_symbols
             &&
@@ -1262,8 +1313,9 @@ final class ASCII
      *
      * @param string                $str                   <p>The string input.</p>
      * @param string                $separator             [optional] <p>The string used to replace whitespace.</p>
-     * @param string                $language              [optional] <p>Language of the source string.
-     *                                                     (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
+     * @param string                $language              [optional] <p>Language of the source string, also with a
+     *                                                     region, e.g. "uk_UA". (default is 'en') |
+     *                                                     ASCII::*_LANGUAGE_CODE</p>
      * @param array<string, string> $replacements          [optional] <p>A map of replaceable strings.</p>
      * @param bool                  $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with "
      *                                                     pound ".</p>
@@ -1386,6 +1438,8 @@ final class ASCII
 
         static $HAS_BANKS = null;
 
+        static $COMPOSITIONS = null;
+
         /** @var array<string, string|false> */
         static $TRANSLIT_CHAR_CACHE = [];
         /** @var array<string, array<string, string>> */
@@ -1400,6 +1454,33 @@ final class ASCII
         }
 
         if (\preg_match('/' . self::$REGEX_ASCII . '/', $str) !== 0) {
+            // the banks convert character by character, so letters in several characters are composed first
+            if (
+                (
+                    !isset($str[64])
+                    ||
+                    // in a long string, the search for bytes of these scripts is up to 13 times faster
+                    \strpos($str, "\xE3\x82") !== false
+                    ||
+                    \strpos($str, "\xEF\xBE") !== false
+                    ||
+                    \strpos($str, "\xCC") !== false
+                    ||
+                    \strpos($str, "\xD9") !== false
+                    ||
+                    \strpos($str, "\xE0") !== false
+                    ||
+                    \strpos($str, "\xE1\x80") !== false
+                )
+                &&
+                \preg_match(self::DECOMPOSED_LETTER_RX, $str) === 1
+            ) {
+                if ($COMPOSITIONS === null) {
+                    $COMPOSITIONS = self::getData('ascii_compositions');
+                }
+                $str = \strtr($str, $COMPOSITIONS);
+            }
+
             // Prefix the cache key so unknown=null does not collide with an
             // explicit fallback string such as "\x00".
             $unknownCacheKey = $unknown === null
@@ -1650,13 +1731,18 @@ final class ASCII
         $wordRulesInput = $str;
 
         // The Kurdish rules and letter sequences (see build/generate_ckb_sequences.php) need the Kurdish letters, not
-        // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")
+        // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A"); and the composed
+        // letters "ئ" and "ؤ", not "ي" and "و" with U+0654 ("\xD9\x94")
         if (
             $language === self::CENTRAL_KURDISH_LANGUAGE_CODE
             &&
-            \preg_match('/\xD9[\x83\x89\x8A]/', $str)
+            \preg_match('/\xD9[\x83\x89\x8A\x94]/', $str)
         ) {
-            $str = \str_replace(['ي', 'ى', 'ك'], ['ی', 'ی', 'ک'], $str);
+            $str = \str_replace(
+                ["ي\u{0654}", "و\u{0654}", 'ي', 'ى', 'ك'],
+                ['ئ', 'ؤ', 'ی', 'ی', 'ک'],
+                $str
+            );
         }
 
         // the Ukrainian rules need the composed letters "й" and "ї", not "и" + U+0306 ("\xCC\x86") and "і" + U+0308
@@ -1718,14 +1804,13 @@ final class ASCII
         static $SHORT_SEEN_ONCE = [];
         $isPrintableAscii = false;
 
-        // One index per language: charsArrayWithOneLanguage() normalizes the name again (e.g. "de-de-de" arrives here
-        // as "de_de" and still has the German map), and unknown languages share the fallback index.
-        if (!isset(self::$ASCII_MAPS[$language])) {
-            $language = self::get_language($language);
-            /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
-            if (!isset(self::charsArray($replace_extra_symbols)[$language])) {
-                $language = '';
-            }
+        // unknown languages share the fallback index
+        if (
+            !isset(self::$ASCII_MAPS[$language])
+            &&
+            !isset(self::charsArray($replace_extra_symbols)[$language])
+        ) {
+            $language = '';
         }
 
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
@@ -2061,14 +2146,15 @@ final class ASCII
      *
      * e.g.: de_at -> de_at
      *       de_DE -> de
-     *       DE_DE -> de
      *       de-de -> de
+     *       uk_UA -> uk
+     *       sr_Latn_RS -> sr
      *
      * @return string
      */
     private static function get_language(string $language)
     {
-        // a longer name is never a known language, and the regex below would take quadratic time for it
+        // a longer name is never a known language
         if ($language === '' || isset($language[255])) {
             return '';
         }
@@ -2079,20 +2165,16 @@ final class ASCII
                 $LANGUAGE_CACHE = [];
             }
 
-            if (
-                \strpos($language, '_') === false
-                &&
-                \strpos($language, '-') === false
-            ) {
-                $LANGUAGE_CACHE[$language] = \strtolower($language);
-            } else {
-                $language_tmp = \str_replace('-', '_', \strtolower($language));
+            $name = \str_replace('-', '_', \strtolower($language));
 
-                $regex = '/(?<first>[a-z]+)_\g{first}/';
-
-                $normalizedLanguage = \preg_replace($regex, '$1', $language_tmp);
-                $LANGUAGE_CACHE[$language] = $normalizedLanguage ?? $language_tmp;
+            // A region (or a script) without a map of its own: the map of the language, e.g. "uk" for "uk_UA",
+            // "sr_Latn_RS" is "sr" and "de_AT.UTF-8" is "de_at". Two underscores are a variant of the language (e.g.
+            // "ru__passport_2013") and stay.
+            if (\preg_match('/^(([a-z]+)_[a-z0-9]+)/', $name, $matches) === 1) {
+                $name = isset(self::NAMES_WITH_UNDERSCORE[$matches[1]]) ? $matches[1] : $matches[2];
             }
+
+            $LANGUAGE_CACHE[$language] = $name;
         }
 
         return $LANGUAGE_CACHE[$language];
