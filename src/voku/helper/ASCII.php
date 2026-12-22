@@ -260,7 +260,7 @@ final class ASCII
      * U+1F5F, U+1F7A, U+1F7B, U+1FE0, U+1FE1, U+1FE6, U+1FE8 - U+1FEB) or with a combining mark (U+0300 - U+036F), as
      * bytes for a regex.
      */
-    private const GREEK_ACCENTED_VOWEL_PAIR = '(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF])\xE1(?:\xBD[\x90-\x9F\xBA\xBB]|\xBF[\xA0\xA1\xA6\xA8-\xAB])|(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF](?:\xCF\x85|\xCE\xA5))[\xCC\xCD]';
+    private const GREEK_ACCENTED_VOWEL_PAIR = '(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF])\xE1(?:\xBD[\x90-\x9F\xBA\xBB]|\xBF[\xA0\xA1\xA6\xA8-\xAB])|(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5]))[\xCC\xCD]';
 
     /**
      * Strings of up to 64 bytes with more non-ASCII characters use the replacement map of long strings, if it has at

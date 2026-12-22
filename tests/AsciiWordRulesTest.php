@@ -301,6 +301,25 @@ final class AsciiWordRulesTest extends TestCase
             self::assertSame('AFTO', ASCII::to_ascii('Α' . $upsilon . 'ΤΟ'), $upsilon);
             self::assertSame('OUTO', ASCII::to_ascii('Ο' . $upsilon . 'ΤΟ'), $upsilon);
         }
+        // more marks after a composed letter
+        foreach (["ύ\u{0301}", "ύ\u{0313}", "ὐ\u{0301}", "ὑ\u{0342}"] as $upsilon) {
+            self::assertSame('avrio', ASCII::to_ascii('α' . $upsilon . 'ριο'), $upsilon);
+            self::assertSame('ourio', ASCII::to_ascii('ο' . $upsilon . 'ριο'), $upsilon);
+        }
+        foreach (["ύ\u{0308}", "υ\u{0301}\u{0308}"] as $upsilon) {
+            self::assertSame('ayto', ASCII::to_ascii('α' . $upsilon . 'το'), $upsilon);
+        }
+        // code points without a character are no letters
+        foreach (["\u{1F5A}", "\u{1F5C}", "\u{1F5E}"] as $unassigned) {
+            self::assertSame('ATO', ASCII::to_ascii('Α' . $unassigned . 'ΤΟ', 'el'));
+            self::assertSame('Th', ASCII::to_ascii('Θ' . $unassigned, 'el'));
+        }
+        // the letter before "Θ", "Χ" or "Ψ" is an upper-case one
+        foreach (['ἈΘ' => "Α\u{0313}Θ", 'ἘΧ' => "Ε\u{0313}Χ", 'ἸΨ' => "Ι\u{0313}Ψ", 'ΑΫΘ' => "ΑΥ\u{0308}Θ", 'ΆΥΧ' => "Α\u{0301}ΥΧ", 'ῬΘ' => "Ρ\u{0314}Θ"] as $composed => $decomposed) {
+            self::assertSame(ASCII::to_ascii($composed, 'el'), ASCII::to_ascii($decomposed, 'el'), $composed);
+        }
+        self::assertSame('ATH ECH IPS AYTH AYCH', ASCII::to_ascii('ἈΘ ἘΧ ἸΨ ΑΫΘ ΆΥΧ', 'el'));
+
         foreach (['ΰ', 'ῢ', "\u{1FE3}", 'ῧ'] as $upsilon) {
             self::assertSame('ayto', ASCII::to_ascii('α' . $upsilon . 'το'), $upsilon);
         }

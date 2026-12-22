@@ -8,13 +8,13 @@ declare(strict_types=1);
 $greekVowelPairs = [
     // U+1F50 - U+1F57, U+1F7A, U+1F7B, U+1FE0, U+1FE1 and U+1FE6
     '/(?<=α|ε|η|ο|Α|Ε|Η|Ο)\xE1(?:\xBD[\x90-\x97\xBA\xBB]|\xBF[\xA0\xA1\xA6])/' => 'υ',
-    // U+1F59 - U+1F5F and U+1FE8 - U+1FEB
-    '/(?<=Α|Ε|Η|Ο)\xE1(?:\xBD[\x99-\x9F]|\xBF[\xA8-\xAB])/'                   => 'Υ',
+    // U+1F59, U+1F5B, U+1F5D, U+1F5F and U+1FE8 - U+1FEB
+    '/(?<=Α|Ε|Η|Ο)\xE1(?:\xBD[\x99\x9B\x9D\x9F]|\xBF[\xA8-\xAB])/'                   => 'Υ',
     // decomposed: combining marks, but not a diaeresis (U+0308)
-    '/(?<=αυ|ευ|ηυ|ου|Αυ|Ευ|Ηυ|Ου|ΑΥ|ΕΥ|ΗΥ|ΟΥ)(?:\xCC[\x80-\x87\x89-\xBF]|\xCD[\x80-\xAF])+/' => '',
+    '/(?<=(?:α|ε|η|ο|Α|Ε|Η|Ο)(?:υ|ύ)|(?:Α|Ε|Η|Ο)(?:Υ|Ύ))(?:\xCC[\x80-\x87\x89-\xBF]|\xCD[\x80-\xAF])+/' => '',
     // a decomposed diaeresis
-    '/(?<=α|ε|η|ο|Α|Ε|Η|Ο)υ\xCC\x88/'                                      => 'ϋ',
-    '/(?<=Α|Ε|Η|Ο)Υ\xCC\x88/'                                              => 'Ϋ',
+    '/(?<=α|ε|η|ο|Α|Ε|Η|Ο)(?:υ|ύ)\xCC\x88/'                                      => 'ϋ',
+    '/(?<=Α|Ε|Η|Ο)(?:Υ|Ύ)\xCC\x88/'                                              => 'Ϋ',
 ];
 
 /**
@@ -44,8 +44,10 @@ return [
         'GREEK_WORD_LETTER'     => '[A-Za-z]|\xCE[\x86\x88-\xBF]|\xCF[\x80-\xBF]|\xCC[\x80-\xBF]|\xCD[\x80-\xAF]|{GREEK_EXTENDED_LETTER}',
         // an upper-case letter in ASCII or Greek
         'GREEK_UPPER_LETTER'    => '[A-Z]|\xCE[\x86\x88-\x8A\x8C\x8E\x8F\x91-\xA1\xA3-\xAB]'
-            . '|\xE1\xBC[\x88-\x8F\x98-\x9D\xA8-\xAF\xB8-\xBF]|\xE1\xBD[\x88-\x8D\x99-\x9F\xA8-\xAF]'
+            . '|\xE1\xBC[\x88-\x8F\x98-\x9D\xA8-\xAF\xB8-\xBF]|\xE1\xBD[\x88-\x8D\x99\x9B\x9D\x9F\xA8-\xAF]'
             . '|\xE1\xBE[\x88-\x8F\x98-\x9F\xA8-\xAF\xB8-\xBC]|\xE1\xBF[\x88-\x8C\x98-\x9B\xA8-\xAC\xB8-\xBC]',
+        // the same for a decomposed letter: the match starts after its combining marks ("\K")
+        'GREEK_UPPER_WITH_MARKS' => '(?<=Α|Ε|Η|Ι|Ο|Ρ|Υ|Ω)(?:\xCC[\x80-\xBF]|\xCD[\x80-\xAF])+\K',
         // ELOT 743: "αυ", "ευ", "ηυ" are "av", "ev", "iv" before a vowel or one of β γ δ ζ λ μ ν ρ
         'GREEK_BEFORE_V'        => 'α|ά|ε|έ|η|ή|ι|ί|ϊ|ΐ|ο|ό|υ|ύ|ϋ|ΰ|ω|ώ|β|γ|δ|ζ|λ|μ|ν|ρ|Α|Ά|Ε|Έ|Η|Ή|Ι|Ί|Ϊ|Ο|Ό|Υ|Ύ|Ϋ|Ω|Ώ|Β|Γ|Δ|Ζ|Λ|Μ|Ν|Ρ|{GREEK_EXTENDED_LETTER}',
         // Ukrainian: not after a letter or a mark, also not after a letter or a mark and an apostrophe
@@ -110,9 +112,9 @@ return [
             '/(?<=Α|Ε|Η)(?:Υ|Ύ)(?={GREEK_BEFORE_V})/'                                    => 'V',
             '/(?<!{GREEK_WORD_LETTER})μπ|μπ(?!{GREEK_WORD_LETTER})/'                   => 'b',
             '/(?<!{GREEK_WORD_LETTER})Μ(?:π|Π)|ΜΠ(?!{GREEK_WORD_LETTER})/'             => 'B',
-            '/Θ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})Θ/'                   => 'TH',
-            '/(?<!Γ)Χ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})(?<!Γ)Χ/'       => 'CH',
-            '/Ψ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})Ψ/'                   => 'PS',
+            '/Θ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})Θ|{GREEK_UPPER_WITH_MARKS}Θ/'                   => 'TH',
+            '/(?<!Γ)Χ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})(?<!Γ)Χ|{GREEK_UPPER_WITH_MARKS}Χ/'       => 'CH',
+            '/Ψ(?={GREEK_UPPER_LETTER})|(?<={GREEK_UPPER_LETTER})Ψ|{GREEK_UPPER_WITH_MARKS}Ψ/'                   => 'PS',
         ],
         // Greeklish has the vowel pairs in its map
         'el__greeklish' => $greekVowelPairs,
