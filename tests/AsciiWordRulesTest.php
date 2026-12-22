@@ -323,6 +323,8 @@ final class AsciiWordRulesTest extends TestCase
         }
         self::assertSame('ATH ACH APS', ASCII::to_ascii("Ἀ\u{0301}Θ Ά\u{0313}Χ ᾼ\u{0301}Ψ", 'el'));
         self::assertSame('ATH ECH IPS AYTH AYCH', ASCII::to_ascii('ἈΘ ἘΧ ἸΨ ΑΫΘ ΆΥΧ', 'el'));
+        // ... also if it is "Θ", "Χ" or "Ψ" with a mark itself
+        self::assertSame('ATHTH ACHCH APSPS', ASCII::to_ascii("ΑΘ\u{0301}Θ ΑΧ\u{0301}Χ ΑΨ\u{0301}Ψ", 'el'));
 
         foreach (['ΰ', 'ῢ', "\u{1FE3}", 'ῧ'] as $upsilon) {
             self::assertSame('ayto', ASCII::to_ascii('α' . $upsilon . 'το'), $upsilon);
