@@ -1285,14 +1285,17 @@ final class ASCII
         }
 
         $modifier = '';
-        if ($fallback_char !== '-' && !self::is_ascii($fallback_char)) {
-            // "/u", so that the character is allowed and not each of its bytes
-            $modifier = 'u';
-            $str = self::clean($str, false, false, false, false);
+        $replacement = $fallback_char;
+        if (isset($fallback_char[1])) {
+            $replacement = \addcslashes($fallback_char, '\\$'); // "$1" is no back reference
+            if (!self::is_ascii($fallback_char)) {
+                // "/u", so that the character is allowed and not each of its bytes
+                $modifier = 'u';
+                $str = self::clean($str, false, false, false, false);
+            }
         }
 
         $fallback_char_escaped = \preg_quote($fallback_char, '/');
-        $replacement = \addcslashes($fallback_char, '\\$'); // "$1" is no back reference
 
         $str = (string) \preg_replace(
             [
@@ -1376,10 +1379,14 @@ final class ASCII
         }
 
         $modifier = '';
-        if ($separator !== '-' && !self::is_ascii($separator)) {
-            // "/u", so that the characters of the separator are allowed and not each of their bytes
-            $modifier = 'u';
-            $str = self::clean($str, false, false, false, false);
+        $replacement = $separator;
+        if (isset($separator[1])) {
+            $replacement = \addcslashes($separator, '\\$'); // "$1" is no back reference
+            if (!self::is_ascii($separator)) {
+                // "/u", so that the characters of the separator are allowed and not each of their bytes
+                $modifier = 'u';
+                $str = self::clean($str, false, false, false, false);
+            }
         }
 
         $str = \str_replace('@', $separator, $str);
@@ -1407,7 +1414,7 @@ final class ASCII
         }
 
         $str = (string) \preg_replace(['/^[\'\\s]+/', '/[\'\\s]+$/'], '', $str);
-        $str = (string) \preg_replace('/[\\-_\\s]+/' . $modifier, \addcslashes($separator, '\\$'), $str); // "$1" is no back reference
+        $str = (string) \preg_replace('/[\\-_\\s]+/' . $modifier, $replacement, $str);
 
         $l = \strlen($separator);
         if ($l && \strpos($str, $separator) === 0) {
