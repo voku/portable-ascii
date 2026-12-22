@@ -57,7 +57,7 @@ final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
         }
 
         // the keys for decomposed letters are generated from the others (see AsciiDecomposedLetterTest)
-        $compositions = include __DIR__ . '/../build/compositions.php';
+        $compositions = include __DIR__ . '/../build/compositions.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
         $isComposed = static function ($orig) use ($compositions): bool {
             return \strtr((string) $orig, $compositions) === (string) $orig;
         };

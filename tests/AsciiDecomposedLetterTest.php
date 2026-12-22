@@ -25,7 +25,7 @@ final class AsciiDecomposedLetterTest extends \PHPUnit\Framework\TestCase
      */
     private static function compositions(): array
     {
-        return include __DIR__ . '/../build/compositions.php';
+        return include __DIR__ . '/../build/compositions.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
     }
 
     public function testLettersFromTheIssue(): void
@@ -98,7 +98,7 @@ final class AsciiDecomposedLetterTest extends \PHPUnit\Framework\TestCase
     public function testEveryLetterOfTheListHasTheSameResultInBothForms(): void
     {
         $compositions = self::compositions();
-        self::assertSame($compositions, include __DIR__ . '/../src/voku/helper/data/ascii_compositions.php');
+        self::assertSame($compositions, include __DIR__ . '/../src/voku/helper/data/ascii_compositions.php'); // NOSONAR: include returns the data array; include_once would return true on a second load
 
         $check = (new \ReflectionClassConstant(ASCII::class, 'DECOMPOSED_LETTER_RX'))->getValue();
         self::assertIsString($check);
@@ -125,17 +125,13 @@ final class AsciiDecomposedLetterTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    /**
-     * The list is correct, and complete for all scripts from Cyrillic to Japanese.
-     */
-    public function testTheListIsCompleteAccordingToUnicode(): void
+    public function testTheListIsCorrectAccordingToUnicode(): void
     {
         if (!\class_exists(\Normalizer::class)) {
             self::markTestSkipped('ext-intl is not installed');
         }
 
-        $compositions = self::compositions();
-        foreach ($compositions as $decomposed => $composed) {
+        foreach (self::compositions() as $decomposed => $composed) {
             if (\preg_match('/^[\x{FF66}-\x{FF9F}]+$/u', $decomposed) === 1) {
                 // half-width letters: a compatibility form
                 self::assertSame($composed, \Normalizer::normalize($decomposed, \Normalizer::FORM_KC));
@@ -143,10 +139,18 @@ final class AsciiDecomposedLetterTest extends \PHPUnit\Framework\TestCase
                 self::assertSame($decomposed, \Normalizer::normalize($composed, \Normalizer::FORM_D), $composed);
             }
         }
+    }
 
+    /**
+     * The list has all letters from Cyrillic to Japanese whose two forms would have different results.
+     */
+    public function testTheListIsCompleteAccordingToUnicode(): void
+    {
+        if (!\class_exists(\Normalizer::class)) {
+            self::markTestSkipped('ext-intl is not installed');
+        }
         if (!\class_exists(\Voku\PortableAsciiMappingData\BankMap::class)) {
-            // the exceptions below are for the values of "voku/portable-ascii-mapping-data"
-            return;
+            self::markTestSkipped('the exceptions below are for the values of "voku/portable-ascii-mapping-data"');
         }
 
         $different = [];

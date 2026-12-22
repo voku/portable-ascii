@@ -368,16 +368,16 @@ final class AsciiReplaceMapCacheTest extends TestCase
         $dataDir = __DIR__ . '/../src/voku/helper/data/';
         $expected = [];
         $maps = \array_merge(
-            \array_values(include $dataDir . 'ascii_by_languages.php'),
-            \array_values(include $dataDir . 'ascii_extras_by_languages.php'),
-            [include $dataDir . 'ascii_all_languages.php']
+            \array_values(include $dataDir . 'ascii_by_languages.php'), // NOSONAR: include returns the data array
+            \array_values(include $dataDir . 'ascii_extras_by_languages.php'), // NOSONAR: include returns the data array
+            [include $dataDir . 'ascii_all_languages.php'] // NOSONAR: include returns the data array
         );
         foreach ($maps as $map) {
             foreach ($map as $key => $unused) {
                 $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);
                 static::assertIsArray($chars);
                 static::assertLessThanOrEqual(5, \count($chars), (string) $key);
-                for ($length = 2; $length < \count($chars); ++$length) {
+                for ($length = 2, $count = \count($chars); $length < $count; ++$length) {
                     $expected[\implode('', \array_slice($chars, 0, $length))] = true;
                 }
             }
