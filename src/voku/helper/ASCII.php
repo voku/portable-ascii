@@ -1284,18 +1284,26 @@ final class ASCII
             return (string) \preg_replace('/[^.\\-a-zA-Z\d]/', '', $str);
         }
 
+        $modifier = '';
+        if ($fallback_char !== '-' && !self::is_ascii($fallback_char)) {
+            // "/u", so that the character is allowed and not each of its bytes
+            $modifier = 'u';
+            $str = self::clean($str, false, false, false, false);
+        }
+
         $fallback_char_escaped = \preg_quote($fallback_char, '/');
+        $replacement = \addcslashes($fallback_char, '\\$'); // "$1" is no back reference
 
         $str = (string) \preg_replace(
             [
-                '/[^' . $fallback_char_escaped . '.\\-a-zA-Z\d\\s]/', // 1) remove un-needed chars
-                '/\s+/u',                                             // 2) convert spaces to $fallback_char
-                '/[' . $fallback_char_escaped . ']+/u',               // 3) remove double $fallback_char's
+                '/[^' . $fallback_char_escaped . '.\\-a-zA-Z0-9\\s]/' . $modifier, // 1) remove un-needed chars
+                '/\s+/u',                                                          // 2) convert spaces to $fallback_char
+                '/[' . $fallback_char_escaped . ']+/u',                            // 3) remove double $fallback_char's
             ],
             [
                 '',
-                $fallback_char,
-                $fallback_char,
+                $replacement,
+                $replacement,
             ],
             $str
         );
@@ -1342,8 +1350,9 @@ final class ASCII
             return '';
         }
 
-        foreach ($replacements as $from => $to) {
-            $str = \str_replace($from, $to, $str);
+        if ($replacements !== []) {
+            // one after the other, in the order of the array
+            $str = \str_replace(\array_keys($replacements), $replacements, $str);
         }
 
         if (
@@ -1366,18 +1375,25 @@ final class ASCII
             );
         }
 
+        $modifier = '';
+        if ($separator !== '-' && !self::is_ascii($separator)) {
+            // "/u", so that the characters of the separator are allowed and not each of their bytes
+            $modifier = 'u';
+            $str = self::clean($str, false, false, false, false);
+        }
+
         $str = \str_replace('@', $separator, $str);
 
         if ($use_str_to_lower) {
             $str = \strtolower($str);
             $str = (string) \preg_replace(
-                '/[^a-z\\d\\s\\-_' . \preg_quote($separator, '/') . ']/',
+                '/[^a-z0-9\\s\\-_' . \preg_quote($separator, '/') . ']/' . $modifier,
                 '',
                 $str
             );
         } else {
             $str = (string) \preg_replace(
-                '/[^a-zA-Z\\d\\s\\-_' . \preg_quote($separator, '/') . ']/',
+                '/[^a-zA-Z0-9\\s\\-_' . \preg_quote($separator, '/') . ']/' . $modifier,
                 '',
                 $str
             );
@@ -1391,7 +1407,7 @@ final class ASCII
         }
 
         $str = (string) \preg_replace(['/^[\'\\s]+/', '/[\'\\s]+$/'], '', $str);
-        $str = (string) \preg_replace('/[\\-_\\s]+/', $separator, $str);
+        $str = (string) \preg_replace('/[\\-_\\s]+/' . $modifier, \addcslashes($separator, '\\$'), $str); // "$1" is no back reference
 
         $l = \strlen($separator);
         if ($l && \strpos($str, $separator) === 0) {
