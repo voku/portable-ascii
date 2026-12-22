@@ -1,17 +1,14 @@
 # Changelog
 
-### 3.3.0 (unreleased)
+### 3.1.1 (2026-12-22)
 
+- output change: Tajik (`tg`, `ASCII::TAJIK_LANGUAGE_CODE`) has a language map of its own, after BGN/PCGN 1994 without its marks: with "tg", "Тоҷикистон" gave "Tocikiston" and is now "Tojikiston", "Хуҷанд" gave "Xucand" and is now "Khujand", "Саъдӣ" gave "Saiedi" and is now "Sadi". This map changes no other language. Slugs with "tg" change when they are generated again.
+  - As for every language with a map, characters that the maps do not have (e.g. "א" or "°") are now removed with "tg" (unless `$remove_unsupported_chars` is `false`), and no longer get the value of `voku/portable-ascii-mapping-data`, except with `$use_transliterate = true`. With `$replace_extra_symbols = true`, symbols are Tajik words now, e.g. "&" is "va".
+- output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` no longer drop the letters `Ʒ`, `ʒ`, `Ǯ` and `ǯ` of Skolt Sami (voku/portable-ascii#219): "ǯuâkk" gave "uakk" and is now "zuakk". Their value is the base letter `Z` / `z`, as for the other letters of this kind. For other language names (e.g. "ja"), `Ʒ` and `Ǯ` gave "ZH", `ʒ` "Z" and `ǯ` "zh", and they are now "Z" and "z", too. `ASCII::to_transliterate()` does not change, except without `voku/portable-ascii-mapping-data`: there, the four letters were unknown ("?") and are now "Z" and "z".
 - output change: letters in their decomposed form (the letter, then a combining mark, e.g. in file names from macOS) have the value of the language, as the composed letters do (voku/portable-ascii#224). Before, they had the value of the default language:
   - "Й" and "Ё" in Russian (also `ru__gost_2000_b`), Kazakh and Tajik, and "Й" in Bulgarian: "Йошкар" gave "Ioshkar" and is now "Yoshkar"
   - "Й" and "Ї" in Ukrainian, which depend on their position in the word: "Олексій" gave "Oleksiy" and is now "Oleksii"
   - "Ѓ" and "Ќ" in Macedonian ("Gj" and "Kj"), "Å" in Danish ("Aa"), Norwegian and Portuguese ("AA"), and "Ĉ", "Ĝ", "Ĥ", "Ĵ", "Ŝ" and "Ŭ" in Esperanto ("Cx", ...)
-
-### 3.2.0 (2026-12-22)
-
-- output change: Tajik (`tg`, `ASCII::TAJIK_LANGUAGE_CODE`) has a language map of its own, after BGN/PCGN 1994 without its marks: with "tg", "Тоҷикистон" gave "Tocikiston" and is now "Tojikiston", "Хуҷанд" gave "Xucand" and is now "Khujand", "Саъдӣ" gave "Saiedi" and is now "Sadi". No other language changes. Slugs with "tg" change when they are generated again.
-  - As for every language with a map, characters that the maps do not have (e.g. "א" or "°") are now removed with "tg" (unless `$remove_unsupported_chars` is `false`), and no longer get the value of `voku/portable-ascii-mapping-data`, except with `$use_transliterate = true`. With `$replace_extra_symbols = true`, symbols are Tajik words now, e.g. "&" is "va".
-- output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` no longer drop the letters `Ʒ`, `ʒ`, `Ǯ` and `ǯ` of Skolt Sami (voku/portable-ascii#219): "ǯuâkk" gave "uakk" and is now "zuakk". Their value is the base letter `Z` / `z`, as for the other letters of this kind. For other language names (e.g. "ja"), `Ʒ` and `Ǯ` gave "ZH", `ʒ` "Z" and `ǯ` "zh", and they are now "Z" and "z", too. `ASCII::to_transliterate()` does not change, except without `voku/portable-ascii-mapping-data`: there, the four letters were unknown ("?") and are now "Z" and "z".
 - performance: Greek texts are faster again, with the same output. Since 3.1.0, the rule for "Θ" next to an upper-case letter took 25 µs instead of 0.5 µs on a text of 4,200 characters, and those for "Χ" and "Ψ" had the same problem. This also affected Greek text in the default language.
 - fix: `ASCII::to_filename()` with an empty `$fallback_char` removes whitespace. Before, it always returned an empty string, with a PHP warning.
 - docs: `ASCII::to_filename()` keeps the case of the name, as its example now shows, and removes forbidden characters such as "/" instead of replacing them, except for `$fallback_char`, which is always allowed; the readme names the data package as the only dependency.
