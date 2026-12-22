@@ -1,5 +1,12 @@
 # Changelog
 
+### 3.3.0 (unreleased)
+
+- output change: letters in their decomposed form (the letter, then a combining mark, e.g. in file names from macOS) have the value of the language, as the composed letters do (voku/portable-ascii#224). Before, they had the value of the default language:
+  - "Й" and "Ё" in Russian (also `ru__gost_2000_b`), Kazakh and Tajik, and "Й" in Bulgarian: "Йошкар" gave "Ioshkar" and is now "Yoshkar"
+  - "Й" and "Ї" in Ukrainian, which depend on their position in the word: "Олексій" gave "Oleksiy" and is now "Oleksii"
+  - "Ѓ" and "Ќ" in Macedonian ("Gj" and "Kj"), "Å" in Danish ("Aa"), Norwegian and Portuguese ("AA"), and "Ĉ", "Ĝ", "Ĥ", "Ĵ", "Ŝ" and "Ŭ" in Esperanto ("Cx", ...)
+
 ### 3.2.0 (2026-12-22)
 
 - output change: Tajik (`tg`, `ASCII::TAJIK_LANGUAGE_CODE`) has a language map of its own, after BGN/PCGN 1994 without its marks: with "tg", "Тоҷикистон" gave "Tocikiston" and is now "Tojikiston", "Хуҷанд" gave "Xucand" and is now "Khujand", "Саъдӣ" gave "Saiedi" and is now "Sadi". No other language changes. Slugs with "tg" change when they are generated again.

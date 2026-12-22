@@ -283,8 +283,8 @@ final class ASCII
         self::CENTRAL_KURDISH_LANGUAGE_CODE => '',
         // "и" / "И", then "я" / "Я"
         self::BULGARIAN_LANGUAGE_CODE       => '/\xD0[\x98\xB8](?:\xD1\x8F|\xD0\xAF)/',
-        // "Є", "Ї", "Й", "й", "Ю", "Я" or "ю", "я", "є", "ї"
-        self::UKRAINIAN_LANGUAGE_CODE       => '/\xD0[\x84\x87\x99\xAE\xAF\xB9]|\xD1[\x8E\x8F\x94\x97]/',
+        // "Є", "Ї", "Й", "й", "Ю", "Я" or "ю", "я", "є", "ї" ("Й" and "Ї" also decomposed: with U+0306 or U+0308)
+        self::UKRAINIAN_LANGUAGE_CODE       => '/\xD0[\x84\x87\x99\xAE\xAF\xB9]|\xD1[\x8E\x8F\x94\x97]|\xCC[\x86\x88]/',
         self::ARMENIAN_LANGUAGE_CODE        => '',
         // "α", "ε", "η" (or upper case), then "υ", "ύ" (or upper case); "μ" / "Μ", then "π" / "Π"; "Θ", "Χ", "Ψ"; or a
         // vowel pair as below
@@ -1657,6 +1657,20 @@ final class ASCII
             \preg_match('/\xD9[\x83\x89\x8A]/', $str)
         ) {
             $str = \str_replace(['ي', 'ى', 'ك'], ['ی', 'ی', 'ک'], $str);
+        }
+
+        // the Ukrainian rules need the composed letters "й" and "ї", not "и" + U+0306 ("\xCC\x86") and "і" + U+0308
+        // ("\xCC\x88")
+        if (
+            $language === self::UKRAINIAN_LANGUAGE_CODE
+            &&
+            \strpos($str, "\xCC") !== false
+        ) {
+            $str = \str_replace(
+                ["И\u{0306}", "и\u{0306}", "І\u{0308}", "і\u{0308}"],
+                ['Й', 'й', 'Ї', 'ї'],
+                $str
+            );
         }
 
         static $WORD_RULES = null;
