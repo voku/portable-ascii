@@ -6,6 +6,9 @@
 - fix: the result of `ASCII::to_transliterate()` no longer depends on earlier calls (voku/portable-ascii#209). With `$strict = true` and `ext-intl`, and without `voku/portable-ascii-mapping-data` also with `$strict = false`, characters that an earlier call had cached for the same `$unknown` were replaced before intl or the language maps saw the string. For example, strict "Ж" gave "Z", but "Zh" after a non-strict call, and `to_slugify()` with `$use_transliterate = true` changed later strict calls with `$unknown = null`. The default `$unknown = '?'` was not affected with the mapping data installed.
 - fix: a `$unknown` that is not ASCII or a control character is no longer converted or removed itself from the second call on (voku/portable-ascii#209). For example, "😀" with "中" gave "中", and then "Zhong ".
 - fix: unknown languages no longer fill the memory of a long-running process (voku/portable-ascii#205, thanks to @MohannadElemary). `ASCII::to_ascii()` and all methods that pass a language on kept an index of about 165 KB for every language name they did not know, e.g. from an "Accept-Language" header. Unknown languages now share one index, and the results are the same.
+  - Other spellings of a known language, e.g. "n-n-nl" for Dutch, share its index, too. There are more than 2,000 of them.
+  - A language name with more than 255 bytes is always unknown. A name with 100,000 letters took more than 2 seconds.
+- fix: the caches of `ASCII::to_transliterate()` have a limit now: 4,096 characters, and 32 different values of `$unknown`. Before, they kept every character that a long-running process had seen, and each call got slower with it: after 8,000 different Chinese characters, a call with "Жук" took 16 µs instead of 0.6 µs, and now it takes 1.2 µs. The results are the same.
 - docs: `ASCII::to_transliterate()` says that `$strict = true` without `ext-intl` gives the same result as `false`.
 
 ### 3.0.1 (2026-12-18)
