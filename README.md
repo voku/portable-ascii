@@ -379,8 +379,8 @@ ASCII::to_filename('שדגשדג.png', true); // 'SHdgSHdg.png'
 
 **Parameters:**
 - `string $str <p>The string input.</p>`
-- `bool $use_transliterate <p>ASCII::to_transliterate() is used by default - unsafe characters are simply replaced with hyphen otherwise.</p>`
-- `string $fallback_char <p>The fallback character. - "-" is the default</p>`
+- `bool $use_transliterate [optional] <p>Use ASCII::to_transliterate() first (default), otherwise characters outside of ASCII are removed. Forbidden characters, e.g. "/", are removed in both cases.</p>`
+- `string $fallback_char [optional] <p>Replaces whitespace and, with $use_transliterate, characters that have no ASCII form. (default is "-")</p>`
 
 **Return:**
 - `string <p>A string that contains only safe characters for a filename.</p>`

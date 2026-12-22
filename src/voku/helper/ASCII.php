@@ -1206,9 +1206,11 @@ final class ASCII
      * </code>
      *
      * @param string $str               <p>The string input.</p>
-     * @param bool   $use_transliterate <p>ASCII::to_transliterate() is used by default - unsafe characters are
-     *                                  simply replaced with hyphen otherwise.</p>
-     * @param string $fallback_char     <p>The fallback character. - "-" is the default</p>
+     * @param bool   $use_transliterate [optional] <p>Use ASCII::to_transliterate() first (default), otherwise
+     *                                  characters outside of ASCII are removed. Forbidden characters, e.g. "/", are
+     *                                  removed in both cases.</p>
+     * @param string $fallback_char     [optional] <p>Replaces whitespace and, with $use_transliterate, characters
+     *                                  that have no ASCII form. (default is "-")</p>
      *
      * @psalm-pure
      *
