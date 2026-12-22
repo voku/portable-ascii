@@ -97,6 +97,8 @@ final class ASCII
 
     const KAZAKH_LANGUAGE_CODE = 'kk';
 
+    const TAJIK_LANGUAGE_CODE = 'tg';
+
     const CZECH_LANGUAGE_CODE = 'cs';
 
     const DANISH_LANGUAGE_CODE = 'da';

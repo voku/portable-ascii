@@ -1,5 +1,11 @@
 # Changelog
 
+### 3.2.0 (unreleased)
+
+- output change: Tajik (`tg`, `ASCII::TAJIK_LANGUAGE_CODE`) has a language map of its own, after BGN/PCGN 1994 without its marks: with "tg", "Тоҷикистон" gave "Tocikiston" and is now "Tojikiston", "Хуҷанд" gave "Xucand" and is now "Khujand", "Саъдӣ" gave "Saiedi" and is now "Sadi". No other language changes. Slugs with "tg" change when they are generated again.
+  - As for every language with a map, characters that the maps do not have (e.g. "א" or "°") are now removed with "tg", and no longer get the value of `voku/portable-ascii-mapping-data`, except with `$use_transliterate = true`. With `$replace_extra_symbols = true`, symbols are Tajik words now, e.g. "&" is "va".
+- output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` no longer drop the letters `Ʒ`, `ʒ`, `Ǯ` and `ǯ` of Skolt Sami (voku/portable-ascii#219): "ǯuâkk" gave "uakk" and is now "zuakk". Their value is the base letter `Z` / `z`, as for the other letters of this kind. For other language names (e.g. "ja"), `Ʒ` and `Ǯ` gave "ZH", `ʒ` "Z" and `ǯ` "zh", and they are now "Z" and "z", too. `ASCII::to_transliterate()` does not change.
+
 ### 3.1.0 (2026-12-22)
 
 - output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` no longer drop 213 Latin letters (voku/portable-ascii#208). 172 are accented letters such as `Ḥ`, `Ǩ` or `Ẇ`, which were only kept in their decomposed form, so "Ḥasan" gave "asan" or "Hasan" depending on how it was typed. 41 are letters of living alphabets, e.g. of Hausa, Fula, Serer, Ewe, Akan, Bambara, Kanuri and Skolt Sami: the slug of "ɗan" was "an" and is now "dan". No existing mapping changes. Slugs that contained such letters change when they are generated again.

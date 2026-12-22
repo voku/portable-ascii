@@ -131,6 +131,28 @@ final class AsciiWordRulesTest extends TestCase
                 'Байқоңыр'     => 'Bayqonyr',
                 'горох'        => 'gorokh',
             ]],
+            // BGN/PCGN 1994 without its marks and without the apostrophe for "ъ"
+            'tg' => ['tg', [
+                'Тоҷикистон'   => 'Tojikiston',
+                'Душанбе'      => 'Dushanbe',
+                'Хуҷанд'       => 'Khujand',
+                'Бағдод'       => 'Baghdod',
+                'Ғафуров'      => 'Ghafurov',
+                'ҳуқуқ'        => 'huquq',
+                'рӯзгор'       => 'ruzgor',
+                'хӯрдан'       => 'khurdan',
+                'Саъдӣ'        => 'Sadi',
+                'сурайё'       => 'surayyo',
+                'каждум'       => 'kazhdum',
+                'чӣ'           => 'chi',
+                'эй'           => 'ey',
+                'Ягонагӣ июн'  => 'Yagonagi iyun',
+                'Европа'       => 'Evropa',
+                // spelling before 1998
+                'цирк'         => 'tsirk',
+                'борщ'         => 'borsh',
+                'вырь'         => 'vir',
+            ]],
             'eo' => ['eo', [
                 'Ĉapelo'       => 'Cxapelo',
                 'eĥoŝanĝo ĉiuĵaŭde' => 'ehxosxangxo cxiujxauxde',

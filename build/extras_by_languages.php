@@ -232,6 +232,17 @@ return [
         '&' => ' i ',
         '+' => ' plus ',
     ],
+    // Tajik
+    'tg' => [
+        '=' => ' barobar ',
+        '%' => ' foiz ',
+        '∑' => ' majmu ',
+        '∆' => ' delta ',
+        '∞' => ' beintiho ',
+        '♥' => ' muhabbat ',
+        '&' => ' va ',
+        '+' => ' plyus ',
+    ],
     // Kazakh
     'kk' => [
         '=' => ' ten\' ',

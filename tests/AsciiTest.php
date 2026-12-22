@@ -1425,7 +1425,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'Kabiye'               => ['Ɩ ɩ', 'I i'],
             'Kanuri'               => ['Kǝla Ǝ Ɍa aɍa', 'Kela E Ra ara'],
             'Serer'                => ['ƈ Ƈ ƥ Ƥ ƭ Ƭ', 'c C p P t T'],
-            'Skolt Sami'           => ['ǩiõll ǥ Ǥ', 'kioll g G'],
+            'Skolt Sami'           => ['ǩiõll ǥ Ǥ ǯuâkk viʒʒ Ʒ Ǯ', 'kioll g G zuakk vizz Z Z'],
             'Jarai'                => ['Ƀôn ƀôn', 'Bon bon'],
             'Croatian digraph'     => ['Ǆungla ǅungla ǆep', 'DZungla Dzungla dzep'],
             'romanized Arabic'     => ['Ḥasan ḥasan Ḏ ḏ Ḫ ḫ', 'Hasan hasan D d H h'],
@@ -1505,7 +1505,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             static::markTestSkipped('intl is not loaded');
         }
 
-        $languages = ['en', 'de', 'el', 'el__greeklish', 'uk', 'ru', 'ru__gost_2000_b', 'ru__passport_2013', 'bg', 'mk', 'kk', 'da'];
+        $languages = ['en', 'de', 'el', 'el__greeklish', 'uk', 'ru', 'ru__gost_2000_b', 'ru__passport_2013', 'bg', 'mk', 'kk', 'tg', 'da'];
         $checked = 0;
         foreach ([[0xC0, 0x24F], [0x370, 0x52F], [0x1E00, 0x1FFC], [0x2126, 0x212B]] as [$first, $last]) {
             for ($codePoint = $first; $codePoint <= $last; ++$codePoint) {
