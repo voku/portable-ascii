@@ -56,7 +56,13 @@ final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
             }
         }
 
-        $actual = ASCII::charsArrayWithSingleLanguageValues(false, false);
+        // the keys for decomposed letters are generated from the others (see AsciiDecomposedLetterTest)
+        $compositions = include __DIR__ . '/../build/compositions.php';
+        $isComposed = static function ($orig) use ($compositions): bool {
+            return \strtr((string) $orig, $compositions) === (string) $orig;
+        };
+        $expected = \array_filter($expected, $isComposed, \ARRAY_FILTER_USE_KEY);
+        $actual = \array_filter(ASCII::charsArrayWithSingleLanguageValues(false, false), $isComposed, \ARRAY_FILTER_USE_KEY);
         \ksort($expected, \SORT_STRING);
         \ksort($actual, \SORT_STRING);
         static::assertSame($expected, $actual);

@@ -368,15 +368,18 @@ final class AsciiReplaceMapCacheTest extends TestCase
         // build/generate_data.php writes them; a short string only builds the sequences of 3-5 characters that continue one
         $dataDir = __DIR__ . '/../src/voku/helper/data/';
         $expected = [];
-        foreach (['ascii_by_languages', 'ascii_extras_by_languages'] as $file) {
-            foreach (include $dataDir . $file . '.php' as $map) {
-                foreach ($map as $key => $unused) {
-                    $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);
-                    static::assertIsArray($chars);
-                    static::assertLessThanOrEqual(5, \count($chars), (string) $key);
-                    for ($length = 2; $length < \count($chars); ++$length) {
-                        $expected[\implode('', \array_slice($chars, 0, $length))] = true;
-                    }
+        $maps = \array_merge(
+            \array_values(include $dataDir . 'ascii_by_languages.php'),
+            \array_values(include $dataDir . 'ascii_extras_by_languages.php'),
+            [include $dataDir . 'ascii_all_languages.php']
+        );
+        foreach ($maps as $map) {
+            foreach ($map as $key => $unused) {
+                $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);
+                static::assertIsArray($chars);
+                static::assertLessThanOrEqual(5, \count($chars), (string) $key);
+                for ($length = 2; $length < \count($chars); ++$length) {
+                    $expected[\implode('', \array_slice($chars, 0, $length))] = true;
                 }
             }
         }

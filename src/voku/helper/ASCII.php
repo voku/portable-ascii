@@ -265,6 +265,27 @@ final class ASCII
     private const GREEK_ACCENTED_VOWEL_PAIR = '(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF])\xE1(?:\xBD[\x90-\x9F\xBA\xBB]|\xBF[\xA0\xA1\xA6\xA8-\xAB])|(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5]))[\xCC\xCD]';
 
     /**
+     * Matches every string with a decomposed letter of data/ascii_compositions.php (generated from
+     * build/compositions.php), so that ASCII::to_transliterate() only loads and uses the list where it is needed: the
+     * mark or, for a vowel sign that is also a letter of its own, both parts. It is written in bytes, which is faster,
+     * and a test compares it with the list.
+     */
+    private const DECOMPOSED_LETTER_RX = '/'
+        // Japanese: U+3099, U+309A; half-width: U+FF9E, U+FF9F
+        . '\xE3\x82[\x99\x9A]|\xEF\xBE[\x9E\x9F]'
+        // Cyrillic with U+0300, U+0301, U+0306 or U+0308; Arabic script: U+0653 - U+0655
+        . '|(?<=[\xD0\xD1][\x80-\xBF])\xCC[\x80\x81\x86\x88]|\xD9[\x93-\x95]'
+        . '|\xE0(?:'
+        // Devanagari, Bengali, Gurmukhi, Odia
+        . '\xA4[\xA8\xB0\xB3]\xE0\xA4\xBC|\xA6\xBC|\xA7\x87\xE0(?:\xA6\xBE|\xA7\x97)|\xA8\xBC|\xAC\xBC|\xAD(?:[\x96\x97]|\x87\xE0\xAC\xBE)'
+        // Tamil, Telugu, Kannada, Malayalam, Sinhala
+        . '|\xAF(?:\x97|[\x86\x87]\xE0\xAE\xBE)|\xB1\x96|\xB3(?:[\x95\x96]|\x86\xE0\xB3\x82)|\xB5(?:\x97|[\x86\x87]\xE0\xB4\xBE)|\xB7\x99\xE0\xB7[\x8A\x8F\x9F]'
+        . ')'
+        // Burmese
+        . '|\xE1\x80\xA5\xE1\x80\xAE'
+        . '/';
+
+    /**
      * Strings of up to 64 bytes with more non-ASCII characters use the replacement map of long strings, if it has at
      * most 256 entries.
      */
@@ -1386,6 +1407,8 @@ final class ASCII
 
         static $HAS_BANKS = null;
 
+        static $COMPOSITIONS = null;
+
         /** @var array<string, string|false> */
         static $TRANSLIT_CHAR_CACHE = [];
         /** @var array<string, array<string, string>> */
@@ -1400,6 +1423,33 @@ final class ASCII
         }
 
         if (\preg_match('/' . self::$REGEX_ASCII . '/', $str) !== 0) {
+            // the banks convert character by character, so letters in several characters are composed first
+            if (
+                (
+                    !isset($str[64])
+                    ||
+                    // in a long string, the search for the first bytes of the marks is up to 13 times faster
+                    \strpos($str, "\xE3\x82") !== false
+                    ||
+                    \strpos($str, "\xEF\xBE") !== false
+                    ||
+                    \strpos($str, "\xCC") !== false
+                    ||
+                    \strpos($str, "\xD9") !== false
+                    ||
+                    \strpos($str, "\xE0") !== false
+                    ||
+                    \strpos($str, "\xE1\x80") !== false
+                )
+                &&
+                \preg_match(self::DECOMPOSED_LETTER_RX, $str) === 1
+            ) {
+                if ($COMPOSITIONS === null) {
+                    $COMPOSITIONS = self::getData('ascii_compositions');
+                }
+                $str = \strtr($str, $COMPOSITIONS);
+            }
+
             // Prefix the cache key so unknown=null does not collide with an
             // explicit fallback string such as "\x00".
             $unknownCacheKey = $unknown === null
@@ -1650,13 +1700,18 @@ final class ASCII
         $wordRulesInput = $str;
 
         // The Kurdish rules and letter sequences (see build/generate_ckb_sequences.php) need the Kurdish letters, not
-        // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")
+        // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A"); and the composed
+        // letters "ئ" and "ؤ", not "ي" and "و" with U+0654 ("\xD9\x94")
         if (
             $language === self::CENTRAL_KURDISH_LANGUAGE_CODE
             &&
-            \preg_match('/\xD9[\x83\x89\x8A]/', $str)
+            \preg_match('/\xD9[\x83\x89\x8A\x94]/', $str)
         ) {
-            $str = \str_replace(['ي', 'ى', 'ك'], ['ی', 'ی', 'ک'], $str);
+            $str = \str_replace(
+                ["ي\u{0654}", "و\u{0654}", 'ي', 'ى', 'ك'],
+                ['ئ', 'ؤ', 'ی', 'ی', 'ک'],
+                $str
+            );
         }
 
         // the Ukrainian rules need the composed letters "й" and "ї", not "и" + U+0306 ("\xCC\x86") and "і" + U+0308
@@ -2068,7 +2123,7 @@ final class ASCII
      */
     private static function get_language(string $language)
     {
-        // a longer name is never a known language, and the regex below would take quadratic time for it
+        // a longer name is never a known language
         if ($language === '' || isset($language[255])) {
             return '';
         }

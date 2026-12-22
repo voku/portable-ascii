@@ -9,6 +9,13 @@
   - "Й" and "Ё" in Russian, Kazakh and Tajik, and "Й" in Bulgarian: "Йошкар" gave "Ioshkar" and is now "Yoshkar" ("Joshkar" with `ru__gost_2000_b`)
   - "Й" and "Ї" in Ukrainian, which depend on their position in the word: "Олексій" gave "Oleksiy" and is now "Oleksii"
   - "Ѓ" and "Ќ" in Macedonian ("Gj" and "Kj"), "Å" in Danish ("Aa"), Norwegian and Portuguese ("AA"), and "Ĉ", "Ĝ", "Ĥ", "Ĵ", "Ŝ" and "Ŭ" in Esperanto ("Cx", ...)
+- output change: decomposed letters of other scripts have the value of the composed letter, too (voku/portable-ascii#225), also in `ASCII::to_transliterate()`. In Bengali, Punjabi and Odia, this includes letters that normalized text (NFC) always has in this form:
+  - Bengali "ড়", "ঢ়" and "য়": "বাড়ি" gave "baDi" and is now "baRi"
+  - Punjabi "ਸ਼", "ਜ਼", "ਫ਼", ... and Odia "ଡ଼" and "ଢ଼": "ਸ਼ਹਿਰ" gave "s'hir" and is now "shhir", "ଓଡ଼ିଆ" gave "odd'iaa" and is now "orriaa"
+  - Japanese letters with a sound mark: "ながさき" gave "nakasaki" and is now "nagasaki", "パン" gave "han" and is now "pan". This includes half-width letters, whose mark is always a character of its own: "ｶﾞﾝﾀﾞﾑ" gave "ka:nta:mu" and is now "gandamu"
+  - Vowel signs of Bengali, Odia, Tamil, Telugu, Kannada, Malayalam and Sinhala: "பொங்கல்" gave "peaangkl" and is now "pongkl"
+  - "ئ" and "ؤ" in Central Kurdish, "ဦ" in Burmese, "ऩ", "ऱ" and "ऴ" in Hindi, and "Ї", "Ѓ" and "Ќ" in all languages
+  - For languages without a map, a madda or hamza of its own no longer gives an apostrophe: the Urdu "آزادیٔ" gave "azady'" and is now "azady".
 - performance: Greek texts are faster again, with the same output. Since 3.1.0, the rule for "Θ" next to an upper-case letter took 25 µs instead of 0.5 µs on a text of 4,200 characters, and those for "Χ" and "Ψ" had the same problem. This also affected Greek text in the default language.
 - fix: `ASCII::to_filename()` with an empty `$fallback_char` removes whitespace. Before, it always returned an empty string, with a PHP warning.
 - docs: `ASCII::to_filename()` keeps the case of the name, as its example now shows, and removes forbidden characters such as "/" instead of replacing them, except for `$fallback_char`, which is always allowed; the readme names the data package as the only dependency.
