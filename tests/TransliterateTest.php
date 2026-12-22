@@ -109,29 +109,25 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame("X\n", ASCII::to_transliterate("😀\n", 'X', false));
     }
 
-    public function testCleanupSkippedForCustomUnknownWithoutMarkers()
+    /**
+     * Whitespace, typographic punctuation and control characters are cleaned up.
+     */
+    public function testCleanupOfTransliterationInput()
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('pre_clean_transliteration_input');
         $method->setAccessible(true);
 
-        static::assertSame('déjà', $method->invoke(null, 'déjà', 'X'));
-        static::assertSame('x y', $method->invoke(null, "x\xC2\xA0y", 'X'));
-        static::assertSame("x'y", $method->invoke(null, "x\xE2\x80\x99y", 'X'));
-        static::assertSame('xy', $method->invoke(null, "x\x01y", 'X'));
+        static::assertSame('déjà', $method->invoke(null, 'déjà'));
+        static::assertSame('x y', $method->invoke(null, "x\xC2\xA0y"));
+        static::assertSame("x'y", $method->invoke(null, "x\xE2\x80\x99y"));
+        static::assertSame('xy', $method->invoke(null, "x\x01y"));
     }
 
-    public function testCleanupAlwaysRunsForQuestionMarkUnknown()
-    {
-        $rc = new \ReflectionClass(ASCII::class);
-        $method = $rc->getMethod('pre_clean_transliteration_input');
-        $method->setAccessible(true);
-
-        static::assertSame('x y', $method->invoke(null, "x\xC2\xA0y", '?'));
-        static::assertSame('xy', $method->invoke(null, "x\x01y", '?'));
-    }
-
-    public function testAdditionalWhitespaceLeadingBytesPreserveDefaultFallbackSemantics()
+    /**
+     * U+1680, U+3000 and U+FFA0 do not start with 0xC2 or 0xE2.
+     */
+    public function testCleanupOfWhitespaceWithOtherLeadingBytes()
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('pre_clean_transliteration_input');
@@ -145,9 +141,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
 
         foreach ($cases as $label => $input) {
             static::assertSame('x y', ASCII::normalize_whitespace($input), $label);
-            static::assertSame('x y', $method->invoke(null, $input, '?'), $label);
-            // Custom fallbacks retain the existing fast path and do not widen normalization.
-            static::assertSame($input, $method->invoke(null, $input, 'X'), $label);
+            static::assertSame('x y', $method->invoke(null, $input), $label);
         }
     }
 
