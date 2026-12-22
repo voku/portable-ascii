@@ -3,7 +3,8 @@
 ### 3.1.1 (unreleased)
 
 - performance: Greek texts are faster again, with the same output. Since 3.1.0, the rule for "Θ" next to an upper-case letter took 25 µs instead of 0.5 µs on a text of 4,200 characters, and those for "Χ" and "Ψ" had the same problem. This also affected Greek text in the default language.
-- docs: `ASCII::to_filename()` keeps the case of the name, as its example now shows, and removes forbidden characters such as "/" instead of replacing them; the readme names the data package as the only dependency.
+- fix: `ASCII::to_filename()` with an empty `$fallback_char` removes whitespace. Before, it always returned an empty string, with a PHP warning.
+- docs: `ASCII::to_filename()` keeps the case of the name, as its example now shows, and removes forbidden characters such as "/" instead of replacing them, except for `$fallback_char`, which is always allowed; the readme names the data package as the only dependency.
 
 ### 3.1.0 (2026-12-22)
 

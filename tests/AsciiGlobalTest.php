@@ -348,6 +348,17 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame('', ASCII::to_filename('ñ', false));
         static::assertSame('test\\file', ASCII::to_filename('test !!! file', false, '\\'));
         static::assertSame('test', ASCII::to_filename('test...', false, '.'));
+
+        // an empty fallback character removes the whitespace
+        static::assertSame('myreport.pdf', ASCII::to_filename('my report.pdf', true, ''));
+        static::assertSame('myreport.pdf', ASCII::to_filename("my \t/ report.pdf", false, ''));
+        static::assertSame('Osterreich-.png', ASCII::to_filename('Österreich 😀 -.png', true, ''));
+        static::assertSame('sterreich-.png', ASCII::to_filename('Österreich 😀 -.png', false, ''));
+        static::assertSame('', ASCII::to_filename(' ', false, ''));
+
+        // the fallback character itself stays, also if it is not allowed otherwise
+        static::assertSame('a/b.txt', ASCII::to_filename('a/b.txt', false, '/'));
+        static::assertSame('ab.txt', ASCII::to_filename('a/b.txt', false, '_'));
     }
 
     /**
