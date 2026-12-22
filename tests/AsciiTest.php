@@ -1434,6 +1434,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'caron'                => ['Ǧ ǧ Ȟ ȟ ǰ', 'G g H h j'],
         ];
     }
+
     /**
      * voku/portable-ascii#214
      */
@@ -1467,7 +1468,6 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             }
         }
     }
-
 
     /**
      * @return void
