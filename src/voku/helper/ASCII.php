@@ -428,8 +428,9 @@ final class ASCII
      * echo $array['orig'][$tmpKey]; // 'ё'
      * </code>
      *
-     * @param string $language              [optional] <p>Language of the source string e.g.: en, de_at, or de-ch.
-     *                                      (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
+     * @param string $language              [optional] <p>Language of the source string e.g.: en, de_at, or de-ch. A
+     *                                      region without a map of its own has the map of the language, e.g. "uk"
+     *                                      for "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
      * @param bool   $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " pound ".</p>
      * @param bool   $asOrigReplaceArray    [optional] <p>TRUE === return {orig: list<string>, replace: list<string>}
      *                                      array</p>
@@ -1030,8 +1031,8 @@ final class ASCII
      * </code>
      *
      * @param string    $str                       <p>The input string.</p>
-     * @param string    $language                  [optional] <p>Language of the source string.
-     *                                             (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
+     * @param string    $language                  [optional] <p>Language of the source string, also with a region,
+     *                                             e.g. "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
      * @param bool      $remove_unsupported_chars  [optional] <p>Whether to remove the
      *                                             unsupported characters.</p>
      * @param bool      $replace_extra_symbols     [optional]  <p>Add some more replacements e.g. "£" with " pound
@@ -1283,8 +1284,9 @@ final class ASCII
      *
      * @param string                $str                   <p>The string input.</p>
      * @param string                $separator             [optional] <p>The string used to replace whitespace.</p>
-     * @param string                $language              [optional] <p>Language of the source string.
-     *                                                     (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
+     * @param string                $language              [optional] <p>Language of the source string, also with a
+     *                                                     region, e.g. "uk_UA". (default is 'en') |
+     *                                                     ASCII::*_LANGUAGE_CODE</p>
      * @param array<string, string> $replacements          [optional] <p>A map of replaceable strings.</p>
      * @param bool                  $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with "
      *                                                     pound ".</p>
@@ -1773,14 +1775,13 @@ final class ASCII
         static $SHORT_SEEN_ONCE = [];
         $isPrintableAscii = false;
 
-        // One index per language: charsArrayWithOneLanguage() normalizes the name again (e.g. "de-de-de" arrives here
-        // as "de_de" and still has the German map), and unknown languages share the fallback index.
-        if (!isset(self::$ASCII_MAPS[$language])) {
-            $language = self::get_language($language);
-            /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
-            if (!isset(self::charsArray($replace_extra_symbols)[$language])) {
-                $language = '';
-            }
+        // unknown languages share the fallback index
+        if (
+            !isset(self::$ASCII_MAPS[$language])
+            &&
+            !isset(self::charsArray($replace_extra_symbols)[$language])
+        ) {
+            $language = '';
         }
 
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
@@ -2116,8 +2117,9 @@ final class ASCII
      *
      * e.g.: de_at -> de_at
      *       de_DE -> de
-     *       DE_DE -> de
      *       de-de -> de
+     *       uk_UA -> uk
+     *       sr_Latn_RS -> sr
      *
      * @return string
      */
@@ -2134,20 +2136,21 @@ final class ASCII
                 $LANGUAGE_CACHE = [];
             }
 
+            $name = \str_replace('-', '_', \strtolower($language));
+
+            // A region (or a script) without a map of its own: the map of the language, e.g. "uk" for "uk_UA",
+            // "sr_Latn_RS" is "sr" and "de_AT.UTF-8" is "de_at". Two underscores are a variant of the language (e.g.
+            // "ru__passport_2013") and stay, and "latin_symbols" is a part of the extra symbols.
             if (
-                \strpos($language, '_') === false
+                $name !== 'latin_symbols'
                 &&
-                \strpos($language, '-') === false
+                \preg_match('/^(([a-z]+)_[a-z0-9]+)/', $name, $matches) === 1
             ) {
-                $LANGUAGE_CACHE[$language] = \strtolower($language);
-            } else {
-                $language_tmp = \str_replace('-', '_', \strtolower($language));
-
-                $regex = '/(?<first>[a-z]+)_\g{first}/';
-
-                $normalizedLanguage = \preg_replace($regex, '$1', $language_tmp);
-                $LANGUAGE_CACHE[$language] = $normalizedLanguage ?? $language_tmp;
+                self::prepareAsciiMaps();
+                $name = isset(self::$ASCII_MAPS[$matches[1]]) ? $matches[1] : $matches[2];
             }
+
+            $LANGUAGE_CACHE[$language] = $name;
         }
 
         return $LANGUAGE_CACHE[$language];

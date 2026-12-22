@@ -1072,16 +1072,70 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('de', $method->invoke(null, 'DE'));
         static::assertSame('de', $method->invoke(null, 'de-DE'));
         static::assertSame('de_at', $method->invoke(null, 'de_at'));
-        static::assertSame('en_us', $method->invoke(null, 'EN-us'));
+        static::assertSame('en', $method->invoke(null, 'EN-us'));
+        static::assertSame('de_at', $method->invoke(null, 'de_AT.UTF-8'));
+        static::assertSame('uk', $method->invoke(null, 'uk_UA'));
+        static::assertSame('sr', $method->invoke(null, 'sr-Latn-RS'));
+        static::assertSame('ru__passport_2013', $method->invoke(null, 'ru--passport-2013'));
 
         static::assertSame('de', $method->invoke(null, 'DE'));
-        static::assertSame('en_us', $method->invoke(null, 'EN-us'));
+        static::assertSame('en', $method->invoke(null, 'EN-us'));
 
         $cache = $method->getStaticVariables()['LANGUAGE_CACHE'];
         static::assertSame('de', $cache['DE']);
         static::assertSame('de', $cache['de-DE']);
         static::assertSame('de_at', $cache['de_at']);
-        static::assertSame('en_us', $cache['EN-us']);
+        static::assertSame('en', $cache['EN-us']);
+    }
+
+    /**
+     * A name with a region has the map of the language, if the region has none of its own (voku/portable-ascii#222).
+     */
+    public function testLanguageWithARegionUsesTheMapOfTheLanguage()
+    {
+        $cases = [
+            ['uk', 'Київ щастя', 'Kyiv shchastia', ['uk_UA', 'uk-UA', 'UK_ua', 'uk_UA.UTF-8', 'uk_Cyrl_UA']],
+            ['el', 'Αθήνα μπάλα', 'Athina bala', ['el_GR', 'el-CY']],
+            ['da', 'Ærø Århus', 'Aeroe Aarhus', ['da_DK', 'da_GL']],
+            ['de', 'Größe', 'Groesse', ['de_DE', 'de_LU', 'de_DE.UTF-8', 'de_DE@euro']],
+            // the old names of these regions were cut in the middle: "kkz", "srs", "hin" and "enz"
+            ['kk', 'Жамбыл', 'Zhambyl', ['kk_KZ', 'kk-Cyrl-KZ']],
+            ['sr', 'Ђорђе', 'Djordje', ['sr_RS', 'sr_Latn_RS']],
+            ['hi', 'हिन्दी', 'hindi', ['hi_IN']],
+            ['en', 'μπάλα', 'bala', ['en_NZ', 'en_US', 'en_GB', 'en_001']],
+            // regions with a map of their own
+            ['de_at', 'Größe', 'Groesse', ['de-AT', 'de_AT.UTF-8', 'de_AT_1996']],
+            ['de_ch', 'Größe', 'Groesse', ['de-CH']],
+            // two underscores: a variant of the language, not a region
+            ['ru__passport_2013', 'Юлия', 'Iuliia', ['RU__passport_2013', 'ru--passport-2013']],
+            ['el__greeklish', 'Αυτός', 'Autos', ['EL__greeklish']],
+        ];
+
+        foreach ($cases as [$language, $str, $expected, $names]) {
+            static::assertSame($expected, ASCII::to_ascii($str, $language), $language);
+            foreach ($names as $name) {
+                static::assertSame($expected, ASCII::to_ascii($str, $name), $name);
+                static::assertSame(
+                    ASCII::to_slugify($str, '-', $language, [], true),
+                    ASCII::to_slugify($str, '-', $name, [], true),
+                    $name
+                );
+                static::assertSame(
+                    ASCII::charsArrayWithOneLanguage($language, true),
+                    ASCII::charsArrayWithOneLanguage($name, true),
+                    $name
+                );
+            }
+        }
+
+        // still unknown: a language without a map, and a variant that does not exist
+        static::assertSame('Grosse', ASCII::to_ascii('Größe', 'zz_ZZ'));
+        static::assertSame('Grosse', ASCII::to_ascii('Größe', 'de__foo'));
+        // a part of the extra symbols, not "latin"
+        static::assertSame(
+            ASCII::charsArray(true)['latin_symbols'],
+            ASCII::charsArrayWithOneLanguage('latin_symbols', true, false)
+        );
     }
 
     public function testGetLanguageEmptyInputDoesNotPopulateCache()

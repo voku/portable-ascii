@@ -82,11 +82,10 @@ final class AsciiReplaceMapCacheTest extends TestCase
         static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'nl'));
         $before = \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']);
 
-        // these names need to be normalized twice, e.g. "d-d-de" -> "d_de" -> "de"
-        foreach (['d-d-de', 'de-e-e', 'de-de-de', 'DE-de-DE_DE'] as $language) {
+        foreach (['DE', 'de_DE', 'de-LU', 'de-de-de', 'DE-de-DE_DE', 'de_DE.UTF-8'] as $language) {
             static::assertSame('Aepfel mp', ASCII::to_ascii('Äpfel μπ', $language), $language);
         }
-        static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'n-n-nl'));
+        static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'nl_BE'));
 
         static::assertSame($before, \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']));
     }
