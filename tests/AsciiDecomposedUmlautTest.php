@@ -62,7 +62,7 @@ final class AsciiDecomposedUmlautTest extends TestCase
         $breve = "\u{0306}";
         $diaeresis = "\u{0308}";
         $cyrillic = ['Ё' => 'Е' . $diaeresis, 'ё' => 'е' . $diaeresis, 'Й' => 'И' . $breve, 'й' => 'и' . $breve];
-        $ring = ['Å' => "A\u{030A}", 'å' => "a\u{030A}"];
+        $ring = ['Å' => "A\u{030A}", 'å' => "a\u{030A}", 'Ǻ' => "A\u{030A}\u{0301}", 'ǻ' => "a\u{030A}\u{0301}"];
         $cases = [
             'ru'              => [$cyrillic, ['Yo', 'yo', 'Y', 'y']],
             'ru__gost_2000_b' => [$cyrillic, ['Yo', 'yo', 'J', 'j']],
@@ -73,10 +73,10 @@ final class AsciiDecomposedUmlautTest extends TestCase
             'en'              => [$cyrillic, ['E', 'e', 'I', 'i']],
             'sr'              => [$cyrillic, ['E', 'e', 'I', 'i']],
             'mk'              => [['Ѓ' => "Г\u{0301}", 'ѓ' => "г\u{0301}", 'Ќ' => "К\u{0301}", 'ќ' => "к\u{0301}"], ['Gj', 'gj', 'Kj', 'kj']],
-            'da'              => [$ring, ['Aa', 'aa']],
-            'no'              => [$ring, ['AA', 'aa']],
-            'pt'              => [$ring, ['AA', 'aa']],
-            'sv'              => [$ring, ['A', 'a']],
+            'da'              => [$ring, ['Aa', 'aa', 'A', 'a']],
+            'no'              => [$ring, ['AA', 'aa', 'A', 'a']],
+            'pt'              => [$ring, ['AA', 'aa', 'A', 'a']],
+            'sv'              => [$ring, ['A', 'a', 'A', 'a']],
             'eo'              => [
                 ['Ĉ' => "C\u{0302}", 'ĝ' => "g\u{0302}", 'Ĥ' => "H\u{0302}", 'ĵ' => "j\u{0302}", 'Ŝ' => "S\u{0302}", 'ŭ' => "u\u{0306}"],
                 ['Cx', 'gx', 'Hx', 'jx', 'Sx', 'ux'],
