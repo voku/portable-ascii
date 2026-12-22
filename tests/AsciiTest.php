@@ -1434,6 +1434,40 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             'caron'                => ['Ǧ ǧ Ȟ ȟ ǰ', 'G g H h j'],
         ];
     }
+    /**
+     * voku/portable-ascii#214
+     */
+    public function testCyrillicLettersOfOtherAlphabetsAreNotDropped()
+    {
+        $cases = [
+            'Tajik'    => ['Тоҷикистон Ҳисор', 'Tocikiston Hisor', 'tocikiston-hisor'],
+            'Bashkir'  => ['башҡортса Ҫыҙма', 'baskortsa Syzma', 'baskortsa-syzma'],
+            'Tatar'    => ['Җәлил', 'Zalil', 'zalil'],
+            'Yakut'    => ['Аҕа саҥа', 'Aga sana', 'aga-sana'],
+            'Abkhaz'   => ['Аҧсуа ҩба', 'Apsua wba', 'apsua-wba'],
+            'Ossetian' => ['Ирӕттӕ', 'Iraettae', 'iraettae'],
+            'Kurdish'  => ['Ԛԝ ԛԝ', 'Qw qw', 'qw-qw'],
+        ];
+        foreach ($cases as $label => [$str, $expected, $slug]) {
+            static::assertSame($expected, ASCII::to_ascii($str), $label);
+            static::assertSame($slug, ASCII::to_slugify($str), $label);
+        }
+
+        // signs, a letter without a base letter ("Ӏ") and letters of Church Slavonic
+        $dropped = ['Ь', 'ь', 'Ѹ', 'ѹ', 'Ѻ', 'ѻ', 'Ѽ', 'ѽ', 'Ҁ', 'ҁ', 'Ҍ', 'ҍ', 'Ӏ', 'ӏ'];
+        for ($codePoint = 0x400; $codePoint <= 0x52F; ++$codePoint) {
+            $char = \chr(0xC0 | ($codePoint >> 6)) . \chr(0x80 | ($codePoint & 0x3F));
+            if (\preg_match('/^\p{L}$/u', $char) !== 1) {
+                continue;
+            }
+            if (\in_array($char, $dropped, true)) {
+                static::assertSame('', ASCII::to_ascii($char), $char);
+            } else {
+                static::assertSame(1, \preg_match('/^[A-Za-z]+$/', ASCII::to_ascii($char)), $char);
+            }
+        }
+    }
+
 
     /**
      * @return void

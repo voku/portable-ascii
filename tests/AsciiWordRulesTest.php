@@ -253,6 +253,59 @@ final class AsciiWordRulesTest extends TestCase
         self::assertSame('z s shh iu ia e ie', ASCII::to_ascii('ж ш щ ю я ё ъ'));
     }
 
+    /**
+     * voku/portable-ascii#214: composed, decomposed and modern spelling have the same result
+     */
+    public function testAncientGreekVowelPairsAreLikeModernOnes(): void
+    {
+        $words = [
+            // composed, decomposed, modern, "el", "el__greeklish"
+            ['εὐαγγέλιον', "ευ\u{0313}αγγε\u{0301}λιον", 'ευαγγέλιον', 'evangelion', 'euaggelion'],
+            ['αὐτός', "αυ\u{0313}το\u{0301}ς", 'αυτός', 'aftos', 'autos'],
+            ['Εὐρώπη', "Ευ\u{0313}ρω\u{0301}πη", 'Ευρώπη', 'Evropi', 'Eurwph'],
+            ['οὐρανός', "ου\u{0313}ρανο\u{0301}ς", 'ουρανός', 'ouranos', 'ouranos'],
+            ['τοῦ', "του\u{0342}", 'του', 'tou', 'tou'],
+            ['ηὗρον', "ηυ\u{0314}\u{0342}ρον", 'ηύρον', 'ivron', 'hyron'],
+            ['Ζεὺς', "Ζευ\u{0300}ς", 'Ζευς', 'Zefs', 'Zeus'],
+            ['ΑὙΤΟῦ', "ΑΥ\u{0314}ΤΟυ\u{0342}", 'ΑΥΤΟυ', 'AFTOu', 'AUTOu'],
+            // a vowel with an accent of ancient Greek is a vowel, too
+            ['εὐῆ', "ευ\u{0313}η\u{0342}", 'ευή', 'evi', 'euh'],
+            // a diaeresis separates the two vowels
+            ['ἀϋτή', "α\u{0313}υ\u{0308}τη\u{0301}", 'αϋτή', 'ayti', 'ayth'],
+            ['πραΰς', "πραυ\u{0308}\u{0301}ς", 'πραΰς', 'prays', 'prays'],
+            ['ΑΫΤΗ', "ΑΥ\u{0308}ΤΗ", 'ΑΫΤΗ', 'AYTI', 'AYTH'],
+            // as does a breathing on the first vowel
+            ['ἄυλος', "α\u{0313}\u{0301}υλος", 'άυλος', 'aylos', 'aylos'],
+            // no "μπ" at the start of a word
+            ['ἔμπορος', "ε\u{0313}\u{0301}μπορος", 'έμπορος', 'emporos', 'emporos'],
+            // "Θ" next to an upper-case letter
+            ['ἈΘΗΝᾶ', "Α\u{0313}ΘΗΝα\u{0342}", 'ΑΘΗΝα', 'ATHINa', null],
+        ];
+        foreach ($words as [$composed, $decomposed, $modern, $greek, $greeklish]) {
+            foreach ([$composed, $decomposed, $modern] as $word) {
+                self::assertSame($greek, ASCII::to_ascii($word, 'el'), $word);
+                self::assertSame($greek, ASCII::to_ascii($word), $word);
+                self::assertSame(\str_repeat($greek . ' ', 20), ASCII::to_ascii(\str_repeat($word . ' ', 20)), $word);
+                if ($greeklish !== null) {
+                    self::assertSame($greeklish, ASCII::to_ascii($word, 'el__greeklish'), $word);
+                }
+            }
+        }
+
+        // every accented "υ" that is one character
+        foreach (['ὐ', 'ὑ', 'ὒ', 'ὓ', 'ὔ', 'ὕ', 'ὖ', 'ὗ', 'ὺ', "\u{1F7B}", 'ῠ', 'ῡ', 'ῦ'] as $upsilon) {
+            self::assertSame('afto', ASCII::to_ascii('α' . $upsilon . 'το'), $upsilon);
+            self::assertSame('outo', ASCII::to_ascii('ο' . $upsilon . 'το'), $upsilon);
+        }
+        foreach (['Ὑ', 'Ὓ', 'Ὕ', 'Ὗ', 'Ὺ', "\u{1FEB}", 'Ῠ', 'Ῡ'] as $upsilon) {
+            self::assertSame('AFTO', ASCII::to_ascii('Α' . $upsilon . 'ΤΟ'), $upsilon);
+            self::assertSame('OUTO', ASCII::to_ascii('Ο' . $upsilon . 'ΤΟ'), $upsilon);
+        }
+        foreach (['ΰ', 'ῢ', "\u{1FE3}", 'ῧ'] as $upsilon) {
+            self::assertSame('ayto', ASCII::to_ascii('α' . $upsilon . 'το'), $upsilon);
+        }
+    }
+
     public function testGreekAccentedVowelPairsAreLikeUnaccentedOnes(): void
     {
         $pairs = [['ού', 'ου'], ['αί', 'αι'], ['εί', 'ει'], ['οί', 'οι'], ['υί', 'υι'], ['αύ', 'αυ'], ['εύ', 'ευ'], ['ηύ', 'ηυ']];

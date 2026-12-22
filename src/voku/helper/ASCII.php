@@ -256,6 +256,13 @@ final class ASCII
     private const GREEK_LETTER_BYTES = '\xCE[\x86\x88-\x8A\x8C\x8E-\xA1\xA3-\xBF]|\xCF[\x80-\x8E]';
 
     /**
+     * "α", "ε", "η", "ο" (or upper case), then "υ" (or upper case) with an accent or breathing of ancient Greek (U+1F50 -
+     * U+1F5F, U+1F7A, U+1F7B, U+1FE0, U+1FE1, U+1FE6, U+1FE8 - U+1FEB) or with a combining mark (U+0300 - U+036F), as
+     * bytes for a regex.
+     */
+    private const GREEK_ACCENTED_VOWEL_PAIR = '(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF])\xE1(?:\xBD[\x90-\x9F\xBA\xBB]|\xBF[\xA0\xA1\xA6\xA8-\xAB])|(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF](?:\xCF\x85|\xCE\xA5))[\xCC\xCD]';
+
+    /**
      * Strings of up to 64 bytes with more non-ASCII characters use the replacement map of long strings, if it has at
      * most 256 entries.
      */
@@ -277,8 +284,10 @@ final class ASCII
         // "Є", "Ї", "Й", "й", "Ю", "Я" or "ю", "я", "є", "ї"
         self::UKRAINIAN_LANGUAGE_CODE       => '/\xD0[\x84\x87\x99\xAE\xAF\xB9]|\xD1[\x8E\x8F\x94\x97]/',
         self::ARMENIAN_LANGUAGE_CODE        => '',
-        // "α", "ε", "η" (or upper case), then "υ", "ύ" (or upper case); "μ" / "Μ", then "π" / "Π"; "Θ", "Χ", "Ψ"
-        self::GREEK_LANGUAGE_CODE           => '/\xCE[\x91\x95\x97\xB1\xB5\xB7](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5])|\xCE[\x9C\xBC](?:\xCF\x80|\xCE\xA0)|\xCE[\x98\xA7\xA8]/',
+        // "α", "ε", "η" (or upper case), then "υ", "ύ" (or upper case); "μ" / "Μ", then "π" / "Π"; "Θ", "Χ", "Ψ"; or a
+        // vowel pair as below
+        self::GREEK_LANGUAGE_CODE           => '/\xCE[\x91\x95\x97\xB1\xB5\xB7](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5])|\xCE[\x9C\xBC](?:\xCF\x80|\xCE\xA0)|\xCE[\x98\xA7\xA8]|' . self::GREEK_ACCENTED_VOWEL_PAIR . '/',
+        self::GREEKLISH_LANGUAGE_CODE       => '/' . self::GREEK_ACCENTED_VOWEL_PAIR . '/',
         self::MYANMAR_LANGUAGE_CODE         => '',
     ];
 
@@ -2151,7 +2160,7 @@ final class ASCII
      */
     private static function pre_clean_transliteration_input(string $str): string
     {
-        // all of them start with 0xC2 or 0xE2, except for U+1680, U+3000 and U+FFA0
+        // 0xC2 and 0xE2: the first byte of all whitespace and punctuation here, except for U+1680, U+3000 and U+FFA0
         if (\preg_match('/[\xC2\xE2\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\xE1\x9A\x80|\xE3\x80\x80|\xEF\xBE\xA0/', $str) === 1) {
             $str = self::normalize_whitespace($str);
             $str = self::normalize_msword($str);
