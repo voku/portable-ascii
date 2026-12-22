@@ -265,25 +265,40 @@ final class ASCII
     private const GREEK_ACCENTED_VOWEL_PAIR = '(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF])\xE1(?:\xBD[\x90-\x9F\xBA\xBB]|\xBF[\xA0\xA1\xA6\xA8-\xAB])|(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5]))[\xCC\xCD]';
 
     /**
+     * The names in the maps with one underscore. For all others, a part after "_" is a region or script without a map of
+     * its own (see ASCII::get_language()). The list avoids to load the maps for the name.
+     */
+    private const NAMES_WITH_UNDERSCORE = [
+        self::GERMAN_AUSTRIAN_LANGUAGE_CODE    => true,
+        self::GERMAN_SWITZERLAND_LANGUAGE_CODE => true,
+        self::FRENCH_AUSTRIAN_LANGUAGE_CODE    => true,
+        self::FRENCH_SWITZERLAND_LANGUAGE_CODE => true,
+        'currency_short'                       => true,
+        'latin_symbols'                        => true,
+    ];
+
+    /**
      * Matches every string with a decomposed letter of data/ascii_compositions.php (generated from
-     * build/compositions.php), so that ASCII::to_transliterate() only loads and uses the list where it is needed: the
-     * mark or, for a vowel sign that is also a letter of its own, both parts. It is written in bytes, which is faster,
-     * and a test compares it with the list.
+     * build/compositions.php), so that ASCII::to_transliterate() only loads and uses the list where it is needed; a test
+     * compares it with the list. It is written in bytes and starts with a byte that is rare in the text of the script, not
+     * with the first byte of its letters: "\xE0" is a part of every Hindi letter. That makes it 3 times faster there.
      */
     private const DECOMPOSED_LETTER_RX = '/'
+        // the sign nukta: Bengali, Gurmukhi and Odia; Devanagari
+        . '\xBC(?<=\xE0[\xA6\xA8\xAC]\xBC|[\xA8\xB0\xB3]\xE0\xA4\xBC)'
         // Japanese: U+3099, U+309A; half-width: U+FF9E, U+FF9F
-        . '\xE3\x82[\x99\x9A]|\xEF\xBE[\x9E\x9F]'
+        . '|(?<=\xE3\x82)[\x99\x9A]|\xEF\xBE[\x9E\x9F]'
         // Cyrillic with U+0300, U+0301, U+0306 or U+0308; Arabic script: U+0653 - U+0655
-        . '|(?<=[\xD0\xD1][\x80-\xBF])\xCC[\x80\x81\x86\x88]|\xD9[\x93-\x95]'
-        . '|\xE0(?:'
-        // Devanagari, Bengali, Gurmukhi, Odia
-        . '\xA4[\xA8\xB0\xB3]\xE0\xA4\xBC|\xA6\xBC|\xA7\x87\xE0(?:\xA6\xBE|\xA7\x97)|\xA8\xBC|\xAC\xBC|\xAD(?:[\x96\x97]|\x87\xE0\xAC\xBE)'
-        // Tamil, Telugu, Kannada, Malayalam, Sinhala
-        . '|\xAF(?:\x97|[\x86\x87]\xE0\xAE\xBE)|\xB1\x96|\xB3(?:[\x95\x96]|\x86\xE0\xB3\x82)|\xB5(?:\x97|[\x86\x87]\xE0\xB4\xBE)|\xB7\x99\xE0\xB7[\x8A\x8F\x9F]'
+        . '|\xCC[\x80\x81\x86\x88](?<=[\xD0\xD1][\x80-\xBF]..)|(?<=\xD9)[\x93-\x95]'
+        . '|(?<=\xE0)(?:'
+        // vowel signs (if the mark is also a letter of its own, with the first part): Bengali, Odia, Tamil
+        . '\xA7\x87\xE0(?:\xA6\xBE|\xA7\x97)|\xAD(?:[\x96\x97]|\x87\xE0\xAC\xBE)|\xAF(?:\x97|[\x86\x87]\xE0\xAE\xBE)'
+        // Telugu, Kannada, Malayalam, Sinhala
+        . '|\xB1\x96|\xB3(?:[\x95\x96]|\x86\xE0\xB3\x82)|\xB5(?:\x97|[\x86\x87]\xE0\xB4\xBE)|\xB7\x99\xE0\xB7[\x8A\x8F\x9F]'
         . ')'
         // Burmese
-        . '|\xE1\x80\xA5\xE1\x80\xAE'
-        . '/';
+        . '|\xAE(?<=\xE1\x80\xA5\xE1\x80\xAE)'
+        . '/s';
 
     /**
      * Strings of up to 64 bytes with more non-ASCII characters use the replacement map of long strings, if it has at
@@ -1430,7 +1445,7 @@ final class ASCII
                 (
                     !isset($str[64])
                     ||
-                    // in a long string, the search for the first bytes of the marks is up to 13 times faster
+                    // in a long string, the search for bytes of these scripts is up to 13 times faster
                     \strpos($str, "\xE3\x82") !== false
                     ||
                     \strpos($str, "\xEF\xBE") !== false
@@ -2140,14 +2155,9 @@ final class ASCII
 
             // A region (or a script) without a map of its own: the map of the language, e.g. "uk" for "uk_UA",
             // "sr_Latn_RS" is "sr" and "de_AT.UTF-8" is "de_at". Two underscores are a variant of the language (e.g.
-            // "ru__passport_2013") and stay, and "latin_symbols" is a part of the extra symbols.
-            if (
-                $name !== 'latin_symbols'
-                &&
-                \preg_match('/^(([a-z]+)_[a-z0-9]+)/', $name, $matches) === 1
-            ) {
-                self::prepareAsciiMaps();
-                $name = isset(self::$ASCII_MAPS[$matches[1]]) ? $matches[1] : $matches[2];
+            // "ru__passport_2013") and stay.
+            if (\preg_match('/^(([a-z]+)_[a-z0-9]+)/', $name, $matches) === 1) {
+                $name = isset(self::NAMES_WITH_UNDERSCORE[$matches[1]]) ? $matches[1] : $matches[2];
             }
 
             $LANGUAGE_CACHE[$language] = $name;

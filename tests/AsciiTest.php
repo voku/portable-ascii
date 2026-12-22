@@ -1091,6 +1091,16 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * A name with a region has the map of the language, if the region has none of its own (voku/portable-ascii#222).
      */
+    public function testTheNamesWithOneUnderscoreAreTheOnesOfTheMaps(): void
+    {
+        $names = \preg_grep('/^[a-z]+_[a-z0-9]+$/', \array_keys(ASCII::charsArray(true)));
+        self::assertIsArray($names);
+        $expected = (new \ReflectionClassConstant(ASCII::class, 'NAMES_WITH_UNDERSCORE'))->getValue();
+        self::assertIsArray($expected);
+
+        self::assertEqualsCanonicalizing(\array_values($names), \array_keys($expected));
+    }
+
     public function testLanguageWithARegionUsesTheMapOfTheLanguage()
     {
         $cases = [

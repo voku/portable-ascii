@@ -28,6 +28,9 @@ final class AsciiDecomposedLetterTest extends \PHPUnit\Framework\TestCase
         return include __DIR__ . '/../build/compositions.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
     }
 
+    /**
+     * The examples of voku/portable-ascii#225.
+     */
     public function testLettersFromTheIssue(): void
     {
         $cases = [
@@ -65,6 +68,9 @@ final class AsciiDecomposedLetterTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * Japanese letters with a sound mark, also half-width ones, and Punjabi, Odia and Tamil.
+     */
     public function testJapaneseSoundMarks(): void
     {
         if (!\class_exists(\Voku\PortableAsciiMappingData\BankMap::class)) {
@@ -95,6 +101,9 @@ final class AsciiDecomposedLetterTest extends \PHPUnit\Framework\TestCase
         self::assertSame('pongkl', ASCII::to_transliterate("ப\u{0BC6}\u{0BBE}ங்கல்"));
     }
 
+    /**
+     * The composed and the decomposed form have the same result in every language.
+     */
     public function testEveryLetterOfTheListHasTheSameResultInBothForms(): void
     {
         $compositions = self::compositions();
@@ -118,13 +127,36 @@ final class AsciiDecomposedLetterTest extends \PHPUnit\Framework\TestCase
                     $language . ' ' . $composed
                 );
             }
-            self::assertSame(ASCII::to_transliterate($composed), ASCII::to_transliterate($decomposed), $composed);
+            foreach (['?', '', null] as $unknown) {
+                self::assertSame(ASCII::to_transliterate($composed, $unknown), ASCII::to_transliterate($decomposed, $unknown), $composed);
+            }
             // also in long strings
             $long = \str_repeat('ä', 40);
             self::assertSame(ASCII::to_transliterate($long . $composed), ASCII::to_transliterate($long . $decomposed), $composed);
         }
     }
 
+    /**
+     * ASCII::to_transliterate() keeps the characters of earlier calls (one map for each $unknown): neither the letter nor
+     * the mark alone may change a decomposed letter in a later call.
+     */
+    public function testAnEarlierCallDoesNotChangeTheResult(): void
+    {
+        foreach (self::compositions() as $decomposed => $composed) {
+            $expected = ASCII::to_transliterate($composed);
+            \preg_match_all('/./u', $decomposed, $chars);
+            foreach ($chars[0] as $i => $char) {
+                // a new map
+                $unknown = 'test ' . \bin2hex($decomposed) . $i;
+                ASCII::to_transliterate($char, $unknown);
+                self::assertSame($expected, ASCII::to_transliterate($decomposed, $unknown), $composed);
+            }
+        }
+    }
+
+    /**
+     * Every entry is the normal form NFD of its letter, or NFKC for half-width letters.
+     */
     public function testTheListIsCorrectAccordingToUnicode(): void
     {
         if (!\class_exists(\Normalizer::class)) {
