@@ -85,7 +85,7 @@ about 8 µs, instead of about 0.4 ms and 1 µs with the banks).
 
 ##  Why Portable ASCII?[]()
 I need ASCII char handling in different classes and before I added this functions into "Portable UTF-8",
-but this repo is more modular and portable, because it has no dependencies.
+but this repo is more modular and portable, because it needs no PHP extension and depends only on its own data package.
 
 ## Requirements and Recommendations
 

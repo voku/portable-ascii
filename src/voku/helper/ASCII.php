@@ -1193,7 +1193,7 @@ final class ASCII
      * Convert given string to safe filename (and keep string case).
      *
      * EXAMPLE: <code>
-     * ASCII::to_filename('שדגשדג.png', true)); // 'shdgshdg.png'
+     * ASCII::to_filename('שדגשדג.png', true); // 'SHdgSHdg.png'
      * </code>
      *
      * @param string $str               <p>The string input.</p>
