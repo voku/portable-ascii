@@ -1288,10 +1288,13 @@ final class ASCII
         $replacement = $fallback_char;
         if (isset($fallback_char[1])) {
             $replacement = \addcslashes($fallback_char, '\\$'); // "$1" is no back reference
-            if (!self::is_ascii($fallback_char)) {
-                // "/u", so that the character is allowed and not each of its bytes
+            if (\preg_match('/[^\x00-\x7F]/u', $fallback_char) === 1 && !self::is_ascii($str)) {
+                // "/u", so that the character is allowed and not each of its bytes: this needs
+                // valid UTF-8 (an invalid $fallback_char does not match above)
                 $modifier = 'u';
-                $str = self::clean($str, false, false, false, false);
+                if (\preg_match('//u', $str) !== 1) {
+                    $str = self::clean($str, false, false, false, false);
+                }
             }
         }
 
@@ -1300,8 +1303,8 @@ final class ASCII
         $str = (string) \preg_replace(
             [
                 '/[^' . $fallback_char_escaped . '.\\-a-zA-Z0-9\\s]/' . $modifier, // 1) remove un-needed chars
-                '/\s+/u',                                                          // 2) convert spaces to $fallback_char
-                '/[' . $fallback_char_escaped . ']+/u',                            // 3) remove double $fallback_char's
+                '/\s+/' . $modifier,                                               // 2) convert spaces to $fallback_char
+                '/[' . $fallback_char_escaped . ']+/' . $modifier,                 // 3) remove double $fallback_char's
             ],
             [
                 '',
@@ -1382,10 +1385,13 @@ final class ASCII
         $replacement = $separator;
         if (isset($separator[1])) {
             $replacement = \addcslashes($separator, '\\$'); // "$1" is no back reference
-            if (!self::is_ascii($separator)) {
-                // "/u", so that the characters of the separator are allowed and not each of their bytes
+            if (\preg_match('/[^\x00-\x7F]/u', $separator) === 1 && !self::is_ascii($str)) {
+                // "/u", so that the characters of the separator are allowed and not each of their bytes: this needs
+                // valid UTF-8 (an invalid $separator does not match above)
                 $modifier = 'u';
-                $str = self::clean($str, false, false, false, false);
+                if (\preg_match('//u', $str) !== 1) {
+                    $str = self::clean($str, false, false, false, false);
+                }
             }
         }
 

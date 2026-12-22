@@ -5,7 +5,7 @@
 - fix: `ASCII::to_slugify()` with numbers as keys of `$replacements`, e.g. `['1' => 'one']`, no longer throws a `TypeError`: PHP makes integers of such keys.
 - fix: `ASCII::to_slugify()` with a `$separator` and `ASCII::to_filename()` with a `$fallback_char` outside of ASCII give valid UTF-8. Before, each byte of this character was allowed on its own: `to_slugify('🇩🇪0ŉ-ŉ', '🇪0')` gave invalid UTF-8, and `to_filename('foo bär – baz “x”.txt', false, '–')` an empty string.
 - fix: `$1` or `\1` in `$separator` and `$fallback_char` is text, no back reference: `to_slugify('foo bar', '$1')` gave "foobar" and is now "foo$1bar".
-- performance: a separator or fallback character outside of ASCII takes 11 to 15% more CPU instructions (the string has to be valid UTF-8 for it), `ASCII::to_slugify()` with many `$replacements` about 4% less. All others stay the same.
+- performance: `ASCII::to_filename()` takes 11 to 28% fewer CPU instructions with the default `$fallback_char`, `ASCII::to_slugify()` with many `$replacements` about 4%. What costs more: `ASCII::to_slugify()` with a separator of two or more bytes, for a short title 5 to 11% (`--`) or 14 to 27% (`·`), which is less than 0.5 µs, and with `·` 10% for 2,100 characters.
 
 ### 3.1.1 (2026-12-22)
 

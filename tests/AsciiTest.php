@@ -805,6 +805,13 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     public function testToFilenameWithCharacterOutsideOfAsciiAsFallback()
     {
         static::assertSame('foo–br–baz–x.txt', ASCII::to_filename('foo bär – baz “x”.txt', false, '–'));
+
+        // an invalid separator can not be used with "/u"
+        static::assertSame("foo-\xB7-bar", ASCII::to_slugify('foo bar', "-\xB7-"));
+        static::assertSame("foo-\xB7-bar", ASCII::to_filename('foo bar', true, "-\xB7-"));
+        // an invalid string has to become valid for a separator outside of ASCII
+        static::assertSame('fo·bar', ASCII::to_slugify("f\xE4o bar", '·', ASCII::ENGLISH_LANGUAGE_CODE, [], false, true, false));
+        static::assertSame('fo·bar', ASCII::to_filename("f\xE4o bar", false, '·'));
         static::assertSame('foo–bar.txt', ASCII::to_filename("foo\xE4 bar.txt", false, '–'));
     }
 
