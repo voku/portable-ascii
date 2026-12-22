@@ -53,4 +53,73 @@ final class AsciiDecomposedUmlautTest extends TestCase
             }
         }
     }
+
+    /**
+     * Languages with a value of their own for a letter have it for both forms (voku/portable-ascii#224).
+     */
+    public function testDecomposedLettersMatchPrecomposedFormsInTheirLanguage(): void
+    {
+        $breve = "\u{0306}";
+        $diaeresis = "\u{0308}";
+        $cyrillic = ['Ё' => 'Е' . $diaeresis, 'ё' => 'е' . $diaeresis, 'Й' => 'И' . $breve, 'й' => 'и' . $breve];
+        $ring = ['Å' => "A\u{030A}", 'å' => "a\u{030A}", 'Ǻ' => "A\u{030A}\u{0301}", 'ǻ' => "a\u{030A}\u{0301}"];
+        $cases = [
+            'ru'              => [$cyrillic, ['Yo', 'yo', 'Y', 'y']],
+            'ru__gost_2000_b' => [$cyrillic, ['Yo', 'yo', 'J', 'j']],
+            'kk'              => [$cyrillic, ['Yo', 'yo', 'Y', 'y']],
+            'tg'              => [$cyrillic, ['Yo', 'yo', 'Y', 'y']],
+            'bg'              => [$cyrillic, ['E', 'e', 'Y', 'y']],
+            // other languages keep the value of the default language
+            'en'              => [$cyrillic, ['E', 'e', 'I', 'i']],
+            'sr'              => [$cyrillic, ['E', 'e', 'I', 'i']],
+            'mk'              => [['Ѓ' => "Г\u{0301}", 'ѓ' => "г\u{0301}", 'Ќ' => "К\u{0301}", 'ќ' => "к\u{0301}"], ['Gj', 'gj', 'Kj', 'kj']],
+            'da'              => [$ring, ['Aa', 'aa', 'A', 'a']],
+            'no'              => [$ring, ['AA', 'aa', 'A', 'a']],
+            'pt'              => [$ring, ['AA', 'aa', 'A', 'a']],
+            'sv'              => [$ring, ['A', 'a', 'A', 'a']],
+            'eo'              => [
+                ['Ĉ' => "C\u{0302}", 'ĝ' => "g\u{0302}", 'Ĥ' => "H\u{0302}", 'ĵ' => "j\u{0302}", 'Ŝ' => "S\u{0302}", 'ŭ' => "u\u{0306}"],
+                ['Cx', 'gx', 'Hx', 'jx', 'Sx', 'ux'],
+            ],
+        ];
+
+        foreach ($cases as $language => [$letters, $values]) {
+            $expected = \array_combine(\array_keys($letters), $values);
+            foreach ($letters as $precomposed => $decomposed) {
+                $value = $expected[$precomposed];
+                self::assertSame($value, ASCII::to_ascii($precomposed, $language), $language . ' ' . $precomposed);
+                self::assertSame($value, ASCII::to_ascii($decomposed, $language), $language . ' ' . $precomposed);
+                // also in long strings
+                self::assertSame(
+                    \str_repeat('x', 70) . ' b' . $value . 'r',
+                    ASCII::to_ascii(\str_repeat('x', 70) . ' b' . $decomposed . 'r', $language),
+                    $language . ' ' . $precomposed
+                );
+            }
+        }
+    }
+
+    /**
+     * The Ukrainian values depend on the position in the word, for both forms.
+     */
+    public function testUkrainianDecomposedLettersFollowTheWordRules(): void
+    {
+        $words = [
+            'Олексій' => 'Oleksii',
+            'йод'     => 'yod',
+            'Йосип'   => 'Yosyp',
+            'ЧАЙКА'   => 'ChAIKA',
+            'їжак'    => 'yizhak',
+            'Їжак'    => 'Yizhak',
+            'Київ'    => 'Kyiv',
+            'УКРАЇНА' => 'UKRAINA',
+        ];
+        foreach ($words as $word => $expected) {
+            $decomposed = \strtr($word, ['Й' => "И\u{0306}", 'й' => "и\u{0306}", 'Ї' => "І\u{0308}", 'ї' => "і\u{0308}"]);
+            self::assertNotSame($word, $decomposed);
+            self::assertSame($expected, ASCII::to_ascii($word, 'uk'));
+            self::assertSame($expected, ASCII::to_ascii($decomposed, 'uk'), $word);
+            self::assertSame(\str_repeat('x', 70) . ' ' . $expected, ASCII::to_ascii(\str_repeat('x', 70) . ' ' . $decomposed, 'uk'), $word);
+        }
+    }
 }

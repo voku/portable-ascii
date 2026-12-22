@@ -36,14 +36,18 @@ final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
 
     public function testAllLanguagesMapsMatchTheLanguageMaps()
     {
-        // multi-letter keys of these languages apply to that language only (see build/generate_data.php)
-        $languageOnlySequences = ['ckb', 'uk', 'de', 'de_at', 'de_ch'];
+        // letters with a combining mark, and all multi-letter keys of these languages, apply to their language only (see
+        // build/generate_data.php)
+        $languageOnlySequences = ['ckb', 'uk'];
 
         // later languages win, like the runtime merge before the maps were precomputed
         $expected = [];
         foreach (ASCII::charsArray(false) as $language => $map) {
             foreach ($map as $orig => $replace) {
                 if (\in_array($language, $languageOnlySequences, true) && \preg_match('/^.$/su', (string) $orig) !== 1) {
+                    continue;
+                }
+                if ($language !== 'latin' && \preg_match('/^\p{L}[\x{0300}-\x{036F}]+$/u', (string) $orig) === 1) {
                     continue;
                 }
 

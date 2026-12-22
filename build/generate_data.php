@@ -64,16 +64,22 @@ function export_scalar($value): string
 $maps = include __DIR__ . '/by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 $extras = include __DIR__ . '/extras_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 
-// Multi-letter keys of these languages (e.g. Kurdish "وو" or "ەو" in Arabic script, Ukrainian "зг", German "a" + U+0308)
-// apply to that language only: in the all-languages map they would change the output for the other languages of the
-// script (a decomposed "ä" would be "ae" in French, Swedish or the default language, as their precomposed "ä" is "a"),
-// and their longer keys would slow down strtr() for all long text in that script (it pre-filters by first byte). Their
-// single letters stay.
-$languageOnlySequences = ['ckb', 'uk', 'de', 'de_at', 'de_ch'];
+// These keys apply to their language only, so they are left out of the all-languages map:
+// - letters with a combining mark, e.g. "a" + U+0308 as "ae" in German, or "и" + U+0306 as "y" in Russian: a decomposed
+//   "ä" would be "ae" in French or the default language, too, as their precomposed "ä" is "a" (the keys of "latin" are for
+//   all languages)
+// - the multi-letter keys of Kurdish (e.g. "وو" or "ەو" in Arabic script) and Ukrainian ("зг"), which would change the
+//   output for the other languages of the script; their longer keys would also slow down strtr() for all long text in
+//   that script (it pre-filters by first byte). Their single letters stay.
 $mapsForAll = $maps;
-foreach ($languageOnlySequences as $language) {
-    foreach ($mapsForAll[$language] as $key => $value) {
-        if (\preg_match('/^.$/su', (string) $key) !== 1) {
+foreach ($mapsForAll as $language => $map) {
+    if ($language === 'latin') {
+        continue;
+    }
+
+    $languageOnly = $language === 'ckb' || $language === 'uk' ? '/^..+$/su' : '/^\p{L}[\x{0300}-\x{036F}]+$/u';
+    foreach ($map as $key => $value) {
+        if (\preg_match($languageOnly, (string) $key) === 1) {
             unset($mapsForAll[$language][$key]);
         }
     }
