@@ -252,7 +252,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
         ASCII::to_ascii('x ж', 'en');
 
         static::assertSame(
-            ["\xE0" => true, "\xE1" => true],
+            ["\xE1" => true, "\xE0" => true],
             self::staticVariables('to_ascii_replace')['LARGE_FIRST_BYTES']['en-0-0']
         );
     }
