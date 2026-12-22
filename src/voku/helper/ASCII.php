@@ -1437,7 +1437,7 @@ final class ASCII
             if (\preg_match('/' . self::$REGEX_ASCII . '/', $str) !== 0) {
                 // only run the heavy clean() regex when the string has invalid UTF-8
                 if (\preg_match('//u', $str) === 1) {
-                    $str = self::pre_clean_transliteration_input($str, $unknown);
+                    $str = self::pre_clean_transliteration_input($str);
                 } else {
                     $str = self::clean($str);
                 }
@@ -2147,17 +2147,12 @@ final class ASCII
     }
 
     /**
-     * @param string|null $_unknown
+     * Normalize whitespace and typographic punctuation and remove control characters, if there are any.
      */
-    private static function pre_clean_transliteration_input(string $str, ?string $_unknown): string
+    private static function pre_clean_transliteration_input(string $str): string
     {
-        // 2.1.1 normalized these three extra Unicode whitespace sequences for
-        // the default fallback. Keep custom fallbacks on the original fast path.
-        // Select a cached PCRE pattern instead of scanning the input twice.
-        $cleanupPattern = $_unknown === '?'
-            ? '/[\xC2\xE2\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\xE1\x9A\x80|\xE3\x80\x80|\xEF\xBE\xA0/'
-            : '/[\xC2\xE2\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/';
-        if (\preg_match($cleanupPattern, $str) === 1) {
+        // all of them start with 0xC2 or 0xE2, except for U+1680, U+3000 and U+FFA0
+        if (\preg_match('/[\xC2\xE2\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\xE1\x9A\x80|\xE3\x80\x80|\xEF\xBE\xA0/', $str) === 1) {
             $str = self::normalize_whitespace($str);
             $str = self::normalize_msword($str);
 
