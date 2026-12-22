@@ -1208,14 +1208,17 @@ final class ASCII
      * </code>
      *
      * @param string $str               <p>The string input.</p>
-     * @param bool   $use_transliterate <p>ASCII::to_transliterate() is used by default - unsafe characters are
-     *                                  simply replaced with hyphen otherwise.</p>
-     * @param string $fallback_char     <p>The fallback character. - "-" is the default</p>
+     * @param bool   $use_transliterate [optional] <p>Use ASCII::to_transliterate() first (default), otherwise
+     *                                  characters outside of ASCII are removed. Forbidden characters, e.g. "/", are
+     *                                  removed in both cases.</p>
+     * @param string $fallback_char     [optional] <p>Replaces whitespace and, with $use_transliterate, characters
+     *                                  that have no ASCII form. It is also allowed in the name, so do not use a
+     *                                  forbidden character such as "/". (default is "-")</p>
      *
      * @psalm-pure
      *
      * @return string
-     *                <p>A string that contains only safe characters for a filename.</p>
+     *                <p>A string that contains only ASCII letters, digits, ".", "-" and $fallback_char.</p>
      */
     public static function to_filename(
         string $str,
@@ -1224,6 +1227,10 @@ final class ASCII
     ): string {
         if ($use_transliterate) {
             $str = self::to_transliterate($str, $fallback_char);
+        }
+
+        if ($fallback_char === '') {
+            return (string) \preg_replace('/[^.\\-a-zA-Z\d]/', '', $str);
         }
 
         $fallback_char_escaped = \preg_quote($fallback_char, '/');
