@@ -778,6 +778,9 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Camel.Case', ASCII::to_slugify('CamelCase', '.', 'en', [], false, false));
     }
 
+    /**
+     * The characters of a separator outside of ASCII are allowed, not each of their bytes.
+     */
     public function testToSlugifyWithCharactersOutsideOfAsciiInSeparator()
     {
         static::assertSame('foo·bar·n·baz', ASCII::to_slugify('foo bär ŉ baz', '·'));
@@ -787,6 +790,9 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('foo·bar', ASCII::to_slugify("foo\xFF bar\xC2", '·'));
     }
 
+    /**
+     * "$1" and "\1" in the separator are text.
+     */
     public function testSeparatorIsNoBackReference()
     {
         static::assertSame('foo$1bar', ASCII::to_slugify('foo bar', '$1'));
@@ -794,6 +800,9 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('foo$1bar.txt', ASCII::to_filename('foo bar.txt', true, '$1'));
     }
 
+    /**
+     * Numbers work as keys of $replacements.
+     */
     public function testToSlugifyWithNumbersAsReplacementKeys()
     {
         // PHP makes integers of the keys "1" and "2"
@@ -802,6 +811,9 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('c', ASCII::to_slugify('a', '-', 'en', ['a' => 'b', 'b' => 'c']));
     }
 
+    /**
+     * The same rules for the separator of slugs and filenames.
+     */
     public function testToFilenameWithCharacterOutsideOfAsciiAsFallback()
     {
         static::assertSame('foo–br–baz–x.txt', ASCII::to_filename('foo bär – baz “x”.txt', false, '–'));

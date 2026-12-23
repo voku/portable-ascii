@@ -1292,9 +1292,7 @@ final class ASCII
                 // "/u", so that the character is allowed and not each of its bytes: this needs
                 // valid UTF-8 (an invalid $fallback_char does not match above)
                 $modifier = 'u';
-                if (\preg_match('//u', $str) !== 1) {
-                    $str = self::clean($str, false, false, false, false);
-                }
+                $str = self::clean($str, false, false, false, false);
             }
         }
 
@@ -1389,9 +1387,7 @@ final class ASCII
                 // "/u", so that the characters of the separator are allowed and not each of their bytes: this needs
                 // valid UTF-8 (an invalid $separator does not match above)
                 $modifier = 'u';
-                if (\preg_match('//u', $str) !== 1) {
-                    $str = self::clean($str, false, false, false, false);
-                }
+                $str = self::clean($str, false, false, false, false);
             }
         }
 
