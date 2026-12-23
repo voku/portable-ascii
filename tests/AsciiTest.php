@@ -798,6 +798,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('foo$1bar', ASCII::to_slugify('foo bar', '$1'));
         static::assertSame('foo\\1bar', ASCII::to_slugify('foo bar', '\\1'));
         static::assertSame('foo$1bar.txt', ASCII::to_filename('foo bar.txt', true, '$1'));
+        static::assertSame('foo\\1bar.txt', ASCII::to_filename('foo bar.txt', false, '\\1'));
     }
 
     /**
