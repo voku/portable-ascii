@@ -778,6 +778,56 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Camel.Case', ASCII::to_slugify('CamelCase', '.', 'en', [], false, false));
     }
 
+    /**
+     * The characters of a separator outside of ASCII are allowed, not each of their bytes.
+     */
+    public function testToSlugifyWithCharactersOutsideOfAsciiInSeparator()
+    {
+        static::assertSame('foo·bar·n·baz', ASCII::to_slugify('foo bär ŉ baz', '·'));
+        static::assertSame('foo–Bar–n–baz', ASCII::to_slugify('foo Bär – ŉ baz', '–', 'en', [], false, false));
+        // each byte of the separator was allowed: invalid UTF-8
+        static::assertSame('n🇪0n', ASCII::to_slugify('🇩🇪0ŉ-ŉ', '🇪0'));
+        static::assertSame('foo·bar', ASCII::to_slugify("foo\xFF bar\xC2", '·'));
+    }
+
+    /**
+     * "$1" and "\1" in the separator are text.
+     */
+    public function testSeparatorIsNoBackReference()
+    {
+        static::assertSame('foo$1bar', ASCII::to_slugify('foo bar', '$1'));
+        static::assertSame('foo\\1bar', ASCII::to_slugify('foo bar', '\\1'));
+        static::assertSame('foo$1bar.txt', ASCII::to_filename('foo bar.txt', true, '$1'));
+        static::assertSame('foo\\1bar.txt', ASCII::to_filename('foo bar.txt', false, '\\1'));
+    }
+
+    /**
+     * Numbers work as keys of $replacements.
+     */
+    public function testToSlugifyWithNumbersAsReplacementKeys()
+    {
+        // PHP makes integers of the keys "1" and "2"
+        static::assertSame('one-two', ASCII::to_slugify('1 2', '-', 'en', ['1' => 'one', '2' => 'two']));
+        // one after the other, in the order of the array
+        static::assertSame('c', ASCII::to_slugify('a', '-', 'en', ['a' => 'b', 'b' => 'c']));
+    }
+
+    /**
+     * The same rules for the separator of slugs and filenames.
+     */
+    public function testToFilenameWithCharacterOutsideOfAsciiAsFallback()
+    {
+        static::assertSame('foo–br–baz–x.txt', ASCII::to_filename('foo bär – baz “x”.txt', false, '–'));
+
+        // an invalid separator can not be used with "/u"
+        static::assertSame("foo-\xB7-bar", ASCII::to_slugify('foo bar', "-\xB7-"));
+        static::assertSame("foo-\xB7-bar", ASCII::to_filename('foo bar', true, "-\xB7-"));
+        // an invalid string has to become valid for a separator outside of ASCII
+        static::assertSame('fo·bar', ASCII::to_slugify("f\xE4o bar", '·', ASCII::ENGLISH_LANGUAGE_CODE, [], false, true, false));
+        static::assertSame('fo·bar', ASCII::to_filename("f\xE4o bar", false, '·'));
+        static::assertSame('foo–bar.txt', ASCII::to_filename("foo\xE4 bar.txt", false, '–'));
+    }
+
     public function testToSlugifyEnglishDefaultDoesNotStartTransliteratingDroppedUnicode()
     {
         // Regression guard: a pure-ASCII fast path in to_slugify() must not
