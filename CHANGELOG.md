@@ -1,6 +1,6 @@
 # Changelog
 
-### 3.1.2 (unreleased)
+### 3.1.2 (2026-12-23)
 
 - fix: `ASCII::to_slugify()` with numbers as keys of `$replacements`, e.g. `['1' => 'one']`, no longer throws a `TypeError`: PHP makes integers of such keys.
 - fix: `ASCII::to_slugify()` with a `$separator` and `ASCII::to_filename()` with a `$fallback_char` outside of ASCII give valid UTF-8. Before, each byte of this character was allowed on its own: `to_slugify('🇩🇪0ŉ-ŉ', '🇪0')` gave invalid UTF-8, and `to_filename('foo bär – baz “x”.txt', false, '–')` an empty string.
