@@ -1,6 +1,6 @@
 # Changelog
 
-### 3.1.3 (unreleased)
+### 3.1.3 (2026-12-24)
 
 - output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` no longer drop the Georgian capitals `Ა` to `Ჰ` (U+1C90 - U+1CB0, voku/portable-ascii#231): "ᲡᲐᲥᲐᲠᲗᲕᲔᲚᲝ" gave an empty string and is now "SAQARTVELO", as "საქართველო" is "saqartvelo".
 - output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` read the presentation forms of Arabic letters (U+FB50 - U+FEFC, e.g. in text from PDF files) as the normal letters, for all languages with a map (voku/portable-ascii#231): "ﻣﺤﻤﺪ" gave an empty string and is now "mhmd", as "محمد". With `$remove_unsupported_chars = false`, a letter without a value (e.g. "ﭒ" with "ar") stays as the normal letter ("ٻ"). The signs for a whole word or phrase (U+FDF0 - U+FDFB and U+FDFD) have the values of `ASCII::to_transliterate()` instead, e.g. "Allah" for "ﷲ". Slugs that contained such characters change when they are generated again.
