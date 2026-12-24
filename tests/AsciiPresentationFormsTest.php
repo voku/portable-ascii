@@ -35,9 +35,8 @@ final class AsciiPresentationFormsTest extends \PHPUnit\Framework\TestCase
         // the map and the word rules of the language
         static::assertSame('ghrg', ASCII::to_ascii("\u{FED7}\u{FEAE}\u{FB92}", 'fa'));
         static::assertSame('u', ASCII::to_ascii("\u{FEED}\u{FEED}", 'ckb'));
-        // ligatures: lam and alef, "Allah"
+        // a ligature: lam and alef
         static::assertSame('la', ASCII::to_ascii("\u{FEFB}", 'ar'));
-        static::assertSame('allh', ASCII::to_ascii("\u{FDF2}", 'ar'));
         // with invalid UTF-8
         static::assertSame('mhmd', ASCII::to_ascii("\xEF\xAD" . $muhammad . "\xEF", 'ar'));
     }
@@ -69,6 +68,36 @@ final class AsciiPresentationFormsTest extends \PHPUnit\Framework\TestCase
         }
         // a letter without a value stays, as the normal letter
         static::assertSame("\u{067B}", ASCII::to_ascii("\u{FB52}", 'ar', false));
+    }
+
+    public function testSignsForAWholeWord(): void
+    {
+        static::assertSame('Allah', ASCII::to_ascii("\u{FDF2}", 'ar'));
+        static::assertSame('Allah', ASCII::to_ascii("\u{FDF2}"));
+        static::assertSame('Allah', ASCII::to_ascii("\u{FDF2}", 'fa', true, true));
+        static::assertSame('mhmd-salla-llahu-alayhi-wasallam', ASCII::to_slugify("محمد \u{FDFA}", '-', 'ar'));
+        // more than 64 bytes, with a presentation form in the same text
+        static::assertSame(\str_repeat('Mohammed m ', 9), ASCII::to_ascii(\str_repeat("\u{FDF4} \u{FEE3} ", 9), 'ar'));
+    }
+
+    public function testSignsForAWholeWordHaveTheValuesOfTheMappingData(): void
+    {
+        if (!\class_exists(\Voku\PortableAsciiMappingData\BankMap::class)) {
+            static::markTestSkipped('"voku/portable-ascii-mapping-data" is not installed');
+        }
+
+        foreach (ASCII::getAllLanguages() as $language) {
+            foreach (\range(0xB0, 0xBD) as $byte) {
+                $sign = "\xEF\xB7" . \chr($byte); // U+FDF0 - U+FDFD
+                if ($byte === 0xBC) {
+                    continue; // the RIAL SIGN
+                }
+
+                $expected = ASCII::to_transliterate($sign);
+                static::assertSame($expected, ASCII::to_ascii($sign, $language), $language . ': ' . \bin2hex($sign));
+                static::assertSame($expected, ASCII::to_ascii($sign, $language, true, false, true), $language . ': ' . \bin2hex($sign));
+            }
+        }
     }
 
     public function testLanguageWithoutAMap(): void
