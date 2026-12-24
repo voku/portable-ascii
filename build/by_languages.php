@@ -3376,6 +3376,21 @@ return [
         "\u{0653}" => '',
         "\u{0654}" => '',
         "\u{0655}" => '',
+        // signs for a whole word or phrase, with the values of ASCII::to_transliterate(): their letters would only give the
+        // consonants, e.g. "allh"
+        'ﷰ' => '{Salla}',
+        'ﷱ' => '{Qala}',
+        'ﷲ' => 'Allah',
+        'ﷳ' => 'Akbar',
+        'ﷴ' => 'Mohammed',
+        'ﷵ' => 'SL`M',
+        'ﷶ' => 'Rasul',
+        'ﷷ' => '{Alayhi}',
+        'ﷸ' => '{WaSallam}',
+        'ﷹ' => '{Salla}',
+        'ﷺ' => '{Salla Llahu Alayhi WaSallam}',
+        'ﷻ' => '{Jalla Jalalahu}',
+        '﷽' => '{Bismillah Ar-Rahman Ar-Rahimi}',
     ],
     // Serbian
     'sr' => [
