@@ -1,5 +1,9 @@
 # Changelog
 
+### 3.1.4 (unreleased)
+
+- fix: PHPStan accepts language names with a region such as "uk_UA", and the values of `ASCII::getAllLanguages()`, in `ASCII::to_ascii()`, `ASCII::to_slugify()` and `ASCII::charsArrayWithOneLanguage()` (voku/portable-ascii#238, thanks to @binaryfire). It no longer reports a mistyped language name either.
+
 ### 3.1.3 (2026-12-24)
 
 - output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` no longer drop the Georgian capitals `Ა` to `Ჰ` (U+1C90 - U+1CB0, voku/portable-ascii#231): "ᲡᲐᲥᲐᲠᲗᲕᲔᲚᲝ" gave an empty string and is now "SAQARTVELO", as "საქართველო" is "saqartvelo".
