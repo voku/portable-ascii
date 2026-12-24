@@ -1,5 +1,9 @@
 # Changelog
 
+### 3.1.4 (2026-12-25)
+
+- fix: PHPStan accepts every string as `$language` in `ASCII::to_ascii()`, `ASCII::to_slugify()` and `ASCII::charsArrayWithOneLanguage()` (voku/portable-ascii#238, thanks to @binaryfire), e.g. "uk_UA", "de-AT" or the values of `ASCII::getAllLanguages()`: it reported an error for them, although these methods support them. In return, PHPStan no longer reports a mistyped language code. Only PHPDoc changes, and all results stay the same.
+
 ### 3.1.3 (2026-12-24)
 
 - output change: `ASCII::to_ascii()` and `ASCII::to_slugify()` no longer drop the Georgian capitals `Ა` to `Ჰ` (U+1C90 - U+1CB0, voku/portable-ascii#231): "ᲡᲐᲥᲐᲠᲗᲕᲔᲚᲝ" gave an empty string and is now "SAQARTVELO", as "საქართველო" is "saqartvelo".
