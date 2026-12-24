@@ -453,8 +453,6 @@ final class ASCII
      * @psalm-pure
      *
      * @return ($asOrigReplaceArray is true ? array{orig: list<string>, replace: list<string>} : array<string, string>)
-     *
-     * @phpstan-param ASCII::*_LANGUAGE_CODE $language
      */
     public static function charsArrayWithOneLanguage(
         string $language = self::ENGLISH_LANGUAGE_CODE,
@@ -1066,8 +1064,6 @@ final class ASCII
      *
      * @return string
      *                <p>A string that contains only ASCII characters.</p>
-     *
-     * @phpstan-param ASCII::*_LANGUAGE_CODE $language
      */
     public static function to_ascii(
         string $str,
@@ -1092,7 +1088,6 @@ final class ASCII
 
         $languageName = $language;
         $language = self::get_language($language);
-        /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
 
         // "en_US" or "uk_UA", not "en", "de-AT" or "de_DE": only the language has a map, so the characters without a
         // mapping are transliterated as in a language without a map
@@ -1355,8 +1350,6 @@ final class ASCII
      *
      * @return string
      *                <p>The URL-friendly slug.</p>
-     *
-     * @phpstan-param ASCII::*_LANGUAGE_CODE $language
      */
     public static function to_slugify(
         string $str,
@@ -1819,8 +1812,6 @@ final class ASCII
      * present in the input avoids feeding the full replacement table to strtr()
      * without introducing per-input cache growth.
      *
-     * @phpstan-param ASCII::*_LANGUAGE_CODE $language
-     *
      * @param bool|null $isValidUtf8      <p>out: false if a short string is not valid UTF-8 (then it is returned as it is)</p>
      * @param bool|null $isPrintableAscii <p>out: true if the output is known to be printable ASCII</p>
      *
@@ -2243,8 +2234,6 @@ final class ASCII
     }
 
     /**
-     * @phpstan-param ASCII::*_LANGUAGE_CODE $language
-     *
      * @return array<string, string>
      */
     private static function getAsciiLanguageReplacementMap(
