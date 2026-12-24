@@ -9,7 +9,8 @@ declare(strict_types=1);
  *
  * This is the compatibility decomposition of Unicode (NFKC), with two exceptions:
  * - without the space that carries a vowel sign of its own, e.g. in U+FE70
- * - without the RIAL SIGN (U+FDFC), which has a value of its own in the language maps
+ * - without the word signs (U+FDF0 - U+FDFB, e.g. "ﷲ") and the RIAL SIGN (U+FDFC), which have values of their own in
+ *   build/by_languages.php
  *
  * Re-run build/generate_data.php after changing this file.
  */
@@ -593,18 +594,6 @@ return [
     "\u{FDC5}" => "\u{0635}\u{0645}\u{0645}", // ﷅ
     "\u{FDC6}" => "\u{0633}\u{062E}\u{064A}", // ﷆ
     "\u{FDC7}" => "\u{0646}\u{062C}\u{064A}", // ﷇ
-    "\u{FDF0}" => "\u{0635}\u{0644}\u{06D2}", // ﷰ
-    "\u{FDF1}" => "\u{0642}\u{0644}\u{06D2}", // ﷱ
-    "\u{FDF2}" => "\u{0627}\u{0644}\u{0644}\u{0647}", // ﷲ
-    "\u{FDF3}" => "\u{0627}\u{0643}\u{0628}\u{0631}", // ﷳ
-    "\u{FDF4}" => "\u{0645}\u{062D}\u{0645}\u{062F}", // ﷴ
-    "\u{FDF5}" => "\u{0635}\u{0644}\u{0639}\u{0645}", // ﷵ
-    "\u{FDF6}" => "\u{0631}\u{0633}\u{0648}\u{0644}", // ﷶ
-    "\u{FDF7}" => "\u{0639}\u{0644}\u{064A}\u{0647}", // ﷷ
-    "\u{FDF8}" => "\u{0648}\u{0633}\u{0644}\u{0645}", // ﷸ
-    "\u{FDF9}" => "\u{0635}\u{0644}\u{0649}", // ﷹ
-    "\u{FDFA}" => "\u{0635}\u{0644}\u{0649} \u{0627}\u{0644}\u{0644}\u{0647} \u{0639}\u{0644}\u{064A}\u{0647} \u{0648}\u{0633}\u{0644}\u{0645}", // ﷺ
-    "\u{FDFB}" => "\u{062C}\u{0644} \u{062C}\u{0644}\u{0627}\u{0644}\u{0647}", // ﷻ
     "\u{FE70}" => "\u{064B}", // ﹰ
     "\u{FE71}" => "\u{0640}\u{064B}", // ﹱ
     "\u{FE72}" => "\u{064C}", // ﹲ

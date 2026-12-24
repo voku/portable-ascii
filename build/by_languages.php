@@ -3372,6 +3372,19 @@ return [
         'ٱ' => 'a',
         'ة' => 'h',
         'ى' => 'a',
+        // word signs (U+FDF0 - U+FDFB), with the values of voku/portable-ascii-mapping-data
+        "\u{FDF0}" => '{Salla}', // ﷰ
+        "\u{FDF1}" => '{Qala}', // ﷱ
+        "\u{FDF2}" => 'Allah', // ﷲ
+        "\u{FDF3}" => 'Akbar', // ﷳ
+        "\u{FDF4}" => 'Mohammed', // ﷴ
+        "\u{FDF5}" => 'SL`M', // ﷵ
+        "\u{FDF6}" => 'Rasul', // ﷶ
+        "\u{FDF7}" => '{Alayhi}', // ﷷ
+        "\u{FDF8}" => '{WaSallam}', // ﷸ
+        "\u{FDF9}" => '{Salla}', // ﷹ
+        "\u{FDFA}" => '{Salla Llahu Alayhi WaSallam}', // ﷺ
+        "\u{FDFB}" => '{Jalla Jalalahu}', // ﷻ
         // madda and hamza of decomposed letters, e.g. "أ" as "ا" + U+0654
         "\u{0653}" => '',
         "\u{0654}" => '',

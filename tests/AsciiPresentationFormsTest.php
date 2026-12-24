@@ -35,9 +35,8 @@ final class AsciiPresentationFormsTest extends \PHPUnit\Framework\TestCase
         // the map and the word rules of the language
         static::assertSame('ghrg', ASCII::to_ascii("\u{FED7}\u{FEAE}\u{FB92}", 'fa'));
         static::assertSame('u', ASCII::to_ascii("\u{FEED}\u{FEED}", 'ckb'));
-        // ligatures: lam and alef, "Allah"
+        // a ligature: lam and alef
         static::assertSame('la', ASCII::to_ascii("\u{FEFB}", 'ar'));
-        static::assertSame('allh', ASCII::to_ascii("\u{FDF2}", 'ar'));
         // with invalid UTF-8
         static::assertSame('mhmd', ASCII::to_ascii("\xEF\xAD" . $muhammad . "\xEF", 'ar'));
     }
@@ -61,7 +60,7 @@ final class AsciiPresentationFormsTest extends \PHPUnit\Framework\TestCase
 
     public function testCharactersThatAreNoLetterForms(): void
     {
-        // a sign with a value of its own
+        // the rial sign has a value of its own
         static::assertSame('SAR', ASCII::to_ascii("\u{FDFC}", 'ar'));
         // unchanged without a value: ornate parentheses, a byte order mark, a full-width letter without a value
         foreach (["\u{FD3E}", "\u{FEFF}", "\u{FFE0}", "\u{FE20}"] as $char) {
@@ -78,6 +77,26 @@ final class AsciiPresentationFormsTest extends \PHPUnit\Framework\TestCase
         }
 
         static::assertSame('{Salla Llahu Alayhi WaSallam}', ASCII::to_ascii("\u{FDFA}", 'ur'));
+
+        // the word signs have the same value there as in the language maps
+        for ($i = 0xB0; $i <= 0xBB; ++$i) {
+            $sign = "\xEF\xB7" . \chr($i);
+            static::assertSame(ASCII::to_transliterate($sign), ASCII::to_ascii($sign, 'ar'), \bin2hex($sign));
+        }
+    }
+
+    public function testWordSigns(): void
+    {
+        foreach (['ar', 'fa', 'ckb', 'en', 'en_US', 'de'] as $language) {
+            foreach ([false, true] as $useTransliterate) {
+                static::assertSame('Allah', ASCII::to_ascii("\u{FDF2}", $language, true, false, $useTransliterate));
+                static::assertSame('Mohammed', ASCII::to_ascii("\u{FDF4}", $language, true, false, $useTransliterate));
+                static::assertSame(
+                    'salla-llahu-alayhi-wasallam',
+                    ASCII::to_slugify("\u{FDFA}", '-', $language, [], false, true, $useTransliterate)
+                );
+            }
+        }
     }
 
     public function testFormsAreTheCompatibilityDecompositionOfUnicode(): void
