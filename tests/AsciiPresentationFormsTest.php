@@ -76,8 +76,8 @@ final class AsciiPresentationFormsTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Allah', ASCII::to_ascii("\u{FDF2}"));
         static::assertSame('Allah', ASCII::to_ascii("\u{FDF2}", 'fa', true, true));
         static::assertSame('mhmd-salla-llahu-alayhi-wasallam', ASCII::to_slugify("محمد \u{FDFA}", '-', 'ar'));
-        // more than 64 bytes, with a presentation form in the same text
-        static::assertSame(\str_repeat('Mohammed m ', 9), ASCII::to_ascii(\str_repeat("\u{FDF4} \u{FEE3} ", 9), 'ar'));
+        // more than 64 bytes, also after the presentation form is replaced by its normal letter (2 bytes)
+        static::assertSame(\str_repeat('Mohammed m ', 10), ASCII::to_ascii(\str_repeat("\u{FDF4} \u{FEE3} ", 10), 'ar'));
     }
 
     public function testSignsForAWholeWordHaveTheValuesOfTheMappingData(): void
