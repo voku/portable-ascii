@@ -33,6 +33,16 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame('namaste', ASCII::to_transliterate('नमस्ते'));
     }
 
+    /**
+     * Without the banks, the language maps have the decomposed letters, and intl composes the others.
+     */
+    public function testDecomposedLettersHaveTheSameResult()
+    {
+        static::assertSame('baRi', ASCII::to_transliterate("ব\u{09BE}\u{09A1}\u{09BC}\u{09BF}"));
+        static::assertSame(ASCII::to_transliterate('が'), ASCII::to_transliterate("\u{304B}\u{3099}"));
+        static::assertSame(ASCII::to_ascii('が', 'ja'), ASCII::to_ascii("\u{304B}\u{3099}", 'ja'));
+    }
+
     public function testIntlOrUnknownForTheRest()
     {
         if (\extension_loaded('intl')) {
@@ -77,6 +87,21 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         }
 
         static::assertSame('zhong wen', $result);
+    }
+
+    /**
+     * @return void
+     */
+    public function testResultDoesNotDependOnEarlierCalls()
+    {
+        // the language maps know "L" + U+0302, but not U+0302 alone
+        ASCII::to_transliterate("\u{302}", '!');
+        static::assertSame('L', ASCII::to_transliterate("L\u{302}", '!'));
+
+        // intl turns the fullwidth sign into U+00A2, which only the language maps know
+        ASCII::to_transliterate("\u{FFE0}", '!');
+        static::assertSame('c', ASCII::to_transliterate("\u{A2}", '!'));
+        static::assertSame('c', ASCII::to_transliterate("\u{A2}", '!', true));
     }
 
     public function testWhitespaceNormalisationStillApplies()

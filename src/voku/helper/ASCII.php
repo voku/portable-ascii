@@ -97,6 +97,8 @@ final class ASCII
 
     const KAZAKH_LANGUAGE_CODE = 'kk';
 
+    public const TAJIK_LANGUAGE_CODE = 'tg';
+
     const CZECH_LANGUAGE_CODE = 'cs';
 
     const DANISH_LANGUAGE_CODE = 'da';
@@ -256,6 +258,49 @@ final class ASCII
     private const GREEK_LETTER_BYTES = '\xCE[\x86\x88-\x8A\x8C\x8E-\xA1\xA3-\xBF]|\xCF[\x80-\x8E]';
 
     /**
+     * "α", "ε", "η", "ο" (or upper case), then "υ" (or upper case) with an accent or breathing of ancient Greek (U+1F50 -
+     * U+1F5F, U+1F7A, U+1F7B, U+1FE0, U+1FE1, U+1FE6, U+1FE8 - U+1FEB) or with a combining mark (U+0300 - U+036F), as
+     * bytes for a regex.
+     */
+    private const GREEK_ACCENTED_VOWEL_PAIR = '(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF])\xE1(?:\xBD[\x90-\x9F\xBA\xBB]|\xBF[\xA0\xA1\xA6\xA8-\xAB])|(?<=\xCE[\x91\x95\x97\x9F\xB1\xB5\xB7\xBF](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5]))[\xCC\xCD]';
+
+    /**
+     * The names in the maps with one underscore. For all others, a part after "_" is a region or script without a map of
+     * its own (see ASCII::get_language()). The list avoids to load the maps for the name.
+     */
+    private const NAMES_WITH_UNDERSCORE = [
+        self::GERMAN_AUSTRIAN_LANGUAGE_CODE    => true,
+        self::GERMAN_SWITZERLAND_LANGUAGE_CODE => true,
+        self::FRENCH_AUSTRIAN_LANGUAGE_CODE    => true,
+        self::FRENCH_SWITZERLAND_LANGUAGE_CODE => true,
+        'currency_short'                       => true,
+        'latin_symbols'                        => true,
+    ];
+
+    /**
+     * Matches every string with a decomposed letter of data/ascii_compositions.php (generated from
+     * build/compositions.php), so that ASCII::to_transliterate() only loads and uses the list where it is needed; a test
+     * compares it with the list. It is written in bytes and starts with a byte that is rare in the text of the script, not
+     * with the first byte of its letters: "\xE0" is a part of every Hindi letter. That makes it 3 times faster there.
+     */
+    private const DECOMPOSED_LETTER_RX = '/'
+        // the sign nukta: Bengali, Gurmukhi and Odia; Devanagari
+        . '\xBC(?<=\xE0[\xA6\xA8\xAC]\xBC|[\xA8\xB0\xB3]\xE0\xA4\xBC)'
+        // Japanese: U+3099, U+309A; half-width: U+FF9E, U+FF9F
+        . '|(?<=\xE3\x82)[\x99\x9A]|\xEF\xBE[\x9E\x9F]'
+        // Cyrillic with U+0300, U+0301, U+0306 or U+0308; Arabic script: U+0653 - U+0655
+        . '|\xCC[\x80\x81\x86\x88](?<=[\xD0\xD1][\x80-\xBF]..)|(?<=\xD9)[\x93-\x95]'
+        . '|(?<=\xE0)(?:'
+        // vowel signs (if the mark is also a letter of its own, with the first part): Bengali, Odia, Tamil
+        . '\xA7\x87\xE0(?:\xA6\xBE|\xA7\x97)|\xAD(?:[\x96\x97]|\x87\xE0\xAC\xBE)|\xAF(?:\x97|[\x86\x87]\xE0\xAE\xBE)'
+        // Telugu, Kannada, Malayalam, Sinhala
+        . '|\xB1\x96|\xB3(?:[\x95\x96]|\x86\xE0\xB3\x82)|\xB5(?:\x97|[\x86\x87]\xE0\xB4\xBE)|\xB7\x99\xE0\xB7[\x8A\x8F\x9F]'
+        . ')'
+        // Burmese
+        . '|\xAE(?<=\xE1\x80\xA5\xE1\x80\xAE)'
+        . '/s';
+
+    /**
      * Strings of up to 64 bytes with more non-ASCII characters use the replacement map of long strings, if it has at
      * most 256 entries.
      */
@@ -274,11 +319,13 @@ final class ASCII
         self::CENTRAL_KURDISH_LANGUAGE_CODE => '',
         // "и" / "И", then "я" / "Я"
         self::BULGARIAN_LANGUAGE_CODE       => '/\xD0[\x98\xB8](?:\xD1\x8F|\xD0\xAF)/',
-        // "Є", "Ї", "Й", "й", "Ю", "Я" or "ю", "я", "є", "ї"
-        self::UKRAINIAN_LANGUAGE_CODE       => '/\xD0[\x84\x87\x99\xAE\xAF\xB9]|\xD1[\x8E\x8F\x94\x97]/',
+        // "Є", "Ї", "Й", "й", "Ю", "Я" or "ю", "я", "є", "ї" ("Й" and "Ї" also decomposed: with U+0306 or U+0308)
+        self::UKRAINIAN_LANGUAGE_CODE       => '/\xD0[\x84\x87\x99\xAE\xAF\xB9]|\xD1[\x8E\x8F\x94\x97]|\xCC[\x86\x88]/',
         self::ARMENIAN_LANGUAGE_CODE        => '',
-        // "α", "ε", "η" (or upper case), then "υ", "ύ" (or upper case); "μ" / "Μ", then "π" / "Π"; "Θ", "Χ", "Ψ"
-        self::GREEK_LANGUAGE_CODE           => '/\xCE[\x91\x95\x97\xB1\xB5\xB7](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5])|\xCE[\x9C\xBC](?:\xCF\x80|\xCE\xA0)|\xCE[\x98\xA7\xA8]/',
+        // "α", "ε", "η" (or upper case), then "υ", "ύ" (or upper case); "μ" / "Μ", then "π" / "Π"; "Θ", "Χ", "Ψ"; or a
+        // vowel pair as below
+        self::GREEK_LANGUAGE_CODE           => '/\xCE[\x91\x95\x97\xB1\xB5\xB7](?:\xCF[\x85\x8D]|\xCE[\x8E\xA5])|\xCE[\x9C\xBC](?:\xCF\x80|\xCE\xA0)|\xCE[\x98\xA7\xA8]|' . self::GREEK_ACCENTED_VOWEL_PAIR . '/',
+        self::GREEKLISH_LANGUAGE_CODE       => '/' . self::GREEK_ACCENTED_VOWEL_PAIR . '/',
         self::MYANMAR_LANGUAGE_CODE         => '',
     ];
 
@@ -396,8 +443,9 @@ final class ASCII
      * echo $array['orig'][$tmpKey]; // 'ё'
      * </code>
      *
-     * @param string $language              [optional] <p>Language of the source string e.g.: en, de_at, or de-ch.
-     *                                      (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
+     * @param string $language              [optional] <p>Language of the source string e.g.: en, de_at, or de-ch. A
+     *                                      region without a map of its own has the map of the language, e.g. "uk"
+     *                                      for "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
      * @param bool   $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " pound ".</p>
      * @param bool   $asOrigReplaceArray    [optional] <p>TRUE === return {orig: list<string>, replace: list<string>}
      *                                      array</p>
@@ -993,13 +1041,17 @@ final class ASCII
      * to "aeoeue" rather than "aou" as in other languages. Malformed UTF-8 byte
      * sequences are removed, the valid characters around them are converted.
      *
+     * A name with a region that has no map of its own (e.g. "en_US" or "uk_UA", but
+     * not "de_AT" or "de_DE") uses the map of the language, and
+     * ASCII::to_transliterate() for the characters that the map does not have.
+     *
      * EXAMPLE: <code>
      * ASCII::to_ascii('�Düsseldorf�', 'en'); // Dusseldorf
      * </code>
      *
      * @param string    $str                       <p>The input string.</p>
-     * @param string    $language                  [optional] <p>Language of the source string.
-     *                                             (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
+     * @param string    $language                  [optional] <p>Language of the source string, also with a region,
+     *                                             e.g. "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
      * @param bool      $remove_unsupported_chars  [optional] <p>Whether to remove the
      *                                             unsupported characters.</p>
      * @param bool      $replace_extra_symbols     [optional]  <p>Add some more replacements e.g. "£" with " pound
@@ -1038,8 +1090,15 @@ final class ASCII
             return $str;
         }
 
+        $languageName = $language;
         $language = self::get_language($language);
         /** @phpstan-var ASCII::*_LANGUAGE_CODE $language - hack for phpstan */
+
+        // "en_US" or "uk_UA", not "en", "de-AT" or "de_DE": only the language has a map, so the characters without a
+        // mapping are transliterated as in a language without a map
+        $isRegionOnly = $languageName !== $language
+            &&
+            !\in_array(\str_replace('-', '_', \strtolower($languageName)), [$language, $language . '_' . $language], true);
 
         // the input of the word rules (null: the rules did not run; else valid UTF-8): for the default language these are
         // the Greek rules, which can replace all its Greek letters (e.g. "μπ" at the end of a word), so the check for
@@ -1091,7 +1150,7 @@ final class ASCII
 
             if ($isValidUtf8) {
                 self::prepareAsciiMaps();
-                if (!isset(self::$ASCII_MAPS[$language])) {
+                if ($isRegionOnly || !isset(self::$ASCII_MAPS[$language])) {
                     $use_transliterate = true;
                 }
 
@@ -1134,7 +1193,7 @@ final class ASCII
         if ($wordRulesInput === null && \preg_match('//u', $str) !== 1) {
             return self::to_ascii(
                 self::clean($str, false, false, false, false),
-                $language,
+                $languageName,
                 $remove_unsupported_chars,
                 $replace_extra_symbols,
                 $use_transliterate,
@@ -1143,7 +1202,7 @@ final class ASCII
         }
 
         self::prepareAsciiMaps();
-        if (!isset(self::$ASCII_MAPS[$language])) {
+        if ($isRegionOnly || !isset(self::$ASCII_MAPS[$language])) {
             $use_transliterate = true;
         }
 
@@ -1151,9 +1210,12 @@ final class ASCII
         // to_transliterate() avoids an expensive replacement-map pass that
         // rarely contributes useful substitutions for non-Latin long strings.
         // Greek letters need the map: the default language reads them as "el" does ("αυτός" is "aftos", not "autos");
-        // other characters with the same lead bytes (Coptic, Greek symbols, U+0387) keep this path
+        // other characters with the same lead bytes (Coptic, Greek symbols, U+0387) keep this path. Not for "en_US": it
+        // would have other results for short and long strings (e.g. "Þ").
         if (
             $use_transliterate
+            &&
+            !$isRegionOnly
             &&
             !$replace_extra_symbols
             &&
@@ -1193,18 +1255,21 @@ final class ASCII
      * Convert given string to safe filename (and keep string case).
      *
      * EXAMPLE: <code>
-     * ASCII::to_filename('שדגשדג.png', true)); // 'shdgshdg.png'
+     * ASCII::to_filename('שדגשדג.png', true); // 'SHdgSHdg.png'
      * </code>
      *
      * @param string $str               <p>The string input.</p>
-     * @param bool   $use_transliterate <p>ASCII::to_transliterate() is used by default - unsafe characters are
-     *                                  simply replaced with hyphen otherwise.</p>
-     * @param string $fallback_char     <p>The fallback character. - "-" is the default</p>
+     * @param bool   $use_transliterate [optional] <p>Use ASCII::to_transliterate() first (default), otherwise
+     *                                  characters outside of ASCII are removed. Forbidden characters, e.g. "/", are
+     *                                  removed in both cases.</p>
+     * @param string $fallback_char     [optional] <p>Replaces whitespace and, with $use_transliterate, characters
+     *                                  that have no ASCII form. It is also allowed in the name, so do not use a
+     *                                  forbidden character such as "/". (default is "-")</p>
      *
      * @psalm-pure
      *
      * @return string
-     *                <p>A string that contains only safe characters for a filename.</p>
+     *                <p>A string that contains only ASCII letters, digits, ".", "-" and $fallback_char.</p>
      */
     public static function to_filename(
         string $str,
@@ -1215,18 +1280,34 @@ final class ASCII
             $str = self::to_transliterate($str, $fallback_char);
         }
 
+        if ($fallback_char === '') {
+            return (string) \preg_replace('/[^.\\-a-zA-Z\d]/', '', $str);
+        }
+
+        $modifier = '';
+        $replacement = $fallback_char;
+        if (isset($fallback_char[1])) {
+            $replacement = \addcslashes($fallback_char, '\\$'); // "$1" is no back reference
+            if (\preg_match('/[^\x00-\x7F]/u', $fallback_char) === 1 && !self::is_ascii($str)) {
+                // "/u", so that the character is allowed and not each of its bytes: this needs
+                // valid UTF-8 (an invalid $fallback_char does not match above)
+                $modifier = 'u';
+                $str = self::clean($str, false, false, false, false);
+            }
+        }
+
         $fallback_char_escaped = \preg_quote($fallback_char, '/');
 
         $str = (string) \preg_replace(
             [
-                '/[^' . $fallback_char_escaped . '.\\-a-zA-Z\d\\s]/', // 1) remove un-needed chars
-                '/\s+/u',                                             // 2) convert spaces to $fallback_char
-                '/[' . $fallback_char_escaped . ']+/u',               // 3) remove double $fallback_char's
+                '/[^' . $fallback_char_escaped . '.\\-a-zA-Z0-9\\s]/' . $modifier, // 1) remove un-needed chars
+                '/\s+/' . $modifier,                                               // 2) convert spaces to $fallback_char
+                '/[' . $fallback_char_escaped . ']+/' . $modifier,                 // 3) remove double $fallback_char's
             ],
             [
                 '',
-                $fallback_char,
-                $fallback_char,
+                $replacement,
+                $replacement,
             ],
             $str
         );
@@ -1244,8 +1325,9 @@ final class ASCII
      *
      * @param string                $str                   <p>The string input.</p>
      * @param string                $separator             [optional] <p>The string used to replace whitespace.</p>
-     * @param string                $language              [optional] <p>Language of the source string.
-     *                                                     (default is 'en') | ASCII::*_LANGUAGE_CODE</p>
+     * @param string                $language              [optional] <p>Language of the source string, also with a
+     *                                                     region, e.g. "uk_UA". (default is 'en') |
+     *                                                     ASCII::*_LANGUAGE_CODE</p>
      * @param array<string, string> $replacements          [optional] <p>A map of replaceable strings.</p>
      * @param bool                  $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with "
      *                                                     pound ".</p>
@@ -1272,8 +1354,9 @@ final class ASCII
             return '';
         }
 
-        foreach ($replacements as $from => $to) {
-            $str = \str_replace($from, $to, $str);
+        if ($replacements !== []) {
+            // one after the other, in the order of the array
+            $str = \str_replace(\array_keys($replacements), $replacements, $str);
         }
 
         if (
@@ -1296,18 +1379,30 @@ final class ASCII
             );
         }
 
+        $modifier = '';
+        $replacement = $separator;
+        if (isset($separator[1])) {
+            $replacement = \addcslashes($separator, '\\$'); // "$1" is no back reference
+            if (\preg_match('/[^\x00-\x7F]/u', $separator) === 1 && !self::is_ascii($str)) {
+                // "/u", so that the characters of the separator are allowed and not each of their bytes: this needs
+                // valid UTF-8 (an invalid $separator does not match above)
+                $modifier = 'u';
+                $str = self::clean($str, false, false, false, false);
+            }
+        }
+
         $str = \str_replace('@', $separator, $str);
 
         if ($use_str_to_lower) {
             $str = \strtolower($str);
             $str = (string) \preg_replace(
-                '/[^a-z\\d\\s\\-_' . \preg_quote($separator, '/') . ']/',
+                '/[^a-z0-9\\s\\-_' . \preg_quote($separator, '/') . ']/' . $modifier,
                 '',
                 $str
             );
         } else {
             $str = (string) \preg_replace(
-                '/[^a-zA-Z\\d\\s\\-_' . \preg_quote($separator, '/') . ']/',
+                '/[^a-zA-Z0-9\\s\\-_' . \preg_quote($separator, '/') . ']/' . $modifier,
                 '',
                 $str
             );
@@ -1321,7 +1416,7 @@ final class ASCII
         }
 
         $str = (string) \preg_replace(['/^[\'\\s]+/', '/[\'\\s]+$/'], '', $str);
-        $str = (string) \preg_replace('/[\\-_\\s]+/', $separator, $str);
+        $str = (string) \preg_replace('/[\\-_\\s]+/' . $modifier, $replacement, $str);
 
         $l = \strlen($separator);
         if ($l && \strpos($str, $separator) === 0) {
@@ -1347,7 +1442,8 @@ final class ASCII
      * @param string      $str     <p>The input string.</p>
      * @param string|null $unknown [optional] <p>Character use if character unknown. (default is '?')
      *                             But you can also use NULL to keep the unknown chars.</p>
-     * @param bool        $strict  [optional] <p>Use "transliterator_transliterate()" from PHP-Intl
+     * @param bool        $strict  [optional] <p>Use "transliterator_transliterate()" from PHP-Intl.
+     *                             Without the "intl" extension, the result is the same as with FALSE.</p>
      *
      * @psalm-pure
      *
@@ -1365,6 +1461,10 @@ final class ASCII
 
         static $SUPPORT_INTL = null;
 
+        static $HAS_BANKS = null;
+
+        static $COMPOSITIONS = null;
+
         /** @var array<string, string|false> */
         static $TRANSLIT_CHAR_CACHE = [];
         /** @var array<string, array<string, string>> */
@@ -1379,6 +1479,33 @@ final class ASCII
         }
 
         if (\preg_match('/' . self::$REGEX_ASCII . '/', $str) !== 0) {
+            // the banks convert character by character, so letters in several characters are composed first
+            if (
+                (
+                    !isset($str[64])
+                    ||
+                    // in a long string, the search for bytes of these scripts is up to 13 times faster
+                    \strpos($str, "\xE3\x82") !== false
+                    ||
+                    \strpos($str, "\xEF\xBE") !== false
+                    ||
+                    \strpos($str, "\xCC") !== false
+                    ||
+                    \strpos($str, "\xD9") !== false
+                    ||
+                    \strpos($str, "\xE0") !== false
+                    ||
+                    \strpos($str, "\xE1\x80") !== false
+                )
+                &&
+                \preg_match(self::DECOMPOSED_LETTER_RX, $str) === 1
+            ) {
+                if ($COMPOSITIONS === null) {
+                    $COMPOSITIONS = self::getData('ascii_compositions');
+                }
+                $str = \strtr($str, $COMPOSITIONS);
+            }
+
             // Prefix the cache key so unknown=null does not collide with an
             // explicit fallback string such as "\x00".
             $unknownCacheKey = $unknown === null
@@ -1389,31 +1516,58 @@ final class ASCII
                 $SUPPORT_INTL = \extension_loaded('intl');
             }
 
-            $warmPathAlreadyApplied = false;
+            if ($HAS_BANKS === null) {
+                $HAS_BANKS = \class_exists(\Voku\PortableAsciiMappingData\BankMap::class);
+            }
+
+            $useIntl = $SUPPORT_INTL === true
+                &&
+                (
+                    $strict
+                    ||
+                    // without "voku/portable-ascii-mapping-data", intl replaces the banks
+                    !$HAS_BANKS
+                );
+
+            // The warm map holds single characters. Only the banks work like that: intl and the language
+            // maps (without the banks) have to see the original string first, because they also convert
+            // sequences, and an earlier call may have cached another result for one of the characters.
+            //
+            // strtr() reads the whole map on every call: with a large map (e.g. of Chinese characters), a string is
+            // faster without it if it has less than 1 byte per 16 entries.
+            $useWarmMap = isset($WARM_MAPS[$unknownCacheKey])
+                &&
+                (
+                    \count($WARM_MAPS[$unknownCacheKey]) <= 512
+                    ||
+                    isset($str[\count($WARM_MAPS[$unknownCacheKey]) >> 4])
+                );
             if (
+                $useWarmMap
+                &&
                 $unknown !== '?'
                 &&
-                isset($WARM_MAPS[$unknownCacheKey])
+                $HAS_BANKS
+                &&
+                !$useIntl
                 &&
                 \preg_match('//u', $str) === 1
             ) {
                 $str = \strtr($str, $WARM_MAPS[$unknownCacheKey]);
-                $warmPathAlreadyApplied = true;
+                $useWarmMap = false;
             }
 
             // Keep warm-path ASCII hits on the single return below for mutation stability.
             if (\preg_match('/' . self::$REGEX_ASCII . '/', $str) !== 0) {
                 // only run the heavy clean() regex when the string has invalid UTF-8
                 if (\preg_match('//u', $str) === 1) {
-                    $str = self::pre_clean_transliteration_input($str, $unknown);
+                    $str = self::pre_clean_transliteration_input($str);
                 } else {
                     $str = self::clean($str);
                 }
 
-                $hasBanks = self::hasTransliterationBanks();
-
                 if (
-                    !$hasBanks
+                    !$HAS_BANKS
                     &&
                     \preg_match('/[^\x00-\x7F]/', $str) === 1
                 ) {
@@ -1422,14 +1576,7 @@ final class ASCII
                 }
 
                 if (
-                    (
-                        $strict
-                        ||
-                        // without "voku/portable-ascii-mapping-data", intl replaces the banks
-                        !$hasBanks
-                    )
-                    &&
-                    $SUPPORT_INTL === true
+                    $useIntl
                     &&
                     // intl's rules leave ASCII unchanged: skip creating the transliterator (several ms per request)
                     // when the language maps already converted every character; a PCRE failure is not "ASCII only"
@@ -1449,11 +1596,7 @@ final class ASCII
                 }
 
                 // warm path: if we already built a map for this $unknown value, try it first
-                if (
-                    !$warmPathAlreadyApplied
-                    &&
-                    isset($WARM_MAPS[$unknownCacheKey])
-                ) {
+                if ($useWarmMap) {
                     $str = \strtr($str, $WARM_MAPS[$unknownCacheKey]);
                 }
 
@@ -1470,6 +1613,10 @@ final class ASCII
                         $seenChars[$c] = true;
 
                         if (!\array_key_exists($c, $TRANSLIT_CHAR_CACHE)) {
+                            if (\count($TRANSLIT_CHAR_CACHE) >= 4096) {
+                                $TRANSLIT_CHAR_CACHE = [];
+                            }
+
                             $ordC0 = \ord($c[0]);
                             $ordC1 = \ord($c[1]);
 
@@ -1483,7 +1630,7 @@ final class ASCII
 
                             $bank = $ord >> 8;
                             if (!isset($UTF8_TO_TRANSLIT[$bank])) {
-                                $UTF8_TO_TRANSLIT[$bank] = $hasBanks ? \Voku\PortableAsciiMappingData\BankMap::load(\sprintf('x%03x', $bank)) : [];
+                                $UTF8_TO_TRANSLIT[$bank] = $HAS_BANKS ? \Voku\PortableAsciiMappingData\BankMap::load(\sprintf('x%03x', $bank)) : [];
                             }
 
                             $bankPos = $ord & 255;
@@ -1511,17 +1658,24 @@ final class ASCII
                         }
                     }
 
-                    // merge new entries into the warm map for future calls
                     if ($charMap !== []) {
-                        if (isset($WARM_MAPS[$unknownCacheKey])) {
+                        $str = \strtr($str, $charMap);
+
+                        // Merge the new entries into the warm map for future calls, but not with a fallback that the
+                        // next call would convert or remove, too (it applies the map first).
+                        if ($unknown === null || \preg_match('/' . self::$REGEX_ASCII . '/', $unknown) !== 1) {
+                            if (!isset($WARM_MAPS[$unknownCacheKey]) && \count($WARM_MAPS) >= 32) {
+                                $WARM_MAPS = [];
+                            }
+
                             foreach ($charMap as $k => $v) {
                                 $WARM_MAPS[$unknownCacheKey][$k] = $v;
                             }
-                        } else {
-                            $WARM_MAPS[$unknownCacheKey] = $charMap;
-                        }
 
-                        $str = \strtr($str, $WARM_MAPS[$unknownCacheKey]);
+                            if (\count($WARM_MAPS[$unknownCacheKey]) > 4096) {
+                                $WARM_MAPS[$unknownCacheKey] = \array_slice($charMap, 0, 4096);
+                            }
+                        }
                     }
                 }
             }
@@ -1602,13 +1756,32 @@ final class ASCII
         $wordRulesInput = $str;
 
         // The Kurdish rules and letter sequences (see build/generate_ckb_sequences.php) need the Kurdish letters, not
-        // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A")
+        // their Arabic keyboard forms: "ك" ("\xD9\x83"), "ى" ("\xD9\x89") and "ي" ("\xD9\x8A"); and the composed
+        // letters "ئ" and "ؤ", not "ي" and "و" with U+0654 ("\xD9\x94")
         if (
             $language === self::CENTRAL_KURDISH_LANGUAGE_CODE
             &&
-            \preg_match('/\xD9[\x83\x89\x8A]/', $str)
+            \preg_match('/\xD9[\x83\x89\x8A\x94]/', $str)
         ) {
-            $str = \str_replace(['ي', 'ى', 'ك'], ['ی', 'ی', 'ک'], $str);
+            $str = \str_replace(
+                ["ي\u{0654}", "و\u{0654}", 'ي', 'ى', 'ك'],
+                ['ئ', 'ؤ', 'ی', 'ی', 'ک'],
+                $str
+            );
+        }
+
+        // the Ukrainian rules need the composed letters "й" and "ї", not "и" + U+0306 ("\xCC\x86") and "і" + U+0308
+        // ("\xCC\x88")
+        if (
+            $language === self::UKRAINIAN_LANGUAGE_CODE
+            &&
+            \strpos($str, "\xCC") !== false
+        ) {
+            $str = \str_replace(
+                ["И\u{0306}", "и\u{0306}", "І\u{0308}", "і\u{0308}"],
+                ['Й', 'й', 'Ї', 'ї'],
+                $str
+            );
         }
 
         static $WORD_RULES = null;
@@ -1655,12 +1828,24 @@ final class ASCII
         // the characters of short strings that used the map of long strings once
         static $SHORT_SEEN_ONCE = [];
         $isPrintableAscii = false;
+
+        // unknown languages share the fallback index
+        if (
+            !isset(self::$ASCII_MAPS[$language])
+            &&
+            !isset(self::charsArray($replace_extra_symbols)[$language])
+        ) {
+            $language = '';
+        }
+
         $cacheKey = $language . '-' . (int) $replace_extra_symbols . '-' . (int) $replace_single_chars_only;
 
         if (!isset($REPLACE_HELPER_CACHE[$cacheKey])) {
             $langAll = self::getAsciiAllReplacementMap($replace_extra_symbols, $replace_single_chars_only);
 
-            $langSpecific = self::getAsciiLanguageReplacementMap($language, $replace_extra_symbols, $replace_single_chars_only);
+            $langSpecific = $language === ''
+                ? []
+                : self::getAsciiLanguageReplacementMap($language, $replace_extra_symbols, $replace_single_chars_only);
 
             if ($langSpecific === []) {
                 $REPLACE_HELPER_CACHE[$cacheKey] = $langAll;
@@ -1700,6 +1885,14 @@ final class ASCII
                 } else {
                     $filteredMap = null;
                     if (
+                        !$replace_single_chars_only
+                        &&
+                        \preg_match('/[A-Za-z][\x{0300}-\x{036F}]/u', $str) === 1
+                    ) {
+                        // an ASCII letter with a combining mark (e.g. "a" + U+0308) is a key, too, but not a part of
+                        // $chars: the map of long strings has it
+                        $filteredMap = self::to_ascii_replace_map($str, $cacheKey, $MAP_BY_FIRST_BYTE[$cacheKey], true);
+                    } elseif (
                         \count($chars) > self::SHORT_STRING_MAX_SCANNED_CHARS
                         &&
                         // the keys of the lead byte of the first character alone can be too many: then the scan below
@@ -1796,14 +1989,6 @@ final class ASCII
     ): array {
         // the sequences of 2-4 characters that start a longer key, in any map (generated by build/generate_data.php)
         static $KEY_PREFIXES = null;
-
-        if (
-            !$replace_single_chars_only
-            &&
-            \preg_match('/[A-Za-z][\x{0300}-\x{036F}]/u', $str) === 1
-        ) {
-            return $map;
-        }
 
         $filteredMap = [];
         if (!$replace_single_chars_only) {
@@ -1986,33 +2171,35 @@ final class ASCII
      *
      * e.g.: de_at -> de_at
      *       de_DE -> de
-     *       DE_DE -> de
      *       de-de -> de
+     *       uk_UA -> uk
+     *       sr_Latn_RS -> sr
      *
      * @return string
      */
     private static function get_language(string $language)
     {
-        if ($language === '') {
+        // a longer name is never a known language
+        if ($language === '' || isset($language[255])) {
             return '';
         }
 
         static $LANGUAGE_CACHE = [];
         if (!isset($LANGUAGE_CACHE[$language])) {
-            if (
-                \strpos($language, '_') === false
-                &&
-                \strpos($language, '-') === false
-            ) {
-                $LANGUAGE_CACHE[$language] = \strtolower($language);
-            } else {
-                $language_tmp = \str_replace('-', '_', \strtolower($language));
-
-                $regex = '/(?<first>[a-z]+)_\g{first}/';
-
-                $normalizedLanguage = \preg_replace($regex, '$1', $language_tmp);
-                $LANGUAGE_CACHE[$language] = $normalizedLanguage ?? $language_tmp;
+            if (\count($LANGUAGE_CACHE) >= 256) {
+                $LANGUAGE_CACHE = [];
             }
+
+            $name = \str_replace('-', '_', \strtolower($language));
+
+            // A region (or a script) without a map of its own: the map of the language, e.g. "uk" for "uk_UA",
+            // "sr_Latn_RS" is "sr" and "de_AT.UTF-8" is "de_at". Two underscores are a variant of the language (e.g.
+            // "ru__passport_2013") and stay.
+            if (\preg_match('/^(([a-z]+)_[a-z0-9]+)/', $name, $matches) === 1) {
+                $name = isset(self::NAMES_WITH_UNDERSCORE[$matches[1]]) ? $matches[1] : $matches[2];
+            }
+
+            $LANGUAGE_CACHE[$language] = $name;
         }
 
         return $LANGUAGE_CACHE[$language];
@@ -2073,21 +2260,6 @@ final class ASCII
     }
 
     /**
-     * Whether "voku/portable-ascii-mapping-data" is installed. Applications can
-     * leave it out via "replace" in their root composer.json; resolved once.
-     */
-    private static function hasTransliterationBanks(): bool
-    {
-        static $HAS_BANKS = null;
-
-        if ($HAS_BANKS === null) {
-            $HAS_BANKS = \class_exists(\Voku\PortableAsciiMappingData\BankMap::class);
-        }
-
-        return $HAS_BANKS;
-    }
-
-    /**
      * @param array<string, string> $map
      *
      * @return array<string, string>
@@ -2114,17 +2286,12 @@ final class ASCII
     }
 
     /**
-     * @param string|null $_unknown
+     * Normalize whitespace and typographic punctuation and remove control characters, if there are any.
      */
-    private static function pre_clean_transliteration_input(string $str, ?string $_unknown): string
+    private static function pre_clean_transliteration_input(string $str): string
     {
-        // 2.1.1 normalized these three extra Unicode whitespace sequences for
-        // the default fallback. Keep custom fallbacks on the original fast path.
-        // Select a cached PCRE pattern instead of scanning the input twice.
-        $cleanupPattern = $_unknown === '?'
-            ? '/[\xC2\xE2\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\xE1\x9A\x80|\xE3\x80\x80|\xEF\xBE\xA0/'
-            : '/[\xC2\xE2\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/';
-        if (\preg_match($cleanupPattern, $str) === 1) {
+        // 0xC2 and 0xE2: the first byte of all whitespace and punctuation here, except for U+1680, U+3000 and U+FFA0
+        if (\preg_match('/[\xC2\xE2\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\xE1\x9A\x80|\xE3\x80\x80|\xEF\xBE\xA0/', $str) === 1) {
             $str = self::normalize_whitespace($str);
             $str = self::normalize_msword($str);
 

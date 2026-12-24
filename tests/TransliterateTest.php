@@ -109,29 +109,25 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame("X\n", ASCII::to_transliterate("😀\n", 'X', false));
     }
 
-    public function testCleanupSkippedForCustomUnknownWithoutMarkers()
+    /**
+     * Whitespace, typographic punctuation and control characters are cleaned up.
+     */
+    public function testCleanupOfTransliterationInput()
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('pre_clean_transliteration_input');
         $method->setAccessible(true);
 
-        static::assertSame('déjà', $method->invoke(null, 'déjà', 'X'));
-        static::assertSame('x y', $method->invoke(null, "x\xC2\xA0y", 'X'));
-        static::assertSame("x'y", $method->invoke(null, "x\xE2\x80\x99y", 'X'));
-        static::assertSame('xy', $method->invoke(null, "x\x01y", 'X'));
+        static::assertSame('déjà', $method->invoke(null, 'déjà'));
+        static::assertSame('x y', $method->invoke(null, "x\xC2\xA0y"));
+        static::assertSame("x'y", $method->invoke(null, "x\xE2\x80\x99y"));
+        static::assertSame('xy', $method->invoke(null, "x\x01y"));
     }
 
-    public function testCleanupAlwaysRunsForQuestionMarkUnknown()
-    {
-        $rc = new \ReflectionClass(ASCII::class);
-        $method = $rc->getMethod('pre_clean_transliteration_input');
-        $method->setAccessible(true);
-
-        static::assertSame('x y', $method->invoke(null, "x\xC2\xA0y", '?'));
-        static::assertSame('xy', $method->invoke(null, "x\x01y", '?'));
-    }
-
-    public function testAdditionalWhitespaceLeadingBytesPreserveDefaultFallbackSemantics()
+    /**
+     * U+1680, U+3000 and U+FFA0 do not start with 0xC2 or 0xE2.
+     */
+    public function testCleanupOfWhitespaceWithOtherLeadingBytes()
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('pre_clean_transliteration_input');
@@ -145,9 +141,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
 
         foreach ($cases as $label => $input) {
             static::assertSame('x y', ASCII::normalize_whitespace($input), $label);
-            static::assertSame('x y', $method->invoke(null, $input, '?'), $label);
-            // Custom fallbacks retain the existing fast path and do not widen normalization.
-            static::assertSame($input, $method->invoke(null, $input, 'X'), $label);
+            static::assertSame('x y', $method->invoke(null, $input), $label);
         }
     }
 
@@ -504,6 +498,80 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         }
 
         static::assertSame('ahbk 😀 ♥ 𐎁 𠾴 ᎈ y', \strtolower(ASCII::to_transliterate('أحبك 😀 ♥ 𐎁 𠾴 ᎈ ý', null, false)));
+    }
+
+    /**
+     * A fallback string that no other call used has an empty cache, so its first result is the cold one.
+     *
+     * @dataProvider callHistoryProvider
+     *
+     * @param string $str     <p>the string to transliterate</p>
+     * @param string $earlier <p>the string of the earlier call</p>
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('callHistoryProvider')]
+    public function testResultDoesNotDependOnEarlierCalls(string $str, string $earlier)
+    {
+        $cold = [];
+        foreach ([true, false] as $strict) {
+            $cold[(int) $strict] = ASCII::to_transliterate($str, 'cold' . (int) $strict . \bin2hex($str), $strict);
+            // every character is known, so that the result is the same for each fallback
+            static::assertStringNotContainsString('cold', $cold[(int) $strict]);
+        }
+
+        foreach (['warm' . \bin2hex($str), '!', '', null, '?'] as $unknown) {
+            foreach ([false, true] as $earlierStrict) {
+                ASCII::to_transliterate($earlier, $unknown, $earlierStrict);
+
+                static::assertSame($cold[1], ASCII::to_transliterate($str, $unknown, true), 'strict, unknown: ' . \var_export($unknown, true));
+                static::assertSame($cold[0], ASCII::to_transliterate($str, $unknown, false), 'not strict, unknown: ' . \var_export($unknown, true));
+            }
+        }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function callHistoryProvider(): array
+    {
+        return [
+            'Cyrillic'                    => ['Ж', 'Ж'],
+            'Chinese'                     => ['中文', '中文'],
+            'Japanese unit'               => ['㍑', '㍑'],
+            'Devanagari'                  => ['श', 'श'],
+            'Greek'                       => ['ᾷ', 'ᾷ'],
+            'only a part was seen before' => ['Жук 中文', 'к文'],
+            'intl converts it in context' => ['अ।', '।'],
+        ];
+    }
+
+    /**
+     * @return void
+     */
+    public function testFallbackStaysTheSame()
+    {
+        // the first call must not make the next one convert the fallback itself
+        foreach (['中', 'ä😀!', "\x00", "\x01", "\x7F", "\t", "\n", '?', '!'] as $unknown) {
+            for ($call = 1; $call <= 3; ++$call) {
+                foreach ([false, true] as $strict) {
+                    static::assertSame('Zha' . $unknown . 'b', ASCII::to_transliterate('Жa😀b', $unknown, false), \bin2hex($unknown) . ', call ' . $call);
+                    ASCII::to_transliterate('中ä', $unknown, $strict);
+                }
+            }
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testStrictAfterSlugWithTransliterate()
+    {
+        $cold = ASCII::to_transliterate('東京', 'cold', true);
+
+        ASCII::to_slugify('東京', '-', 'en', [], false, true, true);
+
+        static::assertSame($cold, ASCII::to_transliterate('東京', null, true));
     }
 
     public static function specialCharacterProvider(): array

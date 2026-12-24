@@ -36,8 +36,9 @@ final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
 
     public function testAllLanguagesMapsMatchTheLanguageMaps()
     {
-        // multi-letter keys of these languages apply to that language only (see build/generate_data.php)
-        $languageOnlySequences = ['ckb', 'uk', 'de', 'de_at', 'de_ch'];
+        // letters with a combining mark, and all multi-letter keys of these languages, apply to their language only (see
+        // build/generate_data.php)
+        $languageOnlySequences = ['ckb', 'uk'];
 
         // later languages win, like the runtime merge before the maps were precomputed
         $expected = [];
@@ -46,13 +47,22 @@ final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
                 if (\in_array($language, $languageOnlySequences, true) && \preg_match('/^.$/su', (string) $orig) !== 1) {
                     continue;
                 }
+                if ($language !== 'latin' && \preg_match('/^\p{L}[\x{0300}-\x{036F}]+$/u', (string) $orig) === 1) {
+                    continue;
+                }
 
                 unset($expected[$orig]);
                 $expected[$orig] = $replace;
             }
         }
 
-        $actual = ASCII::charsArrayWithSingleLanguageValues(false, false);
+        // the keys for decomposed letters are generated from the others (see AsciiDecomposedLetterTest)
+        $compositions = include __DIR__ . '/../build/compositions.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
+        $isComposed = static function ($orig) use ($compositions): bool {
+            return \strtr((string) $orig, $compositions) === (string) $orig;
+        };
+        $expected = \array_filter($expected, $isComposed, \ARRAY_FILTER_USE_KEY);
+        $actual = \array_filter(ASCII::charsArrayWithSingleLanguageValues(false, false), $isComposed, \ARRAY_FILTER_USE_KEY);
         \ksort($expected, \SORT_STRING);
         \ksort($actual, \SORT_STRING);
         static::assertSame($expected, $actual);

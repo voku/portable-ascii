@@ -41,15 +41,15 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     /**
      * Deeply nested escapes need one pass, not one pass per level (before: about 11 ms for 1500 levels, quadratic).
      *
-     * The time is compared between two input sizes, not with a fixed limit, which a slow runner (e.g. PHP 7.1 with
-     * code coverage) can exceed: 10 times the levels need about 10 times the time, quadratic time about 100 times.
-     *
      * @return void
      */
     public function testNestedUrlEncodedControlCharactersNeedLinearTime()
     {
         $levels = 20000;
-        $str = \str_repeat('%0', $levels) . \str_repeat('0', $levels) . 'x';
+        $input = static function (int $levels): string {
+            return \str_repeat('%0', $levels) . \str_repeat('0', $levels) . 'x';
+        };
+        $str = $input($levels);
 
         static::assertSame('x', ASCII::remove_invisible_characters($str, true));
         static::assertSame('x', ASCII::remove_invisible_characters($str, true, '', false));
@@ -59,20 +59,28 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
         );
         static::assertSame(\str_repeat('0', $levels) . 'x', ASCII::remove_invisible_characters($str, true, '0'));
 
+        self::assertLinearTime($str, $input(\intdiv($levels, 10)), true);
+    }
+
+    /**
+     * Ten times as many levels take about ten times as long for a linear pass and a hundred times for a quadratic one.
+     * A fixed time limit depends on the runner and whether code coverage is enabled.
+     */
+    private static function assertLinearTime(string $large, string $small, bool $keepBasicControlCharacters): void
+    {
         // the fastest of three runs, so that a pause of the runner does not count
-        $time = static function (int $levels): float {
-            $str = \str_repeat('%0', $levels) . \str_repeat('0', $levels) . 'x';
+        $time = static function (string $str) use ($keepBasicControlCharacters): float {
             $fastest = \INF;
             for ($run = 0; $run < 3; ++$run) {
                 $start = \microtime(true);
-                ASCII::remove_invisible_characters($str, true);
+                ASCII::remove_invisible_characters($str, true, '', $keepBasicControlCharacters);
                 $fastest = \min($fastest, \microtime(true) - $start);
             }
 
             return $fastest;
         };
 
-        static::assertLessThan(30.0, $time($levels) / $time(\intdiv($levels, 10)));
+        static::assertLessThan(30.0, $time($large) / $time($small));
     }
 
     /**
@@ -84,14 +92,14 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     public function testEscapesAndInvisibleCharactersFormedByEachOtherNeedLinearTime()
     {
         // "\xE2%00\x80\xAE" => U+202E (RIGHT-TO-LEFT OVERRIDE) => "" => "%00" one level up => ...
-        $str = "\xE2%00\x80\xAE";
-        for ($i = 1; $i < 20000; ++$i) {
-            $str = "\xE2%0" . $str . "0\x80\xAE";
-        }
+        $levels = 5000;
+        $input = static function (int $levels): string {
+            return 'a' . \str_repeat("\xE2%0", $levels) . \str_repeat("0\x80\xAE", $levels) . 'b';
+        };
+        $str = $input($levels);
 
-        $start = \microtime(true);
-        static::assertSame('ab', ASCII::remove_invisible_characters('a' . $str . 'b', true, '', false));
-        static::assertLessThan(5.0, \microtime(true) - $start);
+        static::assertSame('ab', ASCII::remove_invisible_characters($str, true, '', false));
+        self::assertLinearTime($str, $input(\intdiv($levels, 10)), false);
 
         static::assertSame('ab', ASCII::remove_invisible_characters("a\xE2%0\xE2%00\x80\xAE0\x80\xAEb", true, '', false));
         static::assertSame(

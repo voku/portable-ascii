@@ -63,6 +63,12 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 5 => 'ბ',
                 6 => 'ب',
                 7 => 'ব',
+                8 => 'ḃ',
+                9 => 'ḅ',
+                10 => 'ḇ',
+                11 => 'ɓ',
+                12 => 'ƀ',
+                13 => 'ｂ',
             ],
             $array['b']
         );
@@ -86,6 +92,12 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 5 => 'ბ',
                 6 => 'ب',
                 7 => 'ব',
+                8 => 'ḃ',
+                9 => 'ḅ',
+                10 => 'ḇ',
+                11 => 'ɓ',
+                12 => 'ƀ',
+                13 => 'ｂ',
             ],
             $array['b']
         );
@@ -104,14 +116,20 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 5 => 'ბ',
                 6 => 'ب',
                 7 => 'ব',
+                8 => 'ḃ',
+                9 => 'ḅ',
+                10 => 'ḇ',
+                11 => 'ɓ',
+                12 => 'ƀ',
+                13 => 'ｂ',
             ],
             $array['b']
         );
         static::assertSame(
             [
                 0 => '&',
-                1 => '﹠',
-                2 => '＆',
+                1 => '＆',
+                2 => '﹠',
             ],
             $array['&']
         );
@@ -131,14 +149,20 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
                 5 => 'ბ',
                 6 => 'ب',
                 7 => 'ব',
+                8 => 'ḃ',
+                9 => 'ḅ',
+                10 => 'ḇ',
+                11 => 'ɓ',
+                12 => 'ƀ',
+                13 => 'ｂ',
             ],
             $array['b']
         );
         static::assertSame(
             [
                 0 => '&',
-                1 => '﹠',
-                2 => '＆',
+                1 => '＆',
+                2 => '﹠',
             ],
             $array['&']
         );
@@ -324,6 +348,17 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame('', ASCII::to_filename('ñ', false));
         static::assertSame('test\\file', ASCII::to_filename('test !!! file', false, '\\'));
         static::assertSame('test', ASCII::to_filename('test...', false, '.'));
+
+        // an empty fallback character removes the whitespace
+        static::assertSame('myreport.pdf', ASCII::to_filename('my report.pdf', true, ''));
+        static::assertSame('myreport.pdf', ASCII::to_filename("my \t/ report.pdf", false, ''));
+        static::assertSame('Osterreich-.png', ASCII::to_filename('Österreich 😀 -.png', true, ''));
+        static::assertSame('sterreich-.png', ASCII::to_filename('Österreich 😀 -.png', false, ''));
+        static::assertSame('', ASCII::to_filename(' ', false, ''));
+
+        // the fallback character itself stays, also if it is not allowed otherwise
+        static::assertSame('a/b.txt', ASCII::to_filename('a/b.txt', false, '/'));
+        static::assertSame('ab.txt', ASCII::to_filename('a/b.txt', false, '_'));
     }
 
     /**
@@ -477,7 +512,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['Turkmen', 'Түркмен', ASCII::TURKMEN_LANGUAGE_CODE],
             ['aithy', 'ไทย', ASCII::THAI_LANGUAGE_CODE],
             ['pSto', 'پښتو', ASCII::PASHTO_LANGUAGE_CODE],
-            ['odd\'iaa', 'ଓଡ଼ିଆ', ASCII::ORIYA_LANGUAGE_CODE],
+            ['orriaa', 'ଓଡ଼ିଆ', ASCII::ORIYA_LANGUAGE_CODE],
             ['Mongol xel', 'Монгол хэл', ASCII::MONGOLIAN_LANGUAGE_CODE],
             ['hangugeo', '한국어', ASCII::KOREAN_LANGUAGE_CODE],
             ['Kyrgyzca', 'Кыргызча', ASCII::KIRGHIZ_LANGUAGE_CODE],
@@ -553,6 +588,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['Hlukhiv', 'Глухів', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['Galagan', 'Ґалаґан', ASCII::UKRAINIAN_LANGUAGE_CODE],
             ['universitet', 'университет', ASCII::KAZAKH_LANGUAGE_CODE],
+            ['donishgoh', 'донишгоҳ', ASCII::TAJIK_LANGUAGE_CODE],
             ['univerzitni', 'univerzitní', ASCII::CZECH_LANGUAGE_CODE],
             ['besoegende', 'besøgende', ASCII::DANISH_LANGUAGE_CODE],
             ['Odwiedzajacy', 'Odwiedzający', ASCII::POLISH_LANGUAGE_CODE],

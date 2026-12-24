@@ -63,6 +63,82 @@ final class AsciiReplaceMapCacheTest extends TestCase
         return $byFirstByte;
     }
 
+    public function testUnknownLanguagesShareTheFallbackIndex(): void
+    {
+        static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', ''));
+        $before = \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']);
+
+        for ($i = 0; $i < 32; ++$i) {
+            static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'zz-' . $i));
+        }
+
+        static::assertSame($before, \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']));
+        static::assertSame('Aepfel', ASCII::to_ascii('Äpfel', 'de-de-de'));
+    }
+
+    public function testOtherSpellingsOfALanguageShareItsIndex(): void
+    {
+        static::assertSame('Aepfel mp', ASCII::to_ascii('Äpfel μπ', 'de'));
+        static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'nl'));
+        $before = \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']);
+
+        foreach (['DE', 'de_DE', 'de-LU', 'de-de-de', 'DE-de-DE_DE', 'de_DE.UTF-8'] as $language) {
+            static::assertSame('Aepfel mp', ASCII::to_ascii('Äpfel μπ', $language), $language);
+        }
+        static::assertSame('Apfel mp', ASCII::to_ascii('Äpfel μπ', 'nl_BE'));
+
+        static::assertSame($before, \array_keys(self::staticVariables('to_ascii_replace')['MAP_BY_FIRST_BYTE']));
+    }
+
+    public function testLongLanguageNamesAreUnknown(): void
+    {
+        // the longest name that is still normalized
+        $language = \str_repeat('a', 252) . '-de';
+        static::assertSame('Apfel', ASCII::to_ascii('Äpfel', $language));
+        static::assertArrayHasKey($language, self::staticVariables('get_language')['LANGUAGE_CACHE']);
+
+        $language = 'a' . $language;
+        static::assertSame('Apfel', ASCII::to_ascii('Äpfel', $language));
+        static::assertArrayNotHasKey($language, self::staticVariables('get_language')['LANGUAGE_CACHE']);
+    }
+
+    public function testTransliterationCachesAreBounded(): void
+    {
+        $chars = [];
+        for ($i = 0x4E00; $i < 0x4E00 + 5000; ++$i) {
+            $chars[] = \html_entity_decode('&#' . $i . ';', \ENT_QUOTES, 'UTF-8');
+        }
+        $all = \implode('', $chars);
+        $expected = ASCII::to_transliterate($all, '-');
+
+        $inParts = '';
+        foreach (\array_chunk($chars, 100) as $part) {
+            $inParts .= ASCII::to_transliterate(\implode('', $part), '-');
+            $statics = self::staticVariables('to_transliterate');
+            static::assertLessThanOrEqual(4096, \count($statics['TRANSLIT_CHAR_CACHE']));
+            static::assertLessThanOrEqual(4096, \count($statics['WARM_MAPS']["\x01-"]));
+        }
+        static::assertSame($expected, $inParts);
+
+        // a short and a long string, with a large map
+        static::assertGreaterThan(512, \count($statics['WARM_MAPS']["\x01-"]));
+        static::assertSame('Zhuk - Bei Jing ', ASCII::to_transliterate('Жук 😀 北京', '-'));
+        static::assertSame($expected, ASCII::to_transliterate($all, '-'));
+
+        for ($i = 0; $i < 40; ++$i) {
+            static::assertSame('Zh[' . $i . ']', ASCII::to_transliterate('Ж😀', '[' . $i . ']'));
+            static::assertLessThanOrEqual(32, \count(self::staticVariables('to_transliterate')['WARM_MAPS']));
+        }
+    }
+
+    public function testLanguageCacheIsBounded(): void
+    {
+        for ($i = 0; $i < 257; ++$i) {
+            ASCII::to_ascii('Äpfel', 'unknown' . $i);
+            static::assertLessThanOrEqual(256, \count(self::staticVariables('get_language')['LANGUAGE_CACHE']));
+        }
+    }
+
     public function testLongStringMapLeavesOutAbsentKeysOfMoreThanOneCharacter(): void
     {
         $map = self::byFirstByte([
@@ -175,7 +251,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
         ASCII::to_ascii('x ж', 'en');
 
         static::assertSame(
-            ["\xE0" => true, "\xE1" => true],
+            ["\xE1" => true, "\xE0" => true],
             self::staticVariables('to_ascii_replace')['LARGE_FIRST_BYTES']['en-0-0']
         );
     }
@@ -291,15 +367,18 @@ final class AsciiReplaceMapCacheTest extends TestCase
         // build/generate_data.php writes them; a short string only builds the sequences of 3-5 characters that continue one
         $dataDir = __DIR__ . '/../src/voku/helper/data/';
         $expected = [];
-        foreach (['ascii_by_languages', 'ascii_extras_by_languages'] as $file) {
-            foreach (include $dataDir . $file . '.php' as $map) {
-                foreach ($map as $key => $unused) {
-                    $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);
-                    static::assertIsArray($chars);
-                    static::assertLessThanOrEqual(5, \count($chars), (string) $key);
-                    for ($length = 2; $length < \count($chars); ++$length) {
-                        $expected[\implode('', \array_slice($chars, 0, $length))] = true;
-                    }
+        $maps = \array_merge(
+            \array_values(include $dataDir . 'ascii_by_languages.php'), // NOSONAR: include returns the data array
+            \array_values(include $dataDir . 'ascii_extras_by_languages.php'), // NOSONAR: include returns the data array
+            [include $dataDir . 'ascii_all_languages.php'] // NOSONAR: include returns the data array
+        );
+        foreach ($maps as $map) {
+            foreach ($map as $key => $unused) {
+                $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);
+                static::assertIsArray($chars);
+                static::assertLessThanOrEqual(5, \count($chars), (string) $key);
+                for ($length = 2, $count = \count($chars); $length < $count; ++$length) {
+                    $expected[\implode('', \array_slice($chars, 0, $length))] = true;
                 }
             }
         }

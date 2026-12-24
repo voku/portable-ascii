@@ -7,7 +7,8 @@ declare(strict_types=1);
  * every request, and writes it as plain array literals (OPcache keeps them as
  * immutable arrays in shared memory, so loading them costs no CPU).
  *
- * Re-run this after changing build/by_languages.php, build/extras_by_languages.php, or build/word_rules.php.
+ * Re-run this after changing build/by_languages.php, build/extras_by_languages.php, build/compositions.php, or
+ * build/word_rules.php.
  *
  * Usage:
  *   php build/generate_data.php          write the generated files
@@ -64,33 +65,76 @@ function export_scalar($value): string
 $maps = include __DIR__ . '/by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 $extras = include __DIR__ . '/extras_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
 
-// Multi-letter keys of these languages (e.g. Kurdish "وو" or "ەو" in Arabic script, Ukrainian "зг", German "a" + U+0308)
-// apply to that language only: in the all-languages map they would change the output for the other languages of the
-// script (a decomposed "ä" would be "ae" in French, Swedish or the default language, as their precomposed "ä" is "a"),
-// and their longer keys would slow down strtr() for all long text in that script (it pre-filters by first byte). Their
-// single letters stay.
-$languageOnlySequences = ['ckb', 'uk', 'de', 'de_at', 'de_ch'];
+// These keys apply to their language only, so they are left out of the all-languages map:
+// - letters with a combining mark, e.g. "a" + U+0308 as "ae" in German: a decomposed
+//   "ä" would be "ae" in French or the default language, too, as their precomposed "ä" is "a" (the keys of "latin" are for
+//   all languages)
+// - the multi-letter keys of Kurdish (e.g. "وو" or "ەو" in Arabic script) and Ukrainian ("зг"), which would change the
+//   output for the other languages of the script; their longer keys would also slow down strtr() for all long text in
+//   that script (it pre-filters by first byte). Their single letters stay.
 $mapsForAll = $maps;
-foreach ($languageOnlySequences as $language) {
-    foreach ($mapsForAll[$language] as $key => $value) {
-        if (\preg_match('/^.$/su', (string) $key) !== 1) {
+foreach ($mapsForAll as $language => $map) {
+    if ($language === 'latin') {
+        continue;
+    }
+
+    $languageOnly = $language === 'ckb' || $language === 'uk' ? '/^..+$/su' : '/^\p{L}[\x{0300}-\x{036F}]+$/u';
+    foreach ($map as $key => $value) {
+        if (\preg_match($languageOnly, (string) $key) === 1) {
             unset($mapsForAll[$language][$key]);
         }
     }
 }
 
+$compositions = include __DIR__ . '/compositions.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
+
+/**
+ * Adds the decomposed form of the keys with a composed letter (e.g. "ড" + U+09BC for "ড়") where it would have another
+ * result otherwise: most letters only lose their mark.
+ *
+ * @param array<array-key, string> $map
+ * @param array<array-key, string> $mapForAll    the map of all languages, which applies to all other keys
+ * @param array<string, string>    $compositions decomposed => composed
+ *
+ * @return array<array-key, string>
+ */
+function add_decomposed_keys(array $map, array $mapForAll, array $compositions): array
+{
+    $decompositions = \array_flip(\array_reverse($compositions));
+    $effective = $map + $mapForAll;
+    foreach ($effective as $key => $value) {
+        $decomposed = \strtr((string) $key, $decompositions);
+        if (
+            $decomposed !== (string) $key
+            &&
+            \preg_replace('/[^\x00-\x7F]/', '', \strtr($decomposed, $effective)) !== $value
+        ) {
+            $map[$decomposed] = $value;
+        }
+    }
+
+    return $map;
+}
+
+$allLanguages = add_decomposed_keys(\array_merge([], ...\array_values($mapsForAll)), [], $compositions);
+$allLanguagesAndExtras = \array_merge([], ...\array_values(\array_merge_recursive($mapsForAll, $extras)));
+foreach ($maps as $language => $map) {
+    $maps[$language] = add_decomposed_keys($map, $allLanguages, $compositions);
+}
+
 $generated = [
     'ascii_by_languages'         => $maps,
     'ascii_extras_by_languages'  => $extras,
-    'ascii_all_languages'        => \array_merge([], ...\array_values($mapsForAll)),
-    'ascii_all_languages_extras' => \array_merge([], ...\array_values(\array_merge_recursive($mapsForAll, $extras))),
+    'ascii_compositions'         => $compositions,
+    'ascii_all_languages'        => $allLanguages,
+    'ascii_all_languages_extras' => add_decomposed_keys($allLanguagesAndExtras, [], $compositions),
 ];
 
 // The sequences of 2-4 characters that start a longer key, in any map (all languages, with the extras): a short string
 // only builds the sequences of 3-5 characters that continue one of them (ASCII::to_ascii_replace()). A sequence that
 // starts a longer key of one map only makes the other maps look up a few more sequences.
 $keyPrefixes = [];
-foreach ([$maps, $extras] as $mapsByLanguage) {
+foreach ([$maps, $extras, [$allLanguages]] as $mapsByLanguage) {
     foreach ($mapsByLanguage as $map) {
         foreach ($map as $key => $unused) {
             $chars = \preg_split('//u', (string) $key, -1, \PREG_SPLIT_NO_EMPTY);

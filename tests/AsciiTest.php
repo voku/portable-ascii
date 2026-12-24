@@ -170,7 +170,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             '日 = הط^2'                                 => ' = t^2',
             'ךכלם 国会 غػؼؽ 9.81 m/s2'                   => '  gh 9.81 m/s2',
             'The #会 comment at @בגדה = 10% of *&*'     => 'The # comment at @ = 10% of *&*',
-            '∀ i ∈ ℕ'                                  => ' i  ',
+            '∀ i ∈ ℕ'                                  => ' i  N',
             '👍 💩 😄 ❤ 👍 💩 😄 ❤أحبك'                      => '       ahbk',
             'আমি   '                                   => 'ami   ',
         ];
@@ -778,6 +778,56 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Camel.Case', ASCII::to_slugify('CamelCase', '.', 'en', [], false, false));
     }
 
+    /**
+     * The characters of a separator outside of ASCII are allowed, not each of their bytes.
+     */
+    public function testToSlugifyWithCharactersOutsideOfAsciiInSeparator()
+    {
+        static::assertSame('foo·bar·n·baz', ASCII::to_slugify('foo bär ŉ baz', '·'));
+        static::assertSame('foo–Bar–n–baz', ASCII::to_slugify('foo Bär – ŉ baz', '–', 'en', [], false, false));
+        // each byte of the separator was allowed: invalid UTF-8
+        static::assertSame('n🇪0n', ASCII::to_slugify('🇩🇪0ŉ-ŉ', '🇪0'));
+        static::assertSame('foo·bar', ASCII::to_slugify("foo\xFF bar\xC2", '·'));
+    }
+
+    /**
+     * "$1" and "\1" in the separator are text.
+     */
+    public function testSeparatorIsNoBackReference()
+    {
+        static::assertSame('foo$1bar', ASCII::to_slugify('foo bar', '$1'));
+        static::assertSame('foo\\1bar', ASCII::to_slugify('foo bar', '\\1'));
+        static::assertSame('foo$1bar.txt', ASCII::to_filename('foo bar.txt', true, '$1'));
+        static::assertSame('foo\\1bar.txt', ASCII::to_filename('foo bar.txt', false, '\\1'));
+    }
+
+    /**
+     * Numbers work as keys of $replacements.
+     */
+    public function testToSlugifyWithNumbersAsReplacementKeys()
+    {
+        // PHP makes integers of the keys "1" and "2"
+        static::assertSame('one-two', ASCII::to_slugify('1 2', '-', 'en', ['1' => 'one', '2' => 'two']));
+        // one after the other, in the order of the array
+        static::assertSame('c', ASCII::to_slugify('a', '-', 'en', ['a' => 'b', 'b' => 'c']));
+    }
+
+    /**
+     * The same rules for the separator of slugs and filenames.
+     */
+    public function testToFilenameWithCharacterOutsideOfAsciiAsFallback()
+    {
+        static::assertSame('foo–br–baz–x.txt', ASCII::to_filename('foo bär – baz “x”.txt', false, '–'));
+
+        // an invalid separator can not be used with "/u"
+        static::assertSame("foo-\xB7-bar", ASCII::to_slugify('foo bar', "-\xB7-"));
+        static::assertSame("foo-\xB7-bar", ASCII::to_filename('foo bar', true, "-\xB7-"));
+        // an invalid string has to become valid for a separator outside of ASCII
+        static::assertSame('fo·bar', ASCII::to_slugify("f\xE4o bar", '·', ASCII::ENGLISH_LANGUAGE_CODE, [], false, true, false));
+        static::assertSame('fo·bar', ASCII::to_filename("f\xE4o bar", false, '·'));
+        static::assertSame('foo–bar.txt', ASCII::to_filename("foo\xE4 bar.txt", false, '–'));
+    }
+
     public function testToSlugifyEnglishDefaultDoesNotStartTransliteratingDroppedUnicode()
     {
         // Regression guard: a pure-ASCII fast path in to_slugify() must not
@@ -951,15 +1001,24 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $collisionTestKey = "\x00null";
 
-        static::assertSame($collisionTestKey, ASCII::to_transliterate('😀', $collisionTestKey, false));
+        // "null" and this string must not share their replacements, in any order
+        for ($call = 1; $call <= 2; ++$call) {
+            static::assertSame($collisionTestKey, ASCII::to_transliterate('😀', $collisionTestKey, false));
+            static::assertSame('😀Zh', ASCII::to_transliterate('😀Ж', null, false));
+        }
+
+        static::assertSame('[?]', ASCII::to_transliterate('😀', '[?]', false));
 
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('to_transliterate');
         $method->setAccessible(true);
 
         $warmMaps = $method->getStaticVariables()['WARM_MAPS'];
-        static::assertArrayHasKey("\x01" . $collisionTestKey, $warmMaps);
-        static::assertArrayNotHasKey($collisionTestKey . "\x01", $warmMaps);
+        static::assertArrayHasKey("\x01[?]", $warmMaps);
+        static::assertArrayNotHasKey('[?]', $warmMaps);
+        static::assertArrayNotHasKey("[?]\x01", $warmMaps);
+        // a fallback with a control character is not cached
+        static::assertArrayNotHasKey("\x01" . $collisionTestKey, $warmMaps);
     }
 
     public function testToAsciiWithUnsupportedChars()
@@ -1063,16 +1122,122 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('de', $method->invoke(null, 'DE'));
         static::assertSame('de', $method->invoke(null, 'de-DE'));
         static::assertSame('de_at', $method->invoke(null, 'de_at'));
-        static::assertSame('en_us', $method->invoke(null, 'EN-us'));
+        static::assertSame('en', $method->invoke(null, 'EN-us'));
+        static::assertSame('de_at', $method->invoke(null, 'de_AT.UTF-8'));
+        static::assertSame('uk', $method->invoke(null, 'uk_UA'));
+        static::assertSame('sr', $method->invoke(null, 'sr-Latn-RS'));
+        static::assertSame('ru__passport_2013', $method->invoke(null, 'ru--passport-2013'));
 
         static::assertSame('de', $method->invoke(null, 'DE'));
-        static::assertSame('en_us', $method->invoke(null, 'EN-us'));
+        static::assertSame('en', $method->invoke(null, 'EN-us'));
 
         $cache = $method->getStaticVariables()['LANGUAGE_CACHE'];
         static::assertSame('de', $cache['DE']);
         static::assertSame('de', $cache['de-DE']);
         static::assertSame('de_at', $cache['de_at']);
-        static::assertSame('en_us', $cache['EN-us']);
+        static::assertSame('en', $cache['EN-us']);
+    }
+
+    /**
+     * ASCII::NAMES_WITH_UNDERSCORE is a copy of the names in the maps.
+     */
+    public function testTheNamesWithOneUnderscoreAreTheOnesOfTheMaps(): void
+    {
+        $names = \preg_grep('/^[a-z]+_[a-z0-9]+$/', \array_keys(ASCII::charsArray(true)));
+        self::assertIsArray($names);
+        $expected = (new \ReflectionClassConstant(ASCII::class, 'NAMES_WITH_UNDERSCORE'))->getValue();
+        self::assertIsArray($expected);
+
+        self::assertEqualsCanonicalizing(\array_values($names), \array_keys($expected));
+    }
+
+    /**
+     * A name with a region has the map of the language, if the region has none of its own (voku/portable-ascii#222).
+     */
+    public function testLanguageWithARegionUsesTheMapOfTheLanguage()
+    {
+        $cases = [
+            ['uk', 'Київ щастя', 'Kyiv shchastia', ['uk_UA', 'uk-UA', 'UK_ua', 'uk_UA.UTF-8', 'uk_Cyrl_UA']],
+            ['el', 'Αθήνα μπάλα', 'Athina bala', ['el_GR', 'el-CY']],
+            ['da', 'Ærø Århus', 'Aeroe Aarhus', ['da_DK', 'da_GL']],
+            ['de', 'Größe', 'Groesse', ['de_DE', 'de_LU', 'de_DE.UTF-8', 'de_DE@euro']],
+            // the old names of these regions were cut in the middle: "kkz", "srs", "hin" and "enz"
+            ['kk', 'Жамбыл', 'Zhambyl', ['kk_KZ', 'kk-Cyrl-KZ']],
+            ['sr', 'Ђорђе', 'Djordje', ['sr_RS', 'sr_Latn_RS']],
+            ['hi', 'हिन्दी', 'hindi', ['hi_IN']],
+            ['en', 'μπάλα', 'bala', ['en_NZ', 'en_US', 'en_GB', 'en_001']],
+            // regions with a map of their own
+            ['de_at', 'Größe', 'Groesse', ['de-AT', 'de_AT.UTF-8', 'de_AT_1996']],
+            ['de_ch', 'Größe', 'Groesse', ['de-CH']],
+            // two underscores: a variant of the language, not a region
+            ['ru__passport_2013', 'Юлия', 'Iuliia', ['RU__passport_2013', 'ru--passport-2013']],
+            ['el__greeklish', 'Αυτός', 'Autos', ['EL__greeklish']],
+        ];
+
+        foreach ($cases as [$language, $str, $expected, $names]) {
+            static::assertSame($expected, ASCII::to_ascii($str, $language), $language);
+            foreach ($names as $name) {
+                static::assertSame($expected, ASCII::to_ascii($str, $name), $name);
+                static::assertSame(
+                    ASCII::to_slugify($str, '-', $language, [], true),
+                    ASCII::to_slugify($str, '-', $name, [], true),
+                    $name
+                );
+                static::assertSame(
+                    ASCII::charsArrayWithOneLanguage($language, true),
+                    ASCII::charsArrayWithOneLanguage($name, true),
+                    $name
+                );
+            }
+        }
+
+        // still unknown: a language without a map, and a variant that does not exist
+        static::assertSame('Grosse', ASCII::to_ascii('Größe', 'zz_ZZ'));
+        static::assertSame('Grosse', ASCII::to_ascii('Größe', 'de__foo'));
+        // a part of the extra symbols, not "latin"
+        static::assertSame(
+            ASCII::charsArray(true)['latin_symbols'],
+            ASCII::charsArrayWithOneLanguage('latin_symbols', true, false)
+        );
+    }
+
+    /**
+     * With a region that has no map of its own, characters without a mapping are transliterated, not removed.
+     */
+    public function testLanguageWithARegionKeepsOtherScripts()
+    {
+        $cases = [
+            ['en_US', '北京', 'Bei Jing ', 'bei-jing'],
+            ['en-GB', 'Москва 北京', 'Moskva Bei Jing ', 'moskva-bei-jing'],
+            ['uk_UA', 'Київ 北京', 'Kyiv Bei Jing ', 'kyiv-bei-jing'],
+            ['da_DK', 'Ærø 北京', 'Aeroe Bei Jing ', 'aeroe-bei-jing'],
+            ['de_DE.UTF-8', 'Größe 北京', 'Groesse Bei Jing ', 'groesse-bei-jing'],
+            // the language itself, also as "de_DE", and a region with a map of its own
+            ['en', '北京', '', ''],
+            ['uk', 'Київ 北京', 'Kyiv ', 'kyiv'],
+            ['de', 'Größe 北京', 'Groesse ', 'groesse'],
+            ['de_DE', 'Größe 北京', 'Groesse ', 'groesse'],
+            ['de-de', 'Größe 北京', 'Groesse ', 'groesse'],
+            ['de_AT', 'Größe 北京', 'Groesse ', 'groesse'],
+        ];
+        // the values of "voku/portable-ascii-mapping-data"
+        if (!\class_exists(\Voku\PortableAsciiMappingData\BankMap::class)) {
+            static::markTestSkipped('"voku/portable-ascii-mapping-data" is not installed');
+        }
+
+        foreach ($cases as [$language, $str, $expected, $slug]) {
+            static::assertSame($expected, ASCII::to_ascii($str, $language), $language);
+            static::assertSame($slug, ASCII::to_slugify($str, '-', $language), $language);
+            // a long string, and one with a malformed byte
+            $long = \str_repeat('x', 64);
+            static::assertSame($long . $expected, ASCII::to_ascii($long . $str, $language), $language);
+            static::assertSame($expected, ASCII::to_ascii("\xFF" . $str, $language), $language);
+            static::assertSame($expected, ASCII::to_ascii($str . "\xFF", $language), $language);
+        }
+
+        // short and long strings have the same result
+        static::assertSame('TH', ASCII::to_ascii('Þ', 'en_US'));
+        static::assertSame($long . 'TH', ASCII::to_ascii($long . 'Þ', 'en_US'));
     }
 
     public function testGetLanguageEmptyInputDoesNotPopulateCache()
@@ -1381,5 +1546,233 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         $str = '∞';
         static::assertSame(' oneindig ', ASCII::to_ascii($str, 'nl', true, true));
         static::assertSame(' infinito ', ASCII::to_ascii($str, 'it', true, true));
+    }
+
+    /**
+     * @dataProvider latinLettersOfLivingAlphabetsProvider
+     *
+     * @param string $str      <p>the string to convert</p>
+     * @param string $expected <p>the ASCII string</p>
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('latinLettersOfLivingAlphabetsProvider')]
+    public function testLatinLettersOfLivingAlphabetsAreNotDropped(string $str, string $expected)
+    {
+        foreach (['en', 'de', 'fr'] as $language) {
+            static::assertSame($expected, ASCII::to_ascii($str, $language), $language);
+            // the path of long strings
+            static::assertSame(\str_repeat('x', 65) . $expected, ASCII::to_ascii(\str_repeat('x', 65) . $str, $language), $language);
+        }
+
+        static::assertSame(\strtolower(\str_replace(' ', '-', $expected)), ASCII::to_slugify($str));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function latinLettersOfLivingAlphabetsProvider(): array
+    {
+        return [
+            'Hausa'                => ['ɗan Ɗan Ƙasa ƙasa ɓera Ƴar ƴar', 'dan Dan Kasa kasa bera Yar yar'],
+            'Ewe'                  => ['Eʋegbe Ʋegbe Ɖeka ɖeka Ƒe ƒe Ɣe ɣe', 'Evegbe Vegbe Deka deka Fe fe Ge ge'],
+            'Akan'                 => ['Ɔdɔ Ɛna ɛna', 'Odo Ena ena'],
+            'Bambara'              => ['Ɲama ɲama', 'Nama nama'],
+            'Kabiye'               => ['Ɩ ɩ', 'I i'],
+            'Kanuri'               => ['Kǝla Ǝ Ɍa aɍa', 'Kela E Ra ara'],
+            'Serer'                => ['ƈ Ƈ ƥ Ƥ ƭ Ƭ', 'c C p P t T'],
+            'Skolt Sami'           => ['ǩiõll ǥ Ǥ ǯuâkk viʒʒ Ʒ Ǯ', 'kioll g G zuakk vizz Z Z'],
+            'Jarai'                => ['Ƀôn ƀôn', 'Bon bon'],
+            'Croatian digraph'     => ['Ǆungla ǅungla ǆep', 'DZungla Dzungla dzep'],
+            'romanized Arabic'     => ['Ḥasan ḥasan Ḏ ḏ Ḫ ḫ', 'Hasan hasan D d H h'],
+            'romanized Indic'      => ['Mahābhārata Ṛgveda ṝ ḷ ṁ ṅ', 'Mahabharata Rgveda r l m n'],
+            'Irish, old spelling'  => ['Ḃ ḃ Ċ ċ Ḋ ḋ Ḟ ḟ Ṁ ṁ Ṗ ṗ', 'B b C c D d F f M m P p'],
+            'caron'                => ['Ǧ ǧ Ȟ ȟ ǰ', 'G g H h j'],
+        ];
+    }
+
+    /**
+     * voku/portable-ascii#214
+     */
+    public function testCyrillicLettersOfOtherAlphabetsAreNotDropped()
+    {
+        $cases = [
+            'Tajik'    => ['Тоҷикистон Ҳисор', 'Tocikiston Hisor', 'tocikiston-hisor'],
+            'Bashkir'  => ['башҡортса Ҫыҙма', 'baskortsa Syzma', 'baskortsa-syzma'],
+            'Tatar'    => ['Җәлил', 'Zalil', 'zalil'],
+            'Yakut'    => ['Аҕа саҥа', 'Aga sana', 'aga-sana'],
+            'Abkhaz'   => ['Аҧсуа ҩба', 'Apsua wba', 'apsua-wba'],
+            'Ossetian' => ['Ирӕттӕ', 'Iraettae', 'iraettae'],
+            'Kurdish'  => ['Ԛԝ ԛԝ', 'Qw qw', 'qw-qw'],
+        ];
+        foreach ($cases as $label => [$str, $expected, $slug]) {
+            static::assertSame($expected, ASCII::to_ascii($str), $label);
+            static::assertSame($slug, ASCII::to_slugify($str), $label);
+        }
+
+        // signs, a letter without a base letter ("Ӏ") and letters of Church Slavonic
+        $dropped = ['Ь', 'ь', 'Ѹ', 'ѹ', 'Ѻ', 'ѻ', 'Ѽ', 'ѽ', 'Ҁ', 'ҁ', 'Ҍ', 'ҍ', 'Ӏ', 'ӏ'];
+        for ($codePoint = 0x400; $codePoint <= 0x52F; ++$codePoint) {
+            $char = \chr(0xC0 | ($codePoint >> 6)) . \chr(0x80 | ($codePoint & 0x3F));
+            if (\preg_match('/^\p{L}$/u', $char) !== 1) {
+                continue;
+            }
+            if (\in_array($char, $dropped, true)) {
+                static::assertSame('', ASCII::to_ascii($char), $char);
+            } else {
+                static::assertSame(1, \preg_match('/^[A-Za-z]+$/', ASCII::to_ascii($char)), $char);
+            }
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testAccentedLatinLettersMatchTheirDecomposedForm()
+    {
+        if (!\class_exists(\Normalizer::class)) {
+            static::markTestSkipped('intl is not loaded');
+        }
+
+        $checked = 0;
+        for ($codePoint = 0xC0; $codePoint <= 0x212B; ++$codePoint) {
+            $char = (string) \json_decode(\sprintf('"\\u%04X"', $codePoint));
+            $decomposed = (string) \Normalizer::normalize($char, \Normalizer::FORM_D);
+            if (\preg_match('/^[A-Za-z]\p{Mn}+$/u', $decomposed) !== 1) {
+                continue;
+            }
+
+            ++$checked;
+            static::assertSame(ASCII::to_ascii($decomposed), ASCII::to_ascii($char), \sprintf('U+%04X', $codePoint));
+            static::assertSame(1, \preg_match('/^[A-Za-z]+$/', ASCII::to_ascii($char)), \sprintf('U+%04X', $codePoint));
+        }
+
+        static::assertGreaterThan(480, $checked);
+    }
+
+    /**
+     * Unicode defines both forms as equivalent, so a letter must not get lost in only one of them.
+     *
+     * @return void
+     */
+    public function testAccentedLettersAreNotDroppedInAnyLanguage()
+    {
+        if (!\class_exists(\Normalizer::class)) {
+            static::markTestSkipped('intl is not loaded');
+        }
+
+        $languages = ['en', 'de', 'el', 'el__greeklish', 'uk', 'ru', 'ru__gost_2000_b', 'ru__passport_2013', 'bg', 'mk', 'kk', 'tg', 'da'];
+        $checked = 0;
+        foreach ([[0xC0, 0x24F], [0x370, 0x52F], [0x1E00, 0x1FFC], [0x2126, 0x212B]] as [$first, $last]) {
+            for ($codePoint = $first; $codePoint <= $last; ++$codePoint) {
+                $char = (string) \json_decode(\sprintf('"\\u%04X"', $codePoint));
+                $decomposed = (string) \Normalizer::normalize($char, \Normalizer::FORM_D);
+                if ($decomposed === $char || \preg_match('/^\p{L}/u', $decomposed) !== 1) {
+                    continue;
+                }
+
+                foreach ($languages as $language) {
+                    if ($language === 'ru__passport_2013' && ($char === 'Ї' || $char === 'ї')) {
+                        // the passport table leaves out "і", but not the Ukrainian letter "ї"
+                        continue;
+                    }
+
+                    // the values can differ (e.g. "ї" in Ukrainian), but only both forms can be left out
+                    static::assertSame(
+                        ASCII::to_ascii($char, $language) === '',
+                        ASCII::to_ascii($decomposed, $language) === '',
+                        \sprintf('U+%04X %s', $codePoint, $language)
+                    );
+                }
+
+                ++$checked;
+            }
+        }
+
+        static::assertGreaterThan(780, $checked);
+    }
+
+    /**
+     * @dataProvider lettersAndNumbersInOtherFormsProvider
+     *
+     * @param string $str      <p>the string to convert</p>
+     * @param string $expected <p>the ASCII string</p>
+     * @param string $slug     <p>the slug</p>
+     * @param string $language <p>the language</p>
+     *
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('lettersAndNumbersInOtherFormsProvider')]
+    public function testLettersAndNumbersInOtherFormsAreNotDropped(string $str, string $expected, string $slug, string $language = 'en')
+    {
+        static::assertSame($expected, ASCII::to_ascii($str, $language));
+        // the path of long strings
+        static::assertSame(\str_repeat('x', 65) . $expected, ASCII::to_ascii(\str_repeat('x', 65) . $str, $language));
+        static::assertSame($slug, ASCII::to_slugify($str, '-', $language));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string, 3?: string}>
+     */
+    public static function lettersAndNumbersInOtherFormsProvider(): array
+    {
+        return [
+            'Belarusian'              => ['Быкаў ў Менску', 'Bykau u Mensku', 'bykau-u-mensku'],
+            'Uzbek'                   => ['Ўзбекистон', 'Uzbekiston', 'uzbekiston'],
+            'Chuvash'                 => ['Чӑваш', 'Cavas', 'cavas'],
+            'Ancient Greek'           => ['Ἑλλάς Ὀδυσσεύς', 'Ellas Odyssefs', 'ellas-odyssefs'],
+            'Ancient Greek, "el"'     => ['Ἀθῆναι', 'Athinai', 'athinai', 'el'],
+            'Ancient Greek, Greeklish' => ['ἦν ὥρα', 'hn wra', 'hn-wra', 'el__greeklish'],
+            'Ukrainian'               => ['ӣ ѝ', 'y y', 'y-y', 'uk'],
+            'full width'              => ['ｉＰｈｏｎｅ １５', 'iPhone 15', 'iphone-15'],
+            'full width, number'      => ['Windows１１', 'Windows11', 'windows11'],
+            'full width, hyphen'      => ['０３－１２３４', '03-1234', '03-1234'],
+            'full width, date'        => ['２０２６／１２／２１', '2026/12/21', '20261221'],
+            'Roman numerals'          => ['Ludwig ⅩⅣ', 'Ludwig XIV', 'ludwig-xiv'],
+            'fraction'                => ['1½', '1 1/2', '1-12'],
+            'units'                   => ['5㎞ 3㎏ 10㎧', '5km 3kg 10m/s', '5km-3kg-10ms'],
+            'mathematical letters'    => ['ℕ ℝ ℌ', 'N R H', 'n-r-h'],
+            'numero sign'             => ['№5', 'No5', 'no5'],
+            'hyphen'                  => ['co‐operate', 'co-operate', 'co-operate'],
+            'non-breaking hyphen'     => ['co‑operate', 'co-operate', 'co-operate'],
+            'minus sign'              => ['5−3', '5-3', '5-3'],
+        ];
+    }
+
+    /**
+     * @return void
+     */
+    public function testExtraSymbolsKeepTheirValues()
+    {
+        static::assertSame(' No. 5', ASCII::to_ascii('№5', 'en', true, true));
+        static::assertSame('≠', ASCII::to_ascii('≠', 'en', false));
+        static::assertSame('', ASCII::to_ascii('©×≠'));
+    }
+
+    /**
+     * An ASCII letter with a combining mark is a key of the map, too, in short and in long strings.
+     *
+     * @return void
+     */
+    public function testShortAndLongStringsWithCombiningMarksAreTheSame()
+    {
+        $strings = [
+            "Vie\u{0323}\u{0302}t Nam đa\u{0302}\u{0301}t nu\u{031B}o\u{031B}\u{0301}c",
+            "Gro\u{0308}\u{00DF}e u\u{0308}ber A\u{0308}pfel ж",
+            "e\u{0308}\u{00E9} хорошо e\u{0301}",
+            "a\u{030A}\u{0301} क्षत्रिय o\u{0308}",
+        ];
+        foreach (['en', 'de', 'da', 'ru', 'vi', 'hi'] as $language) {
+            foreach ($strings as $str) {
+                static::assertLessThanOrEqual(64, \strlen($str));
+                foreach ([false, true] as $singleCharsOnly) {
+                    static::assertSame(
+                        \str_repeat('x', 65) . ' ' . ASCII::to_ascii($str, $language, true, false, false, $singleCharsOnly),
+                        ASCII::to_ascii(\str_repeat('x', 65) . ' ' . $str, $language, true, false, false, $singleCharsOnly),
+                        $language . ' ' . $str
+                    );
+                }
+            }
+        }
     }
 }
