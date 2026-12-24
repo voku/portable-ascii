@@ -1100,6 +1100,23 @@ final class ASCII
             &&
             !\in_array(\str_replace('-', '_', \strtolower($languageName)), [$language, $language . '_' . $language], true);
 
+        // Presentation forms of Arabic letters (U+FB50 - U+FEFC, e.g. in text from PDF files) are the same letters for a
+        // language map and its word rules. Without a map, ASCII::to_transliterate() has their values.
+        if (
+            \strpos($str, "\xEF") !== false
+            &&
+            \preg_match('/\xEF(?:\xAD[\x90-\xBF]|[\xAE-\xB7\xB9\xBA]|\xBB[\x80-\xBC])/', $str) === 1
+        ) {
+            self::prepareAsciiMaps();
+            if (isset(self::$ASCII_MAPS[$language])) {
+                static $ARABIC_FORMS = null;
+                if ($ARABIC_FORMS === null) {
+                    $ARABIC_FORMS = self::getData('ascii_arabic_forms');
+                }
+                $str = \strtr($str, $ARABIC_FORMS);
+            }
+        }
+
         // the input of the word rules (null: the rules did not run; else valid UTF-8): for the default language these are
         // the Greek rules, which can replace all its Greek letters (e.g. "μπ" at the end of a word), so the check for
         // Greek letters below looks at it

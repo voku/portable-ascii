@@ -7,8 +7,8 @@ declare(strict_types=1);
  * every request, and writes it as plain array literals (OPcache keeps them as
  * immutable arrays in shared memory, so loading them costs no CPU).
  *
- * Re-run this after changing build/by_languages.php, build/extras_by_languages.php, build/compositions.php, or
- * build/word_rules.php.
+ * Re-run this after changing build/by_languages.php, build/extras_by_languages.php, build/compositions.php,
+ * build/arabic_presentation_forms.php, or build/word_rules.php.
  *
  * Usage:
  *   php build/generate_data.php          write the generated files
@@ -126,6 +126,7 @@ $generated = [
     'ascii_by_languages'         => $maps,
     'ascii_extras_by_languages'  => $extras,
     'ascii_compositions'         => $compositions,
+    'ascii_arabic_forms'         => include __DIR__ . '/arabic_presentation_forms.php', // NOSONAR: include returns the data array; include_once would return true on a second load
     'ascii_all_languages'        => $allLanguages,
     'ascii_all_languages_extras' => add_decomposed_keys($allLanguagesAndExtras, [], $compositions),
 ];

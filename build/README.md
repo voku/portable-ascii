@@ -12,6 +12,7 @@ This directory holds the source data, code/data generators, and README generator
 | `build/extras_by_languages.php` | Human-readable per-language extra symbol maps (`=`, `%`, `∑`, …; source for `ascii_extras_by_languages.php`). |
 | `build/word_rules.php` | Contextual word/syllable rules for `ckb`, `bg`, `uk`, `hy`, `el`, and `my` (source for `ascii_word_rules.php`). |
 | `build/compositions.php` | Letters that are written as one or as several characters (e.g. "が" as "か" + U+3099), with the composed letter (source for `ascii_compositions.php`). |
+| `build/arabic_presentation_forms.php` | Presentation forms of Arabic letters (e.g. "ﻣ"), with the normal letters (source for `ascii_arabic_forms.php`). |
 | `build/docs/base.md` | Template text around the generated API reference in `README.md`. |
 
 ## Data generators
@@ -26,6 +27,7 @@ Run from the repository root:
      * `ascii_by_languages.php`
      * `ascii_extras_by_languages.php`
      * `ascii_compositions.php`
+     * `ascii_arabic_forms.php`
      * `ascii_all_languages.php`
      * `ascii_all_languages_extras.php`
      * `ascii_key_prefixes.php`
