@@ -213,13 +213,9 @@ jobs:
           composer update --prefer-dist --no-interaction --no-dev # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           composer dump-autoload -o
 
-      - name: Install PHPStan
-        run: |
-          composer require --dev --no-interaction phpstan/phpstan:^2.1 phpstan/phpstan-strict-rules:^2.0
-
       - name: Run PHPStan (PHP ${{ matrix.label }})
         run: |
-          php vendor/bin/phpstan analyse -c ${{ matrix.phpstan-config }}
+          sh build/phpstan.sh ${{ matrix.phpstan-config }}
 
   infection:
     runs-on: ubuntu-latest

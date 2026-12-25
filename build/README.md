@@ -49,3 +49,7 @@ Run from the repository root:
   php build/generate_docs.php
   ```
 * CI's `readme` job fails if `README.md` is out of date.
+
+## Static analysis
+
+* `sh build/phpstan.sh` runs PHPStan with both configs, locally and in CI. Its two caches are described in the script.
