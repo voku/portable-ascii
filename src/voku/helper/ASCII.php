@@ -1277,12 +1277,14 @@ final class ASCII
      *                                  check it before you use the result in a path.</p>
      * @param string $fallback_char     [optional] <p>Replaces whitespace and, with $use_transliterate, characters
      *                                  that have no ASCII form. It is also allowed in the name, so do not use a
-     *                                  forbidden character such as "/". (default is "-")</p>
+     *                                  forbidden character such as "/". Two or more characters, e.g. "%20", are
+     *                                  used as a whole. (default is "-")</p>
      *
      * @psalm-pure
      *
      * @return string
-     *                <p>A string that contains only ASCII letters, digits, ".", "-" and $fallback_char.</p>
+     *                <p>A string that contains only ASCII letters, digits, ".", "-" and the characters of
+     *                $fallback_char.</p>
      */
     public static function to_filename(
         string $str,
@@ -1298,20 +1300,41 @@ final class ASCII
         }
 
         $modifier = '';
-        $replacement = $fallback_char;
-        $trim_chars = $fallback_char;
+        $fallback_char_escaped = \preg_quote($fallback_char, '/');
         if (isset($fallback_char[1])) {
-            $trim_chars = (string) \preg_replace('/\.{2,}/', '.', $fallback_char); // "a..z" is no range for trim()
-            $replacement = \addcslashes($fallback_char, '\\$'); // "$1" is no back reference
             if (\preg_match('/[^\x00-\x7F]/u', $fallback_char) === 1 && !self::is_ascii($str)) {
                 // "/u", so that the character is allowed and not each of its bytes: this needs
                 // valid UTF-8 (an invalid $fallback_char does not match above)
                 $modifier = 'u';
                 $str = self::clean($str, false, false, false, false);
             }
-        }
 
-        $fallback_char_escaped = \preg_quote($fallback_char, '/');
+            if (\preg_match('/^.\z/su', $fallback_char) !== 1) {
+                // More than one character, e.g. "%20": only the whole text and its signs ("%") are separators.
+                // Its letters and digits ("2" and "0") can be part of the name, as in "report 2020".
+                $sign = '(?![\pL\pM\pN\s])[' . $fallback_char_escaped . ']';
+                $separator = '(?:' . $fallback_char_escaped . '|\s|' . $sign . ')';
+
+                return (string) \preg_replace(
+                    [
+                        // 1) remove un-needed chars
+                        '/[^' . $fallback_char_escaped . '.\\-a-zA-Z0-9\\s]/' . $modifier,
+                        // 2) remove separators at both ends ("(*SKIP)" checks each group only once: long names)
+                        '/\A' . $separator . '++|' . $separator . '++(*SKIP)\z/' . $modifier,
+                        // 3) convert each group of separators to one $fallback_char, but keep a group that has
+                        //    only signs, e.g. "_" in "my_file" with "__"
+                        '/(?<!' . $sign . ')(?:(?!' . $fallback_char_escaped . ')' . $sign . ')*+'
+                        . '(?:' . $fallback_char_escaped . '|\s)' . $separator . '*+/' . $modifier,
+                    ],
+                    [
+                        '',
+                        '',
+                        \addcslashes($fallback_char, '\\$'), // "$1" is no back reference
+                    ],
+                    $str
+                );
+            }
+        }
 
         $str = (string) \preg_replace(
             [
@@ -1321,13 +1344,13 @@ final class ASCII
             ],
             [
                 '',
-                $replacement,
-                $replacement,
+                $fallback_char,
+                $fallback_char,
             ],
             $str
         );
 
-        return \trim($str, $trim_chars);
+        return \trim($str, $fallback_char);
     }
 
     /**

@@ -845,7 +845,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             static::assertSame('a...b', ASCII::to_filename('...a b...', false, '...'));
             // only "a", "." and "z" are removed at both ends, not every letter from "a" to "z"
             static::assertSame('ba..zc', ASCII::to_filename('b c', false, 'a..z'));
-            static::assertSame('fooz..abz..ar', ASCII::to_filename('foo bar', false, 'z..a'));
+            static::assertSame('fooz..abar', ASCII::to_filename('foo bar', false, 'z..a'));
             // valid ranges, so there was no warning, only a wrong result
             static::assertSame('a-..-b', ASCII::to_filename('.a b.', false, '-..-'));
             static::assertSame('foo...zbar', ASCII::to_filename('foo bar', false, '...z'));
@@ -854,6 +854,75 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
 
         static::assertSame([], $warnings);
+    }
+
+    /**
+     * A $fallback_char with more than one character is used as a whole.
+     *
+     * @dataProvider provideFallbacksWithMoreThanOneCharacter
+     */
+    public function testToFilenameWithMoreThanOneCharacterAsFallback(string $str, string $fallback, string $expected)
+    {
+        static::assertSame($expected, ASCII::to_filename($str, false, $fallback));
+        static::assertSame($expected, ASCII::to_filename($str, true, $fallback));
+        // a second call changes nothing
+        static::assertSame($expected, ASCII::to_filename($expected, false, $fallback));
+    }
+
+    public static function provideFallbacksWithMoreThanOneCharacter(): array
+    {
+        return [
+            // the letters and digits of the name stay
+            ['report 2020.pdf', '%20', 'report%202020.pdf'],
+            ['Jahr 2020 Teil 2.pdf', '%20', 'Jahr%202020%20Teil%202.pdf'],
+            ['x 20', '%20', 'x%2020'],
+            ['20 x', '%20', '20%20x'],
+            ['Tom and Dan', ' and ', 'Tom and Dan'],
+            ['foo box', '_x_', 'foo_x_box'],
+            // one fallback for whitespace and what is next to it
+            ["a \t %20%% b", '%20', 'a%20b'],
+            ['a%20%20b', '%20', 'a%20b'],
+            ['x - y', '--', 'x--y'],
+            ['a - b', ' - ', 'a - b'],
+            // a sign of the fallback alone is part of the name
+            ['my_file name.txt', '__', 'my_file__name.txt'],
+            ['a%b.txt', '%20', 'a%b.txt'],
+            ['a___b', '__', 'a__b'],
+            // both ends
+            [' %20%report%20 % ', '%20', 'report'],
+            ['_-my file-_', '-_', 'my-_file'],
+            ['__', '__', ''],
+            // "$1" and "\1" are text
+            ['foo 1', '$1', 'foo$11'],
+            ['foo 1', '\\1', 'foo\\11'],
+        ];
+    }
+
+    /**
+     * The same for characters outside of ASCII.
+     */
+    public function testToFilenameWithMoreThanOneCharacterOutsideOfAsciiAsFallback()
+    {
+        static::assertSame('foo – br–baz', ASCII::to_filename("– foo \u{2003} bär–baz –", false, ' – '));
+        static::assertSame('caféé·bar', ASCII::to_filename("café bar\xC3", false, 'é·'));
+        static::assertSame('foo··bar', ASCII::to_filename('foo bar', false, '··'));
+    }
+
+    /**
+     * Long names take milliseconds: if the time grew faster than the length, this test would take minutes.
+     */
+    public function testToFilenameWithLongNameAndMoreThanOneCharacterAsFallback()
+    {
+        foreach ([' ', '_', '%', '%2', '%20', '_ '] as $part) {
+            $long = \str_repeat($part, \intdiv(200000, \strlen($part)));
+            foreach (['%20', '__', '_%'] as $fallback) {
+                $result = ASCII::to_filename('a' . $long . 'b', false, $fallback);
+                static::assertSame('a', $result[0]);
+                static::assertSame('b', \substr($result, -1));
+            }
+        }
+        static::assertSame('a%20b', ASCII::to_filename('a' . \str_repeat(' ', 200000) . 'b', false, '%20'));
+        static::assertSame('a', ASCII::to_filename('a' . \str_repeat('%', 200000), false, '%20'));
     }
 
     public function testToSlugifyEnglishDefaultDoesNotStartTransliteratingDroppedUnicode()
