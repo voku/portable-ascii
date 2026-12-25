@@ -1298,7 +1298,9 @@ final class ASCII
 
         $modifier = '';
         $replacement = $fallback_char;
+        $trim_chars = $fallback_char;
         if (isset($fallback_char[1])) {
+            $trim_chars = (string) \preg_replace('/\.{2,}/', '.', $fallback_char); // "a..z" is no range for trim()
             $replacement = \addcslashes($fallback_char, '\\$'); // "$1" is no back reference
             if (\preg_match('/[^\x00-\x7F]/u', $fallback_char) === 1 && !self::is_ascii($str)) {
                 // "/u", so that the character is allowed and not each of its bytes: this needs
@@ -1324,7 +1326,7 @@ final class ASCII
             $str
         );
 
-        return \trim($str, $fallback_char);
+        return \trim($str, $trim_chars);
     }
 
     /**
