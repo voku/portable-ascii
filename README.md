@@ -344,7 +344,7 @@ ASCII::to_ascii('�Düsseldorf�', 'en'); // Dusseldorf
 - `string $str <p>The input string.</p>`
 - `string $language [optional] <p>Language of the source string, also with a region, e.g. "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>`
 - `bool $remove_unsupported_chars [optional] <p>Whether to remove the unsupported characters.</p>`
-- `bool $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " pound * ".</p>`
+- `bool $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " pound ".</p>`
 - `bool $use_transliterate [optional] <p>Use ASCII::to_transliterate() for unknown chars.</p>`
 - `bool $replace_single_chars_only [optional] <p>Single char replacement is better for the performance, but some languages need to replace more than one char at the same time. If FALSE === auto-setting, depended on the language</p>`
 
@@ -405,7 +405,7 @@ Converts a string into a URL-friendly slug.
 - `string $separator [optional] <p>The string used to replace whitespace.</p>`
 - `string $language [optional] <p>Language of the source string, also with a region, e.g. "uk_UA". (default is 'en') | ASCII::*_LANGUAGE_CODE</p>`
 - `array<string, string> $replacements [optional] <p>A map of replaceable strings.</p>`
-- `bool $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " * pound ".</p>`
+- `bool $replace_extra_symbols [optional] <p>Add some more replacements e.g. "£" with " pound ".</p>`
 - `bool $use_str_to_lower [optional] <p>Use "string to lower" for the input.</p>`
 - `bool $use_transliterate [optional] <p>Use ASCII::to_transliterate() for unknown chars.</p>`
 
