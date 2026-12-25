@@ -251,7 +251,7 @@ return [
         '∆' => ' ajyrmasylyk, ',
         '∞' => ' seksiz ',
         '♥' => ' mahabbat ',
-        '&' => ' z@ne ',
+        '&' => ' zhane ',
         '+' => ' plus ',
     ],
     // Czech
@@ -432,13 +432,13 @@ return [
     ],
     // Azerbaijani
     'az' => [
-        '=' => ' b@rab@r ',
+        '=' => ' beraber ',
         '%' => ' faiz ',
-        '∑' => ' m@bl@g ',
+        '∑' => ' mebleg ',
         '∆' => ' delta ',
         '∞' => ' sonsuzluq ',
         '♥' => ' sevgi ',
-        '&' => ' v@ ',
+        '&' => ' ve ',
         '+' => ' plus ',
     ],
     // Slovak
