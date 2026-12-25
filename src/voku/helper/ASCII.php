@@ -1273,7 +1273,8 @@ final class ASCII
      * @param string $str               <p>The string input.</p>
      * @param bool   $use_transliterate [optional] <p>Use ASCII::to_transliterate() first (default), otherwise
      *                                  characters outside of ASCII are removed. Forbidden characters, e.g. "/", are
-     *                                  removed in both cases.</p>
+     *                                  removed in both cases, so that the result is one name and no path. ".." stays:
+     *                                  check it before you use the result in a path.</p>
      * @param string $fallback_char     [optional] <p>Replaces whitespace and, with $use_transliterate, characters
      *                                  that have no ASCII form. It is also allowed in the name, so do not use a
      *                                  forbidden character such as "/". (default is "-")</p>
@@ -1298,7 +1299,9 @@ final class ASCII
 
         $modifier = '';
         $replacement = $fallback_char;
+        $trim_chars = $fallback_char;
         if (isset($fallback_char[1])) {
+            $trim_chars = (string) \preg_replace('/\.{2,}/', '.', $fallback_char); // "a..z" is no range for trim()
             $replacement = \addcslashes($fallback_char, '\\$'); // "$1" is no back reference
             if (\preg_match('/[^\x00-\x7F]/u', $fallback_char) === 1 && !self::is_ascii($str)) {
                 // "/u", so that the character is allowed and not each of its bytes: this needs
@@ -1324,7 +1327,7 @@ final class ASCII
             $str
         );
 
-        return \trim($str, $fallback_char);
+        return \trim($str, $trim_chars);
     }
 
     /**

@@ -828,6 +828,34 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('foo–bar.txt', ASCII::to_filename("foo\xE4 bar.txt", false, '–'));
     }
 
+    /**
+     * Two dots are no character range in $fallback_char.
+     */
+    public function testToFilenameWithTwoDotsInTheFallback()
+    {
+        $warnings = [];
+        \set_error_handler(static function (int $type, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+
+        try {
+            static::assertSame('a..b..c', ASCII::to_filename(' a b c ', false, '..'));
+            static::assertSame('a...b', ASCII::to_filename('...a b...', false, '...'));
+            // only "a", "." and "z" are removed at both ends, not every letter from "a" to "z"
+            static::assertSame('ba..zc', ASCII::to_filename('b c', false, 'a..z'));
+            static::assertSame('fooz..abz..ar', ASCII::to_filename('foo bar', false, 'z..a'));
+            // valid ranges, so there was no warning, only a wrong result
+            static::assertSame('a-..-b', ASCII::to_filename('.a b.', false, '-..-'));
+            static::assertSame('foo...zbar', ASCII::to_filename('foo bar', false, '...z'));
+        } finally {
+            \restore_error_handler();
+        }
+
+        static::assertSame([], $warnings);
+    }
+
     public function testToSlugifyEnglishDefaultDoesNotStartTransliteratingDroppedUnicode()
     {
         // Regression guard: a pure-ASCII fast path in to_slugify() must not
