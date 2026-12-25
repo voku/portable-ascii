@@ -1,11 +1,8 @@
 # Changelog
 
-### Unreleased
-
-- output change: with `$replace_extra_symbols`, four signs give the word of the language, without `@` for the letter "ə" (voku/portable-ascii#241): in Azerbaijani (`az`) `&` is now "ve" (was `v@`), `=` is "beraber" (was `b@rab@r`) and `∑` is "mebleg" (was `m@bl@g`), in Kazakh (`kk`) `&` is "zhane" (was `z@ne`). The slug of "a & b" was "a-v-b" / "a-z-ne-b" and is now "a-ve-b" / "a-zhane-b"
-
 ### 3.1.4 (2026-12-25)
 
+- output change: with `$replace_extra_symbols`, four signs give the word of the language, without `@` for the letter "ə" (voku/portable-ascii#241): in Azerbaijani (`az`) `&` is now "ve" (was `v@`), `=` is "beraber" (was `b@rab@r`) and `∑` is "mebleg" (was `m@bl@g`), in Kazakh (`kk`) `&` is "zhane" (was `z@ne`). The slug of "a & b" was "a-v-b" / "a-z-ne-b" and is now "a-ve-b" / "a-zhane-b"
 - fix: PHPStan accepts every string as `$language` in `ASCII::to_ascii()`, `ASCII::to_slugify()` and `ASCII::charsArrayWithOneLanguage()` (voku/portable-ascii#238, thanks to @binaryfire), e.g. "uk_UA", "de-AT" or the values of `ASCII::getAllLanguages()`: it reported an error for them, although these methods support them. In return, PHPStan no longer reports a mistyped language code. Only PHPDoc changes, and all results stay the same.
 
 ### 3.1.3 (2026-12-24)
