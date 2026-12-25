@@ -9,9 +9,9 @@
 
 - Run the test suite with `php vendor/bin/phpunit -c phpunit.xml`.
 - PHPStan is installed in CI on demand and is not part of the committed root `require-dev` set.
-- Before running static analysis locally, install PHPStan the same way CI does: `composer require --dev --no-interaction phpstan/phpstan:^2.1 phpstan/phpstan-strict-rules:^2.0`.
-- Then run static analysis with `php vendor/bin/phpstan analyse -c phpstan.neon`.
-- Also run the PHP 7-targeted static analysis with `php vendor/bin/phpstan analyse -c phpstan-php7.neon`.
+- Before running static analysis locally, install the same PHPStan version as CI outside of the repository, so that `composer.json` stays unchanged: `mkdir -p /tmp/phpstan-ascii && composer require --working-dir=/tmp/phpstan-ascii --no-interaction phpstan/phpstan:^2.1 phpstan/phpstan-strict-rules:^2.0`.
+- Then run static analysis from the repository root with `php /tmp/phpstan-ascii/vendor/bin/phpstan analyse -c phpstan.neon`.
+- Also run the PHP 7-targeted static analysis with `php /tmp/phpstan-ascii/vendor/bin/phpstan analyse -c phpstan-php7.neon`.
 - After changing PHP code, run PHPUnit and both PHPStan commands before wrapping up.
 
 ## Performance Comparison
