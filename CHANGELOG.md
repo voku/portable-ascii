@@ -1,10 +1,11 @@
 # Changelog
 
-### Unreleased
+### 3.1.5 (2026-12-25)
 
 - output change: `ASCII::to_filename()` uses a `$fallback_char` with two or more characters as a whole. Before, each of its characters was a separator, so letters and digits of the name were lost: with "%20", "report 2020.pdf" gave "report%20.pdf" and is now "report%202020.pdf".
   - A sign of the fallback alone stays as it is: with "__", "my_file name.txt" gave "my__file__name.txt" and is now "my_file__name.txt". Next to whitespace or a whole fallback it is still part of the separator: "a _ b" gives "a__b".
   - At both ends, whole fallbacks and their signs are removed, but no letters or digits: with "%20", "x 20" gave "x" and is now "x%2020".
+  - Two dots in the fallback, e.g. "..", are no character range anymore: "a b" with "..." is "a...b" without a PHP warning, and "foo bar" with "...z" gave an empty string and is now "foo...zbar".
   - Nothing changes for the default "-", an empty `$fallback_char` or any other single character, e.g. "_" or "–".
 
 ### 3.1.4 (2026-12-25)
