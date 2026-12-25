@@ -1742,6 +1742,43 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * @return void
      */
+    public function testExtraSymbolsOfAzerbaijaniAndKazakhAreWordsOfTheLanguage()
+    {
+        $tests = [
+            ['az', '&', 'və', 've'],
+            ['az', '=', 'bərabər', 'beraber'],
+            ['az', '∑', 'məbləğ', 'mebleg'],
+            ['kk', '&', 'және', 'zhane'],
+        ];
+
+        foreach ($tests as [$language, $symbol, $word, $expected]) {
+            // the symbol gives what the word itself gives
+            static::assertSame($expected, ASCII::to_ascii($word, $language));
+
+            foreach ([$language, $language . '_XX', $language . '-XX', \strtoupper($language)] as $name) {
+                foreach (['1', \str_repeat('1', 100)] as $number) {
+                    static::assertSame(
+                        "{$number}  {$expected}  2",
+                        ASCII::to_ascii("{$number} {$symbol} 2", $name, true, true),
+                        "{$name} {$symbol}"
+                    );
+                }
+
+                static::assertSame("1-{$expected}-2", ASCII::to_slugify("1 {$symbol} 2", '-', $name, [], true));
+            }
+        }
+
+        // "@" stands for no letter
+        foreach (ASCII::charsArray(true) as $language => $map) {
+            if ($language !== 'latin_symbols' && isset($map['&'])) {
+                static::assertStringNotContainsString('@', \implode('', $map), $language);
+            }
+        }
+    }
+
+    /**
+     * @return void
+     */
     public function testExtraSymbolsKeepTheirValues()
     {
         static::assertSame(' No. 5', ASCII::to_ascii('№5', 'en', true, true));
