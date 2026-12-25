@@ -1,5 +1,12 @@
 # Changelog
 
+### Unreleased
+
+- output change: `ASCII::to_filename()` uses a `$fallback_char` with two or more characters as a whole. Before, each of its characters was a separator, so letters and digits of the name were lost: with "%20", "report 2020.pdf" gave "report%20.pdf" and is now "report%202020.pdf".
+  - A sign of the fallback alone stays as it is: with "__", "my_file name.txt" gave "my__file__name.txt" and is now "my_file__name.txt". Next to whitespace or a whole fallback it is still part of the separator: "a _ b" gives "a__b".
+  - At both ends, whole fallbacks and their signs are removed, but no letters or digits: with "%20", "x 20" gave "x" and is now "x%2020".
+  - Nothing changes for the default "-", an empty `$fallback_char` or any other single character, e.g. "_" or "–".
+
 ### 3.1.4 (2026-12-25)
 
 - output change: with `$replace_extra_symbols`, four signs give the word of the language, without `@` for the letter "ə" (voku/portable-ascii#241): in Azerbaijani (`az`) `&` is now "ve" (was `v@`), `=` is "beraber" (was `b@rab@r`) and `∑` is "mebleg" (was `m@bl@g`), in Kazakh (`kk`) `&` is "zhane" (was `z@ne`). The slug of "a & b" was "a-v-b" / "a-z-ne-b" and is now "a-ve-b" / "a-zhane-b"
