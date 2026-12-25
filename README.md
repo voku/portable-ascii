@@ -383,7 +383,7 @@ ASCII::to_filename('שדגשדג.png', true); // 'SHdgSHdg.png'
 
 **Parameters:**
 - `string $str <p>The string input.</p>`
-- `bool $use_transliterate [optional] <p>Use ASCII::to_transliterate() first (default), otherwise characters outside of ASCII are removed. Forbidden characters, e.g. "/", are removed in both cases.</p>`
+- `bool $use_transliterate [optional] <p>Use ASCII::to_transliterate() first (default), otherwise characters outside of ASCII are removed. Forbidden characters, e.g. "/", are removed in both cases, so that the result is one name and no path. ".." stays: check it before you use the result in a path.</p>`
 - `string $fallback_char [optional] <p>Replaces whitespace and, with $use_transliterate, characters that have no ASCII form. It is also allowed in the name, so do not use a forbidden character such as "/". (default is "-")</p>`
 
 **Return:**
