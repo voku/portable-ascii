@@ -1,5 +1,10 @@
 # Changelog
 
+### 3.1.6 (unreleased)
+
+- output change: Mongolian (`mn`, `ASCII::MONGOLIAN_LANGUAGE_CODE`) has a language map of its own, after the national standard MNS 5217:2012 without its marks: with "mn", "Чингис хаан" gave "Cingis xaan" and is now "Chingis khaan", "Баян-Өлгий" gave "Baian-Olgii" and is now "Bayan-Olgii". This map changes no other language. Slugs with "mn" change when they are generated again.
+  - As for every language with a map, characters that the maps do not have (e.g. "א" or "°") are now removed with "mn" (unless `$remove_unsupported_chars` is `false`), and no longer get the value of `voku/portable-ascii-mapping-data`, except with `$use_transliterate = true`. With `$replace_extra_symbols = true`, "=", "%", "∆", "∞", "&" and "+" get their Mongolian names now, e.g. "&" is "ba"; other symbols are replaced as before.
+
 ### 3.1.5 (2026-12-25)
 
 - output change: `ASCII::to_filename()` uses a `$fallback_char` with two or more characters as a whole. Before, each of its characters was a separator, so letters and digits of the name were lost: with "%20", "report 2020.pdf" gave "report%20.pdf" and is now "report%202020.pdf".
