@@ -232,6 +232,17 @@ return [
         '&' => ' i ',
         '+' => ' plus ',
     ],
+    // Mongolian
+    // the words of CLDR, but "delta" as in the other languages; CLDR has no fitting word for "∑" (only "plus") and "♥" (only
+    // the suit of cards), so they are left out
+    'mn' => [
+        '=' => ' tentsuu ',
+        '%' => ' khuvi ',
+        '∆' => ' delta ',
+        '∞' => ' khyazgaargui ',
+        '&' => ' ba ',
+        '+' => ' nemekh ',
+    ],
     // Tajik
     'tg' => [
         '=' => ' barobar ',
