@@ -1175,7 +1175,7 @@ final class ASCII
                     &&
                     \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str) !== 0
                 ) {
-                    $str = (string) \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
+                    $str = \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
                     $str = (string) \preg_replace('/' . self::$REGEX_ASCII . '/', '', $str);
                 }
 
@@ -1193,7 +1193,7 @@ final class ASCII
             \preg_match('/[\x80-\xFF]/', $str) === 0
         ) {
             if ($remove_unsupported_chars) {
-                $str = (string) \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
+                $str = \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
                 $str = (string) \preg_replace('/' . self::$REGEX_ASCII . '/', '', $str);
             }
 
@@ -1256,7 +1256,7 @@ final class ASCII
                 return $str;
             }
 
-            $str = (string) \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
+            $str = \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
             $str = (string) \preg_replace('/' . self::$REGEX_ASCII . '/', '', $str);
         }
 
