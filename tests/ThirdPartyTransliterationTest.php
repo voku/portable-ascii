@@ -29,7 +29,7 @@ final class ThirdPartyTransliterationTest extends \PHPUnit\Framework\TestCase
         foreach (self::cases() as $source => $languages) {
             unset($languages['']);
             foreach ($languages as $language => $cases) {
-                foreach ($cases as list($str, $expected)) {
+                foreach ($cases as [$str, $expected]) {
                     $actual = $source === 'pid/speakingurl (JavaScript)'
                         ? ASCII::to_slugify($str, '-', $language)
                         : ASCII::to_ascii($str, $language);
@@ -50,7 +50,7 @@ final class ThirdPartyTransliterationTest extends \PHPUnit\Framework\TestCase
         }
 
         foreach (self::cases() as $source => $languages) {
-            foreach ($languages[''] ?? [] as list($str, $expected)) {
+            foreach ($languages[''] ?? [] as [$str, $expected]) {
                 static::assertSame($expected, ASCII::to_transliterate($str), $source . ': ' . $str);
             }
         }
