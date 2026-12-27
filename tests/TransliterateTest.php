@@ -248,7 +248,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     public function testToTransliterate(): void
     {
         $testsStrict = [];
-        if (\extension_loaded('intl') === true) {
+        if (\extension_loaded('intl')) {
             // ---
 
             $testString = \file_get_contents(__DIR__ . '/fixtures/sample-unicode-chart.txt');
