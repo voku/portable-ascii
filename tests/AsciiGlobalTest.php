@@ -515,7 +515,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
             ['orriaa', 'ଓଡ଼ିଆ', ASCII::ORIYA_LANGUAGE_CODE],
             ['Mongol khel', 'Монгол хэл', ASCII::MONGOLIAN_LANGUAGE_CODE],
             ['hangugeo', '한국어', ASCII::KOREAN_LANGUAGE_CODE],
-            ['Kyrgyzca', 'Кыргызча', ASCII::KIRGHIZ_LANGUAGE_CODE],
+            ['Kyrgyzcha', 'Кыргызча', ASCII::KIRGHIZ_LANGUAGE_CODE],
             ['Hayeren', 'Հայերեն', ASCII::ARMENIAN_LANGUAGE_CODE],
             ['bangla', 'বাংলা', ASCII::BENGALI_LANGUAGE_CODE],
             ['belaruskaia', 'беларуская', ASCII::BELARUSIAN_LANGUAGE_CODE],

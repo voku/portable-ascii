@@ -1758,7 +1758,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             static::markTestSkipped('intl is not loaded');
         }
 
-        $languages = ['en', 'de', 'el', 'el__greeklish', 'uk', 'ru', 'ru__gost_2000_b', 'ru__passport_2013', 'bg', 'mk', 'kk', 'mn', 'tg', 'da'];
+        $languages = ['en', 'de', 'el', 'el__greeklish', 'uk', 'ru', 'ru__gost_2000_b', 'ru__passport_2013', 'bg', 'mk', 'kk', 'ky', 'mn', 'tg', 'da'];
         $checked = 0;
         foreach ([[0xC0, 0x24F], [0x370, 0x52F], [0x1E00, 0x1FFC], [0x2126, 0x212B]] as [$first, $last]) {
             for ($codePoint = $first; $codePoint <= $last; ++$codePoint) {

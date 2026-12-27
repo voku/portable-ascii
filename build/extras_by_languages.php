@@ -232,6 +232,18 @@ return [
         '&' => ' i ',
         '+' => ' plus ',
     ],
+    // Kyrgyz
+    // the words of CLDR, but "delta" as in the other languages; CLDR has no fitting word for "♥" (only the suit of cards), so
+    // it is left out
+    'ky' => [
+        '=' => ' barabar ',
+        '%' => ' payyz ',
+        '∑' => ' summa ',
+        '∆' => ' delta ',
+        '∞' => ' cheksizdik ',
+        '&' => ' jana ',
+        '+' => ' plyus ',
+    ],
     // Mongolian
     // the words of CLDR, but "delta" as in the other languages; CLDR has no fitting word for "∑" (only "plus") and "♥" (only
     // the suit of cards), so they are left out
