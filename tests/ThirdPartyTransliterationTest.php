@@ -26,7 +26,7 @@ final class ThirdPartyTransliterationTest extends \PHPUnit\Framework\TestCase
      *
      * @return void
      */
-    public function testWithLanguage()
+    public function testWithLanguage(): void
     {
         foreach (self::cases() as $source => $languages) {
             unset($languages['']);
@@ -47,7 +47,7 @@ final class ThirdPartyTransliterationTest extends \PHPUnit\Framework\TestCase
      *
      * @return void
      */
-    public function testWithoutLanguage()
+    public function testWithoutLanguage(): void
     {
         if (!\class_exists(\Voku\PortableAsciiMappingData\BankMap::class)) {
             static::markTestSkipped('"voku/portable-ascii-mapping-data" is not installed');

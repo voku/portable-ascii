@@ -13,12 +13,12 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 {
     private const TIMEOUT_SECONDS = 1;
 
-    public function testToAsciiRemap()
+    public function testToAsciiRemap(): void
     {
         static::assertSame(['testi' . \chr(128) . 'g', 'testing'], ASCII::to_ascii_remap('testiñg', 'testing'));
     }
 
-    public function testToAsciiRemapAssignsDistinctBytesPerUniqueMultibyteCharacter()
+    public function testToAsciiRemapAssignsDistinctBytesPerUniqueMultibyteCharacter(): void
     {
         static::assertSame(
             ['a' . \chr(128) . \chr(129) . \chr(128), \chr(129) . \chr(128) . 'a'],
@@ -26,55 +26,55 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         );
     }
 
-    public function testUtf8()
+    public function testUtf8(): void
     {
         $str = 'testiñg';
         static::assertFalse(ASCII::is_ascii($str));
     }
 
-    public function testAscii()
+    public function testAscii(): void
     {
         $str = 'testing';
         static::assertTrue(ASCII::is_ascii($str));
     }
 
-    public function testInvalidChar()
+    public function testInvalidChar(): void
     {
         $str = "tes\xe9ting";
         static::assertFalse(ASCII::is_ascii($str));
     }
 
-    public function testEmptyStr()
+    public function testEmptyStr(): void
     {
         $str = '';
         static::assertTrue(ASCII::is_ascii($str));
     }
 
-    public function testNewLine()
+    public function testNewLine(): void
     {
         $str = "a\nb\nc";
         static::assertTrue(ASCII::is_ascii($str));
     }
 
-    public function testTab()
+    public function testTab(): void
     {
         $str = "a\tb\tc";
         static::assertTrue(ASCII::is_ascii($str));
     }
 
-    public function testUtf8ToAscii()
+    public function testUtf8ToAscii(): void
     {
         $str = 'testiñg';
         static::assertSame('testing', ASCII::to_ascii($str));
     }
 
-    public function testAsciiToAscii()
+    public function testAsciiToAscii(): void
     {
         $str = 'testing';
         static::assertSame('testing', ASCII::to_ascii($str));
     }
 
-    public function testToAsciiEmptyLanguage()
+    public function testToAsciiEmptyLanguage(): void
     {
         $testsStrict = [
             ' '                                        => ' ',
@@ -127,7 +127,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testToAscii()
+    public function testToAscii(): void
     {
         $testsStrict = [
             ' '                                        => ' ',
@@ -180,7 +180,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testToAsciiHandlesMixedAsciiAndNonAsciiMapKeysAcrossLengthBuckets()
+    public function testToAsciiHandlesMixedAsciiAndNonAsciiMapKeysAcrossLengthBuckets(): void
     {
         $short = \str_repeat('A̧', 10);
         $medium = \str_repeat('A̧', 30);
@@ -189,7 +189,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame(\str_repeat('A', 30), ASCII::to_ascii($medium, '', false), 'tested: medium mixed key');
     }
 
-    public function testToAsciiHandlesAdditionalMixedAsciiAndNonAsciiMapKeysAtLengthBoundary()
+    public function testToAsciiHandlesAdditionalMixedAsciiAndNonAsciiMapKeysAtLengthBoundary(): void
     {
         $cases = [
             '63-byte grave-accent C key' => [
@@ -221,7 +221,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testToAsciiShortcutBranchesStayCorrectAcrossRepeatedCalls()
+    public function testToAsciiShortcutBranchesStayCorrectAcrossRepeatedCalls(): void
     {
         $cases = [
             'pure printable ASCII fast path' => [
@@ -265,7 +265,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testToAsciiLongSevenBitOnlyPathStaysCorrectAcrossRepeatedCalls()
+    public function testToAsciiLongSevenBitOnlyPathStaysCorrectAcrossRepeatedCalls(): void
     {
         $input = \str_repeat("a\n\tb\rc\x7F", 20);
 
@@ -276,7 +276,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame(\str_repeat('a  b c', 20), ASCII::to_ascii($input, 'en', true), 'with cleanup warm');
     }
     
-    public function testToAsciiLongDefaultPathDropsDegreeSymbolAcrossRepeatedCalls()
+    public function testToAsciiLongDefaultPathDropsDegreeSymbolAcrossRepeatedCalls(): void
     {
         $input = 'Webinaire des transitions n°34 - Agir et mobiliser pour la biodiversité dans son entreprise';
         $expected = 'Webinaire des transitions n34 - Agir et mobiliser pour la biodiversite dans son entreprise';
@@ -294,7 +294,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, ASCII::to_ascii($input, 'en'), 'with cleanup warm');
     }
 
-    public function testToAsciiLongEnglishTransliterationShortcutStaysCorrectAcrossRepeatedCalls()
+    public function testToAsciiLongEnglishTransliterationShortcutStaysCorrectAcrossRepeatedCalls(): void
     {
         $input = \str_repeat('中文空白測試 ', 8);
         $expected = \str_repeat('Zhong Wen Kong Bai Ce Shi  ', 8);
@@ -303,7 +303,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, ASCII::to_ascii($input, 'en', true, false, true), 'warm');
     }
 
-    public function testToAsciiLongTransliterationExpandsDegreeSymbolAcrossRepeatedCalls()
+    public function testToAsciiLongTransliterationExpandsDegreeSymbolAcrossRepeatedCalls(): void
     {
         // Regression test for https://github.com/voku/portable-ascii/issues/135
         // The transliteration-enabled path should keep expanding "°" to "deg"
@@ -321,7 +321,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, ASCII::to_ascii($input, 'en', true, false, true), 'second transliteration call (warm)');
     }
 
-    public function testToAsciiLongRetentionPathKeepsDegreeSymbolAcrossRepeatedCalls()
+    public function testToAsciiLongRetentionPathKeepsDegreeSymbolAcrossRepeatedCalls(): void
     {
         $input = 'Webinaire des transitions n°34 - Agir et mobiliser pour la biodiversité dans son entreprise';
         $expected = 'Webinaire des transitions n°34 - Agir et mobiliser pour la biodiversite dans son entreprise';
@@ -336,30 +336,30 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, ASCII::to_ascii($input, 'en', false), 'second retention call (warm)');
     }
 
-    public function testToAsciiUsesLanguageSpecificMultiCharacterMappings()
+    public function testToAsciiUsesLanguageSpecificMultiCharacterMappings(): void
     {
         static::assertSame('EF', ASCII::to_ascii('ΕΥ', 'el', false), 'cold');
         static::assertSame('EF', ASCII::to_ascii('ΕΥ', 'el', false), 'warm');
     }
 
-    public function testToAsciiUsesFiveCodepointLanguageSpecificMappings()
+    public function testToAsciiUsesFiveCodepointLanguageSpecificMappings(): void
     {
         static::assertSame('nub', ASCII::to_ascii('န်ုပ်', 'my', false), 'cold');
         static::assertSame('nub', ASCII::to_ascii('န်ုပ်', 'my', false), 'warm');
     }
 
-    public function testRemoveInvisibleCharactersHandlesCleanStrings()
+    public function testRemoveInvisibleCharactersHandlesCleanStrings(): void
     {
         $this->assertRemoveInvisibleCharactersSame('already clean', 'already clean');
     }
 
-    public function testRemoveInvisibleCharactersHandlesReplacementMatchingPattern()
+    public function testRemoveInvisibleCharactersHandlesReplacementMatchingPattern(): void
     {
         $this->assertRemoveInvisibleCharactersSame("\0a", "\0a", false, "\0");
         $this->assertRemoveInvisibleCharactersSame('%00a', '%00a', true, '%00');
     }
 
-    public function testRemoveInvisibleCharacters()
+    public function testRemoveInvisibleCharacters(): void
     {
         $testArray = [
             "κόσ\0με"                                                                          => 'κόσμε',
@@ -447,7 +447,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
             && \function_exists('pcntl_signal');
     }
 
-    public function testGetSupportedLanguages()
+    public function testGetSupportedLanguages(): void
     {
         $languages = ASCII::getAllLanguages();
 
@@ -477,7 +477,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame(\array_values($codes), \array_values($languages));
     }
 
-    public function testInvalidCharToAscii()
+    public function testInvalidCharToAscii(): void
     {
         $str = "tes\xe9ting";
         static::assertSame('testing', ASCII::to_transliterate($str));
@@ -488,7 +488,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('testing', ASCII::to_ascii($str));
     }
 
-    public function testMalformedUtf8ToAsciiViaTransliteration()
+    public function testMalformedUtf8ToAsciiViaTransliteration(): void
     {
         static::assertSame('', ASCII::to_ascii("\xC0\xAF", 'en', true, false, true));
         static::assertSame('', ASCII::to_ascii("\xED\xA0\x80", 'en', true, false, true));
@@ -502,7 +502,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      * cannot be fed to the ordinal arithmetic that would otherwise convert them into
      * their ASCII equivalents (e.g. "\xC0\xAF" → "/").
      */
-    public function testOverlongAndSurrogateSequencesAreNotDecodedToAscii()
+    public function testOverlongAndSurrogateSequencesAreNotDecodedToAscii(): void
     {
         // --- 2-byte overlong sequences (C0/C1 lead bytes) ---
         // "\xC0\xAF" would decode to U+002F = "/" via (0xC0-0xC0)*64+(0xAF-0x80) without the fix
@@ -536,25 +536,25 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('/', ASCII::to_transliterate('/', null, false));
     }
 
-    public function testEmptyStrToAscii()
+    public function testEmptyStrToAscii(): void
     {
         $str = '';
         static::assertSame('', ASCII::to_ascii($str));
     }
 
-    public function testNulAndNon7Bit()
+    public function testNulAndNon7Bit(): void
     {
         $str = "a\x00ñ\x00c";
         static::assertSame('anc', ASCII::to_ascii($str));
     }
 
-    public function testNul()
+    public function testNul(): void
     {
         $str = "a\x00b\x00c";
         static::assertSame('abc', ASCII::to_ascii($str));
     }
 
-    public function testNewLineToAscii()
+    public function testNewLineToAscii(): void
     {
         $str = "a\nb\nc";
         static::assertSame("a\nb\nc", ASCII::to_transliterate($str));
@@ -580,7 +580,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('ae-oe-ue', ASCII::to_ascii($str, 'de', true));
     }
 
-    public function testTabToAscii()
+    public function testTabToAscii(): void
     {
         $str = "a\tb\tc";
         static::assertSame("a\tb\tc", ASCII::to_transliterate($str));
@@ -596,7 +596,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('a b c', ASCII::to_ascii($str, 'en', true));
     }
 
-    public function testToAsciiSingleCharOnlyUsesExpectedMappings()
+    public function testToAsciiSingleCharOnlyUsesExpectedMappings(): void
     {
         static::assertSame('Ayti einai mia dokimi ', ASCII::to_ascii('Αυτή είναι μια δοκιμή ', 'el', true, false, false, true));
         static::assertSame('ttyniungyth ', ASCII::to_ascii('တတျနိုငျသ ', 'my', true, false, false, true));
@@ -615,7 +615,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      * (language='' or 'en'), maxKeyLength should reflect the true maximum key length
      * present in that merged map (5).
      */
-    public function testMergedLanguageMapUsesCorrectMaxKeyLength()
+    public function testMergedLanguageMapUsesCorrectMaxKeyLength(): void
     {
         // Myanmar 4-char ligature "ောင်" (e180b1 e180ac e18084 e180ba) => "aung"
         // With language='my' this works.  With 'en' or '' the merged map still
@@ -669,7 +669,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      * Expected fix: when replace_extra_symbols=true, maxKeyLength must be at least 3
      * to accommodate the longest extra-symbol keys.
      */
-    public function testExtraSymbolsThreeCharKeysAreReplaced()
+    public function testExtraSymbolsThreeCharKeysAreReplaced(): void
     {
         // "°De" (U+00B0 + "De") is a 3-char key in the temperature extras map.
         static::assertSame(
@@ -761,7 +761,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
-    public function testToSlugifyWithCustomSeparator()
+    public function testToSlugifyWithCustomSeparator(): void
     {
         // Test with underscore separator
         static::assertSame('hello_world', ASCII::to_slugify('Hello World', '_'));
@@ -771,7 +771,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Camel_Case', ASCII::to_slugify('CamelCase', '_', 'en', [], false, false));
     }
 
-    public function testToSlugifyWithSpecialCharsInSeparator()
+    public function testToSlugifyWithSpecialCharsInSeparator(): void
     {
         // Test with separator that needs regex quoting (e.g. '.')
         static::assertSame('hello.world', ASCII::to_slugify('Hello World', '.'));
@@ -781,7 +781,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * The characters of a separator outside of ASCII are allowed, not each of their bytes.
      */
-    public function testToSlugifyWithCharactersOutsideOfAsciiInSeparator()
+    public function testToSlugifyWithCharactersOutsideOfAsciiInSeparator(): void
     {
         static::assertSame('foo·bar·n·baz', ASCII::to_slugify('foo bär ŉ baz', '·'));
         static::assertSame('foo–Bar–n–baz', ASCII::to_slugify('foo Bär – ŉ baz', '–', 'en', [], false, false));
@@ -793,7 +793,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * "$1" and "\1" in the separator are text.
      */
-    public function testSeparatorIsNoBackReference()
+    public function testSeparatorIsNoBackReference(): void
     {
         static::assertSame('foo$1bar', ASCII::to_slugify('foo bar', '$1'));
         static::assertSame('foo\\1bar', ASCII::to_slugify('foo bar', '\\1'));
@@ -804,7 +804,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * Numbers work as keys of $replacements.
      */
-    public function testToSlugifyWithNumbersAsReplacementKeys()
+    public function testToSlugifyWithNumbersAsReplacementKeys(): void
     {
         // PHP makes integers of the keys "1" and "2"
         static::assertSame('one-two', ASCII::to_slugify('1 2', '-', 'en', ['1' => 'one', '2' => 'two']));
@@ -815,7 +815,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * The same rules for the separator of slugs and filenames.
      */
-    public function testToFilenameWithCharacterOutsideOfAsciiAsFallback()
+    public function testToFilenameWithCharacterOutsideOfAsciiAsFallback(): void
     {
         static::assertSame('foo–br–baz–x.txt', ASCII::to_filename('foo bär – baz “x”.txt', false, '–'));
 
@@ -831,7 +831,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * Two dots are no character range in $fallback_char.
      */
-    public function testToFilenameWithTwoDotsInTheFallback()
+    public function testToFilenameWithTwoDotsInTheFallback(): void
     {
         $warnings = [];
         \set_error_handler(static function (int $type, string $message) use (&$warnings): bool {
@@ -861,7 +861,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      *
      * @dataProvider provideFallbacksWithMoreThanOneCharacter
      */
-    public function testToFilenameWithMoreThanOneCharacterAsFallback(string $str, string $fallback, string $expected)
+    public function testToFilenameWithMoreThanOneCharacterAsFallback(string $str, string $fallback, string $expected): void
     {
         static::assertSame($expected, ASCII::to_filename($str, false, $fallback));
         static::assertSame($expected, ASCII::to_filename($str, true, $fallback));
@@ -901,7 +901,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * The same for characters outside of ASCII.
      */
-    public function testToFilenameWithMoreThanOneCharacterOutsideOfAsciiAsFallback()
+    public function testToFilenameWithMoreThanOneCharacterOutsideOfAsciiAsFallback(): void
     {
         static::assertSame('foo – br–baz', ASCII::to_filename("– foo \u{2003} bär–baz –", false, ' – '));
         static::assertSame('caféé·bar', ASCII::to_filename("café bar\xC3", false, 'é·'));
@@ -911,7 +911,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * Long names take milliseconds: if the time grew faster than the length, this test would take minutes.
      */
-    public function testToFilenameWithLongNameAndMoreThanOneCharacterAsFallback()
+    public function testToFilenameWithLongNameAndMoreThanOneCharacterAsFallback(): void
     {
         foreach ([' ', '_', '%', '%2', '%20', '_ '] as $part) {
             $long = \str_repeat($part, \intdiv(200000, \strlen($part)));
@@ -925,7 +925,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('a', ASCII::to_filename('a' . \str_repeat('%', 200000), false, '%20'));
     }
 
-    public function testToSlugifyEnglishDefaultDoesNotStartTransliteratingDroppedUnicode()
+    public function testToSlugifyEnglishDefaultDoesNotStartTransliteratingDroppedUnicode(): void
     {
         // Regression guard: a pure-ASCII fast path in to_slugify() must not
         // change the behavior for English inputs that still contain Unicode.
@@ -934,7 +934,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('iaxzozc-ezssa-ups', ASCII::to_slugify("İäxzözC é🚀Жßà-ü£\n"));
     }
 
-    public function testToSlugifyShortcutBranchesStayCorrectAcrossRepeatedCalls()
+    public function testToSlugifyShortcutBranchesStayCorrectAcrossRepeatedCalls(): void
     {
         $cases = [
             'pure printable ASCII English shortcut' => [
@@ -962,7 +962,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testToSlugifyWithTheDefaultSeparatorAsWithOtherSeparators()
+    public function testToSlugifyWithTheDefaultSeparatorAsWithOtherSeparators(): void
     {
         // "-" takes a shorter path: the same output as another separator (in input without it)
         $inputs = [
@@ -983,14 +983,14 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('a-b', ASCII::to_slugify("\t-a_ _b- "));
     }
 
-    public function testToSlugifyReplacesAtSignsWithSeparator()
+    public function testToSlugifyReplacesAtSignsWithSeparator(): void
     {
         static::assertSame('foo-bar', ASCII::to_slugify('foo@bar'));
         static::assertSame('foo_bar', ASCII::to_slugify('foo@bar', '_'));
         static::assertSame('zhong-wen', ASCII::to_slugify('中文', '-', 'en', [], false, true, true));
     }
 
-    public function testToAsciiWithExtraSymbols()
+    public function testToAsciiWithExtraSymbols(): void
     {
         // This uses the new to_ascii_replace logic
         $str = 'test © test';
@@ -999,34 +999,34 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('test  (c)  test', ASCII::to_ascii($str, 'en', false, true));
     }
 
-    public function testToAsciiWithExtraSymbolsAndCleanup()
+    public function testToAsciiWithExtraSymbolsAndCleanup(): void
     {
         $str = 'test © test';
         // Cleanup (remove_unsupported_chars=true) doesn't collapse spaces.
         static::assertSame('test  (c)  test', ASCII::to_ascii($str, 'en', true, true));
     }
 
-    public function testToAsciiWithExtraSymbolsAndSingleCharsOnly()
+    public function testToAsciiWithExtraSymbolsAndSingleCharsOnly(): void
     {
         $str = 'test © test';
         static::assertSame('test  (c)  test', ASCII::to_ascii($str, 'en', false, true, false, true));
     }
 
-    public function testToSlugifyWithExtraSymbols()
+    public function testToSlugifyWithExtraSymbols(): void
     {
         $str = 'test © test';
         // to_slugify collapses multiple separators/spaces.
         static::assertSame('test-c-test', ASCII::to_slugify($str, '-', 'en', [], true));
     }
 
-    public function testToTransliterateWithStrict()
+    public function testToTransliterateWithStrict(): void
     {
         // If intl is available, it should use it.
         $str = 'déjà vu';
         static::assertSame('deja vu', ASCII::to_transliterate($str, '?', true));
     }
 
-    public function testToTransliterateWithUnknownNull()
+    public function testToTransliterateWithUnknownNull(): void
     {
         // When unknown is null, it should keep the original character if it can't transliterate.
         // But for many emojis, it DOES have a transliteration (to empty string or space sometimes).
@@ -1040,7 +1040,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('', ASCII::to_transliterate("\xC0\xAF", null, false));
     }
 
-    public function testCleanWithRemoveInvalidUtf8False()
+    public function testCleanWithRemoveInvalidUtf8False(): void
     {
         $invalidUtf8 = "a\xC0\xAFb";
         // Default is true, so it's removed
@@ -1049,19 +1049,19 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame($invalidUtf8, ASCII::clean($invalidUtf8, true, false, true, true, false));
     }
 
-    public function testCleanRemovesInvisibleCharsByDefault()
+    public function testCleanRemovesInvisibleCharsByDefault(): void
     {
         static::assertSame('hello', ASCII::clean("\x01hello"));
         static::assertSame('hello', ASCII::clean("hell\x00o", true, false, true));
         static::assertSame("\x01hello", ASCII::clean("\x01hello", true, false, true, false));
     }
 
-    public function testToAsciiRemapStillWorks()
+    public function testToAsciiRemapStillWorks(): void
     {
         static::assertSame(['testi' . \chr(128) . 'g', 'testing'], ASCII::to_ascii_remap('testiñg', 'testing'));
     }
 
-    public function testToAsciiWithMalformedUtf8()
+    public function testToAsciiWithMalformedUtf8(): void
     {
         // Test how to_ascii handles malformed UTF-8 with its new fast paths
         $invalidUtf8 = "a\xC0\xAFb";
@@ -1070,7 +1070,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('ab', ASCII::to_ascii($invalidUtf8));
     }
 
-    public function testToAsciiReplaceMarksInvalidUtf8InShortPath()
+    public function testToAsciiReplaceMarksInvalidUtf8InShortPath(): void
     {
         $isValidUtf8 = null;
         $input = \str_repeat('a', 62) . "\xC0\xAF";
@@ -1079,7 +1079,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertFalse($isValidUtf8);
     }
 
-    public function testToAsciiExactly64ByteBoundaryStaysCorrect()
+    public function testToAsciiExactly64ByteBoundaryStaysCorrect(): void
     {
         $input64 = \str_repeat('a', 62) . 'ñ';
         $input65 = \str_repeat('a', 63) . 'ñ';
@@ -1088,13 +1088,13 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame(\str_repeat('a', 63) . 'n', ASCII::to_ascii($input65, 'en', true), '65-byte path');
     }
 
-    public function testToTransliterateWithEmptyUnknown()
+    public function testToTransliterateWithEmptyUnknown(): void
     {
         $str = '😀';
         static::assertSame('', ASCII::to_transliterate($str, '', false));
     }
 
-    public function testToTransliteratePrefixesUnknownWarmMapCacheKeys()
+    public function testToTransliteratePrefixesUnknownWarmMapCacheKeys(): void
     {
         $collisionTestKey = "\x00null";
 
@@ -1118,7 +1118,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertArrayNotHasKey("\x01" . $collisionTestKey, $warmMaps);
     }
 
-    public function testToAsciiWithUnsupportedChars()
+    public function testToAsciiWithUnsupportedChars(): void
     {
         // Emoji is not in the 'en' replacement map.
         $str = 'hello 😀';
@@ -1134,7 +1134,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('hello ', ASCII::to_ascii($str, 'en', true, false, true));
     }
 
-    public function testToAsciiWithLongStringAndFilteredMap()
+    public function testToAsciiWithLongStringAndFilteredMap(): void
     {
         // A long string to exercise the MAP_BY_FIRST_BYTE optimization
         $str = \str_repeat('abc ', 100) . '©' . \str_repeat(' def', 100);
@@ -1142,7 +1142,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertStringContainsString('(c)', $result);
     }
 
-    public function testToAsciiPrivateShortHelperAsciiOnlyInputAndQueueEviction()
+    public function testToAsciiPrivateShortHelperAsciiOnlyInputAndQueueEviction(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $replace = $rc->getMethod('to_ascii_replace');
@@ -1197,7 +1197,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame($lastShortCacheKey, \array_keys($shortCache)[255]);
     }
 
-    public function testAsciiLanguageReplacementMapCacheIsHitOnRepeatedLookup()
+    public function testAsciiLanguageReplacementMapCacheIsHitOnRepeatedLookup(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiLanguageReplacementMap');
@@ -1210,7 +1210,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertArrayHasKey('ü', $second);
     }
 
-    public function testGetLanguageNormalizesVariantsAcrossRepeatedLookups()
+    public function testGetLanguageNormalizesVariantsAcrossRepeatedLookups(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('get_language');
@@ -1251,7 +1251,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * A name with a region has the map of the language, if the region has none of its own (voku/portable-ascii#222).
      */
-    public function testLanguageWithARegionUsesTheMapOfTheLanguage()
+    public function testLanguageWithARegionUsesTheMapOfTheLanguage(): void
     {
         $cases = [
             ['uk', 'Київ щастя', 'Kyiv shchastia', ['uk_UA', 'uk-UA', 'UK_ua', 'uk_UA.UTF-8', 'uk_Cyrl_UA']],
@@ -1301,7 +1301,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * With a region that has no map of its own, characters without a mapping are transliterated, not removed.
      */
-    public function testLanguageWithARegionKeepsOtherScripts()
+    public function testLanguageWithARegionKeepsOtherScripts(): void
     {
         $cases = [
             ['en_US', '北京', 'Bei Jing ', 'bei-jing'],
@@ -1337,7 +1337,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame($long . 'TH', ASCII::to_ascii($long . 'Þ', 'en_US'));
     }
 
-    public function testGetLanguageEmptyInputDoesNotPopulateCache()
+    public function testGetLanguageEmptyInputDoesNotPopulateCache(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('get_language');
@@ -1352,7 +1352,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertArrayNotHasKey('', $after);
     }
 
-    public function testAsciiAllReplacementMapCacheSeparatesExtraAndSingleCharacterFlags()
+    public function testAsciiAllReplacementMapCacheSeparatesExtraAndSingleCharacterFlags(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiAllReplacementMap');
@@ -1378,7 +1378,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertGreaterThan(\count($singleCharBaseMap), \count($baseMap));
     }
 
-    public function testAsciiAllReplacementMapCacheRemainsSeparatedAcrossWarmLookups()
+    public function testAsciiAllReplacementMapCacheRemainsSeparatedAcrossWarmLookups(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiAllReplacementMap');
@@ -1408,7 +1408,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame(' Euro ', $cache['1-1']['€']);
     }
 
-    public function testAsciiLanguageReplacementMapCacheSeparatesLanguageAndExtraFlags()
+    public function testAsciiLanguageReplacementMapCacheSeparatesLanguageAndExtraFlags(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiLanguageReplacementMap');
@@ -1432,7 +1432,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertArrayNotHasKey('∞', $germanSingleCharBase);
     }
 
-    public function testAsciiLanguageReplacementMapCacheHandlesNumericLanguageSuffixes()
+    public function testAsciiLanguageReplacementMapCacheHandlesNumericLanguageSuffixes(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiLanguageReplacementMap');
@@ -1463,7 +1463,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame(' beskonecnost\' ', $cache['ru__passport_2013-1-0']['∞']);
     }
 
-    public function testToAsciiReplaceCacheSeparatesNumericLanguageSuffixesAndFlags()
+    public function testToAsciiReplaceCacheSeparatesNumericLanguageSuffixesAndFlags(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('to_ascii_replace');
@@ -1493,7 +1493,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Shh beskonecnost\' ', $gostExtra);
     }
 
-    public function testFilterAsciiReplacementMapKeepsOnlySingleUtf8CodePoints()
+    public function testFilterAsciiReplacementMapKeepsOnlySingleUtf8CodePoints(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('filterAsciiReplacementMap');
@@ -1513,7 +1513,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         ], $filtered);
     }
 
-    public function testFilterAsciiReplacementMapKeepsDotAllNewlineKeys()
+    public function testFilterAsciiReplacementMapKeepsDotAllNewlineKeys(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('filterAsciiReplacementMap');
@@ -1532,7 +1532,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         ], $filtered);
     }
 
-    public function testPrepareAsciiAndExtrasMapsInitializesBaseAndExtraMaps()
+    public function testPrepareAsciiAndExtrasMapsInitializesBaseAndExtraMaps(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('prepareAsciiAndExtrasMaps');
@@ -1574,7 +1574,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testCharsArrayWithExtraSymbolsIncludesBaseAndExtraMappings()
+    public function testCharsArrayWithExtraSymbolsIncludesBaseAndExtraMappings(): void
     {
         $dutch = ASCII::charsArrayWithOneLanguage('nl', true, false);
 
@@ -1582,7 +1582,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         static::assertSame(' oneindig ', $dutch['∞']);
     }
 
-    public function testCharsArrayInitializesBaseMapsWhenEmpty()
+    public function testCharsArrayInitializesBaseMapsWhenEmpty(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $mapsProperty = $rc->getProperty('ASCII_MAPS');
@@ -1602,7 +1602,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testCharsArrayWithExtraSymbolsInitializesMergedMapsWhenEmpty()
+    public function testCharsArrayWithExtraSymbolsInitializesMergedMapsWhenEmpty(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $mapsProperty = $rc->getProperty('ASCII_MAPS');
@@ -1636,7 +1636,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testToAsciiWithLanguageSpecificExtraSymbols()
+    public function testToAsciiWithLanguageSpecificExtraSymbols(): void
     {
         // '∞' in Dutch (nl) is ' oneindig '
         // '∞' in Italian (it) is ' infinito '
@@ -1654,7 +1654,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      * @return void
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('latinLettersOfLivingAlphabetsProvider')]
-    public function testLatinLettersOfLivingAlphabetsAreNotDropped(string $str, string $expected)
+    public function testLatinLettersOfLivingAlphabetsAreNotDropped(string $str, string $expected): void
     {
         foreach (['en', 'de', 'fr'] as $language) {
             static::assertSame($expected, ASCII::to_ascii($str, $language), $language);
@@ -1691,7 +1691,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * voku/portable-ascii#214
      */
-    public function testCyrillicLettersOfOtherAlphabetsAreNotDropped()
+    public function testCyrillicLettersOfOtherAlphabetsAreNotDropped(): void
     {
         $cases = [
             'Tajik'    => ['Тоҷикистон Ҳисор', 'Tocikiston Hisor', 'tocikiston-hisor'],
@@ -1725,7 +1725,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * @return void
      */
-    public function testAccentedLatinLettersMatchTheirDecomposedForm()
+    public function testAccentedLatinLettersMatchTheirDecomposedForm(): void
     {
         if (!\class_exists(\Normalizer::class)) {
             static::markTestSkipped('intl is not loaded');
@@ -1752,7 +1752,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      *
      * @return void
      */
-    public function testAccentedLettersAreNotDroppedInAnyLanguage()
+    public function testAccentedLettersAreNotDroppedInAnyLanguage(): void
     {
         if (!\class_exists(\Normalizer::class)) {
             static::markTestSkipped('intl is not loaded');
@@ -1800,7 +1800,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      * @return void
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('lettersAndNumbersInOtherFormsProvider')]
-    public function testLettersAndNumbersInOtherFormsAreNotDropped(string $str, string $expected, string $slug, string $language = 'en')
+    public function testLettersAndNumbersInOtherFormsAreNotDropped(string $str, string $expected, string $slug, string $language = 'en'): void
     {
         static::assertSame($expected, ASCII::to_ascii($str, $language));
         // the path of long strings
@@ -1839,7 +1839,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * @return void
      */
-    public function testExtraSymbolsOfAzerbaijaniAndKazakhAreWordsOfTheLanguage()
+    public function testExtraSymbolsOfAzerbaijaniAndKazakhAreWordsOfTheLanguage(): void
     {
         $tests = [
             ['az', '&', 'və', 've'],
@@ -1876,7 +1876,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     /**
      * @return void
      */
-    public function testExtraSymbolsKeepTheirValues()
+    public function testExtraSymbolsKeepTheirValues(): void
     {
         static::assertSame(' No. 5', ASCII::to_ascii('№5', 'en', true, true));
         static::assertSame('≠', ASCII::to_ascii('≠', 'en', false));
@@ -1888,7 +1888,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      *
      * @return void
      */
-    public function testShortAndLongStringsWithCombiningMarksAreTheSame()
+    public function testShortAndLongStringsWithCombiningMarksAreTheSame(): void
     {
         $strings = [
             "Vie\u{0323}\u{0302}t Nam đa\u{0302}\u{0301}t nu\u{031B}o\u{031B}\u{0301}c",

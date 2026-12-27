@@ -47,7 +47,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
-    public function testCharsArrayWithMultiLanguageValues()
+    public function testCharsArrayWithMultiLanguageValues(): void
     {
         $array = ASCII::charsArrayWithMultiLanguageValues();
 
@@ -169,7 +169,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame(['€'], $array[' Euro ']);
     }
 
-    public function testCharsArrayWithOneLanguage()
+    public function testCharsArrayWithOneLanguage(): void
     {
         $array = ASCII::charsArrayWithOneLanguage('abcde');
 
@@ -258,7 +258,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame('&', $array['orig'][$tmpKey]);
     }
 
-    public function testCharsArrayWithOneLanguageWithUnknownLanguageAndExtras()
+    public function testCharsArrayWithOneLanguageWithUnknownLanguageAndExtras(): void
     {
         $array = ASCII::charsArrayWithOneLanguage('####', true);
 
@@ -266,7 +266,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame([], $array['orig']);
     }
 
-    public function testCharsArrayWithSingleLanguageValues()
+    public function testCharsArrayWithSingleLanguageValues(): void
     {
         $array = ASCII::charsArrayWithSingleLanguageValues();
 
@@ -289,7 +289,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame('£', $array['orig'][$tmpKey]);
     }
 
-    public function testCharsArray()
+    public function testCharsArray(): void
     {
         $array = ASCII::charsArray();
 
@@ -308,7 +308,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertGreaterThan(\count($array), \count($arrayMore));
     }
 
-    public function testFilterFile()
+    public function testFilterFile(): void
     {
         $testArray = [
             "test-\xe9\x00\x0é大般若經.txt"      => 'test-.txt',
@@ -380,7 +380,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         $use_str_to_lower = true,
         $replace_extra_symbols = true,
         $use_transliterate = false
-    ) {
+    ): void {
         $result = ASCII::to_slugify(
             $str,
             $replacement,
@@ -411,7 +411,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         $remove_unsupported_chars = true,
         $replace_extra_symbols = false,
         $use_transliterate = false
-    ) {
+    ): void {
         for ($i = 0; $i <= 2; ++$i) { // keep this loop for simple performance tests
             $result = ASCII::to_ascii(
                 $str,
@@ -425,7 +425,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, $result, 'tested: ' . $str);
     }
 
-    public function testIsAsciiTest()
+    public function testIsAsciiTest(): void
     {
         $a = ASCII::charsArrayWithMultiLanguageValues(false);
 
@@ -678,7 +678,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      *
      * @return void
      */
-    public function testCleanRemovesInvalidUtf8()
+    public function testCleanRemovesInvalidUtf8(): void
     {
         foreach (self::invalidUtf8Cases() as $input => $expected) {
             static::assertSame($expected, ASCII::clean((string) $input, false, false, false, false), \bin2hex((string) $input));
@@ -712,7 +712,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      *
      * @return void
      */
-    public function testCleanRemovesInvalidUtf8FromLongInput()
+    public function testCleanRemovesInvalidUtf8FromLongInput(): void
     {
         $valid = \str_repeat('日本語 Ελληνικά 𝄞 abc ', 20000); // about 600 KB
 
@@ -736,7 +736,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      * @return void
      */
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
-    public function testCleanRemovesInvalidUtf8IfPcreFails()
+    public function testCleanRemovesInvalidUtf8IfPcreFails(): void
     {
         $prefix = \str_repeat('日本語', 2000);
         $results = [];
@@ -774,7 +774,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      * @return void
      */
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
-    public function testCleanReturnsEmptyStringIfPcreFailsTwice()
+    public function testCleanReturnsEmptyStringIfPcreFailsTwice(): void
     {
         $valid = \str_repeat('ä', 3000);
 
@@ -802,7 +802,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      *
      * @return void
      */
-    public function testControlCharactersDleAndDc3()
+    public function testControlCharactersDleAndDc3(): void
     {
         foreach (["\x01", "\x10", "\x13", "\x1B", "\x7F"] as $char) {
             static::assertFalse(ASCII::is_ascii('a' . $char . 'b'), \bin2hex($char));
@@ -817,7 +817,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
     /**
      * @noinspection DuplicatedCode
      */
-    public function testCleanParameter()
+    public function testCleanParameter(): void
     {
         $dirtyTestString = "\xEF\xBB\xBF„Abcdef\xc2\xa0\x20…” — 😃";
 
@@ -840,7 +840,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame('﻿„Abcdef  …” — 😃', ASCII::clean($dirtyTestString, false, true, false, false, false));
     }
 
-    public function testLanguageFiles()
+    public function testLanguageFiles(): void
     {
         $ascii_by_languages = include __DIR__ . '/../src/voku/helper/data/ascii_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
         $ascii_extras_by_languages = include __DIR__ . '/../src/voku/helper/data/ascii_extras_by_languages.php'; // NOSONAR: include returns the data array; include_once would return true on a second load
@@ -867,7 +867,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      * An upper-case char must not return a lower-case replacement while its
      * lower-case counterpart exists in the same language.
      */
-    public function testLanguageFilesUpperCaseReplacements()
+    public function testLanguageFilesUpperCaseReplacements(): void
     {
         if (\extension_loaded('mbstring') === false) {
             static::markTestSkipped('"mbstring" is not available');
@@ -903,7 +903,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      * The two Russian standards transliterate "й" differently:
      * GOST 7.79-2000 system B uses "j", ICAO Doc 9303 (passport 2013) uses "i".
      */
-    public function testRussianShortIReplacements()
+    public function testRussianShortIReplacements(): void
     {
         $charsArray = ASCII::charsArray();
 
@@ -913,7 +913,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         static::assertSame('i', $charsArray['ru__passport_2013']['й']);
     }
 
-    public function testNormalizeMsword()
+    public function testNormalizeMsword(): void
     {
         $tests = [
             ''                                                                         => '',
@@ -930,7 +930,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testNormalizeWhitespace()
+    public function testNormalizeWhitespace(): void
     {
         $tests = [
             ''                                                                                    => '',

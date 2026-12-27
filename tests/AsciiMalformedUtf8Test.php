@@ -36,7 +36,7 @@ final class AsciiMalformedUtf8Test extends \PHPUnit\Framework\TestCase
         '6-byte sequence (not Unicode)'          => "\xFC\xA1\xA1\xA1\xA1\xA1",
     ];
 
-    public function testValidCharactersNextToMalformedBytesAreKept()
+    public function testValidCharactersNextToMalformedBytesAreKept(): void
     {
         // [input, language, expected]
         $cases = [
@@ -69,7 +69,7 @@ final class AsciiMalformedUtf8Test extends \PHPUnit\Framework\TestCase
      * A malformed byte sequence changes nothing but its own removal: in every language, with every option, for short
      * and long (> 64 bytes) input.
      */
-    public function testMalformedSequencesAreRemovedAndNothingElseChanges()
+    public function testMalformedSequencesAreRemovedAndNothingElseChanges(): void
     {
         $texts = [
             ASCII::GERMAN_LANGUAGE_CODE            => ['Düs', 'seldorf £'],
@@ -108,7 +108,7 @@ final class AsciiMalformedUtf8Test extends \PHPUnit\Framework\TestCase
      * No malformed byte reaches the output, also with $remove_unsupported_chars = false (before, that returned the
      * input unchanged); an overlong encoding never turns into the ASCII character that it encodes.
      */
-    public function testNoMalformedBytesAreReturned()
+    public function testNoMalformedBytesAreReturned(): void
     {
         foreach (self::MALFORMED as $name => $malformed) {
             foreach ([ASCII::ENGLISH_LANGUAGE_CODE, ASCII::GERMAN_LANGUAGE_CODE, ASCII::CENTRAL_KURDISH_LANGUAGE_CODE, 'xx'] as $language) {
@@ -137,7 +137,7 @@ final class AsciiMalformedUtf8Test extends \PHPUnit\Framework\TestCase
      * @return void
      */
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
-    public function testNoMalformedBytesAreReturnedIfPcreFails()
+    public function testNoMalformedBytesAreReturnedIfPcreFails(): void
     {
         $inputs = ["ab\xFF", 'Düsseldorf' . "\xE2\x82", \str_repeat('a', 100) . "\xC0\xBC"];
         $results = [];
