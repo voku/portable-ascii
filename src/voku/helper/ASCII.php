@@ -828,8 +828,6 @@ final class ASCII
      *                                              (category "C").</p>
      *
      * @psalm-pure
-     *
-     * @return string
      */
     public static function remove_invisible_characters(
         string $str,
@@ -1175,7 +1173,7 @@ final class ASCII
                     &&
                     \preg_match('/' . self::REGEX_PRINTABLE_ASCII . '/', $str) !== 0
                 ) {
-                    $str = (string) \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
+                    $str = \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
                     $str = (string) \preg_replace('/' . self::$REGEX_ASCII . '/', '', $str);
                 }
 
@@ -1193,7 +1191,7 @@ final class ASCII
             \preg_match('/[\x80-\xFF]/', $str) === 0
         ) {
             if ($remove_unsupported_chars) {
-                $str = (string) \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
+                $str = \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
                 $str = (string) \preg_replace('/' . self::$REGEX_ASCII . '/', '', $str);
             }
 
@@ -1256,7 +1254,7 @@ final class ASCII
                 return $str;
             }
 
-            $str = (string) \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
+            $str = \str_replace(["\r\n", "\n", "\r", "\t"], ' ', $str);
             $str = (string) \preg_replace('/' . self::$REGEX_ASCII . '/', '', $str);
         }
 
@@ -1952,7 +1950,6 @@ final class ASCII
 
                     if ($filteredMap === null) {
                         $filteredMap = self::to_ascii_replace_map_of_chars(
-                            $str,
                             $chars,
                             $REPLACE_HELPER_CACHE[$cacheKey],
                             $replace_single_chars_only
@@ -2016,7 +2013,6 @@ final class ASCII
      * @return array<string, string>
      */
     private static function to_ascii_replace_map_of_chars(
-        string $str,
         array $chars,
         array $map,
         bool $replace_single_chars_only
