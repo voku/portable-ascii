@@ -373,8 +373,8 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      * @param bool   $use_transliterate
      */
     public function testSlugify(
-        $expected,
-        $str,
+        string $expected,
+        string $str,
         $replacement = '-',
         $lang = 'en',
         $use_str_to_lower = true,
@@ -405,7 +405,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      * @param bool   $use_transliterate
      */
     public function testToAscii(
-        $expected,
+        string $expected,
         $str,
         $language = 'en',
         $remove_unsupported_chars = true,
