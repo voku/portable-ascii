@@ -507,8 +507,6 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
      *
      * @param string $str     <p>the string to transliterate</p>
      * @param string $earlier <p>the string of the earlier call</p>
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('callHistoryProvider')]
     public function testResultDoesNotDependOnEarlierCalls(string $str, string $earlier): void
@@ -546,9 +544,6 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
-    /**
-     * @return void
-     */
     public function testFallbackStaysTheSame(): void
     {
         // the first call must not make the next one convert the fallback itself
@@ -562,9 +557,6 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    /**
-     * @return void
-     */
     public function testStrictAfterSlugWithTransliterate(): void
     {
         $cold = ASCII::to_transliterate('東京', 'cold', true);

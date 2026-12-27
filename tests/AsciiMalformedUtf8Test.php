@@ -133,8 +133,6 @@ final class AsciiMalformedUtf8Test extends \PHPUnit\Framework\TestCase
      *       are checked after the limits are restored, because PHPUnit itself uses PCRE.
      *
      * @runInSeparateProcess
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
     public function testNoMalformedBytesAreReturnedIfPcreFails(): void

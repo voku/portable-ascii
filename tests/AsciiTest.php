@@ -1650,8 +1650,6 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      *
      * @param string $str      <p>the string to convert</p>
      * @param string $expected <p>the ASCII string</p>
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('latinLettersOfLivingAlphabetsProvider')]
     public function testLatinLettersOfLivingAlphabetsAreNotDropped(string $str, string $expected): void
@@ -1722,9 +1720,6 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    /**
-     * @return void
-     */
     public function testAccentedLatinLettersMatchTheirDecomposedForm(): void
     {
         if (!\class_exists(\Normalizer::class)) {
@@ -1749,8 +1744,6 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Unicode defines both forms as equivalent, so a letter must not get lost in only one of them.
-     *
-     * @return void
      */
     public function testAccentedLettersAreNotDroppedInAnyLanguage(): void
     {
@@ -1796,8 +1789,6 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
      * @param string $expected <p>the ASCII string</p>
      * @param string $slug     <p>the slug</p>
      * @param string $language <p>the language</p>
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('lettersAndNumbersInOtherFormsProvider')]
     public function testLettersAndNumbersInOtherFormsAreNotDropped(string $str, string $expected, string $slug, string $language = 'en'): void
@@ -1836,9 +1827,6 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
-    /**
-     * @return void
-     */
     public function testExtraSymbolsOfAzerbaijaniAndKazakhAreWordsOfTheLanguage(): void
     {
         $tests = [
@@ -1873,9 +1861,6 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    /**
-     * @return void
-     */
     public function testExtraSymbolsKeepTheirValues(): void
     {
         static::assertSame(' No. 5', ASCII::to_ascii('№5', 'en', true, true));
@@ -1885,8 +1870,6 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 
     /**
      * An ASCII letter with a combining mark is a key of the map, too, in short and in long strings.
-     *
-     * @return void
      */
     public function testShortAndLongStringsWithCombiningMarksAreTheSame(): void
     {

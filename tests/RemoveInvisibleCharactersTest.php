@@ -16,8 +16,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
 {
     /**
      * An escape that is only formed by removing an inner one is removed, too (like before).
-     *
-     * @return void
      */
     public function testNestedUrlEncodedControlCharactersAreRemoved(): void
     {
@@ -40,8 +38,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Deeply nested escapes need one pass, not one pass per level (before: about 11 ms for 1500 levels, quadratic).
-     *
-     * @return void
      */
     public function testNestedUrlEncodedControlCharactersNeedLinearTime(): void
     {
@@ -86,8 +82,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     /**
      * Removing an escape can join bytes to an invisible character, and removing that one can join a new escape:
      * every level is removed in one pass (no pass per level, which would need quadratic time).
-     *
-     * @return void
      */
     public function testEscapesAndInvisibleCharactersFormedByEachOtherNeedLinearTime(): void
     {
@@ -112,8 +106,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     /**
      * "%0C" (form feed) is whitespace in HTML: it becomes a space if all control characters are removed, like a raw
      * form feed stays whitespace there; with the basic control characters it is removed, like a raw form feed.
-     *
-     * @return void
      */
     public function testUrlEncodedFormFeedIsWhitespaceWithoutBasicControlCharacters(): void
     {
@@ -131,8 +123,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     /**
      * Removing an escape can form a new character from the bytes around it; it is handled like the same character
      * without the escape in between.
-     *
-     * @return void
      */
     public function testCharactersFormedByRemovingAnEscapeAreHandledLikeWithoutTheEscape(): void
     {
@@ -148,8 +138,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     /**
      * Invalid UTF-8 is no reason to erase the string (before: "" without the basic control characters): its valid
      * parts are cleaned, and the invalid bytes stay.
-     *
-     * @return void
      */
     public function testInvalidUtf8IsNotErased(): void
     {
@@ -172,8 +160,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     /**
      * In invalid UTF-8, removing something between bytes can join them to a character, which is checked, too
      * (e.g. U+0080, a C1 control character, or U+00A0, a no-break space).
-     *
-     * @return void
      */
     public function testCharactersJoinedInInvalidUtf8AreChecked(): void
     {
@@ -192,8 +178,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     /**
      * If cleaning the valid parts of invalid UTF-8 twice still joins something new, every character is checked on its
      * own (in linear time), with the same result.
-     *
-     * @return void
      */
     public function testEveryCharacterIsCheckedIfInvalidUtf8KeepsJoiningCharacters(): void
     {
@@ -215,8 +199,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Bidi controls are removed, not replaced (like before); the line and paragraph separators become a newline.
-     *
-     * @return void
      */
     public function testBidiControlsAreRemovedAndNotReplaced(): void
     {
@@ -228,8 +210,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
     /**
      * Without a non-ASCII byte before an escape, removing it cannot join a character (fast path); with one, the
      * joined character is checked.
-     *
-     * @return void
      */
     public function testValidUtf8NextToEscapes(): void
     {
@@ -251,8 +231,6 @@ final class RemoveInvisibleCharactersTest extends \PHPUnit\Framework\TestCase
      *       result must be the input or the cleaned string, never "" or a partly cleaned string.
      *
      * @runInSeparateProcess
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
     public function testPcreFailureReturnsTheInputUnchanged(): void

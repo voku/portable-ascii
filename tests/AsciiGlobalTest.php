@@ -675,8 +675,6 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
 
     /**
      * clean() removes every invalid UTF-8 sequence and keeps the valid characters around it.
-     *
-     * @return void
      */
     public function testCleanRemovesInvalidUtf8(): void
     {
@@ -709,8 +707,6 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Long input: whole valid runs are skipped, the invalid bytes at the start, in the middle and at the end go.
-     *
-     * @return void
      */
     public function testCleanRemovesInvalidUtf8FromLongInput(): void
     {
@@ -732,8 +728,6 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      *       same either way.
      *
      * @runInSeparateProcess
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
     public function testCleanRemovesInvalidUtf8IfPcreFails(): void
@@ -770,8 +764,6 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
      *       must be "" or the cleaned string, never the invalid input.
      *
      * @runInSeparateProcess
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
     public function testCleanReturnsEmptyStringIfPcreFailsTwice(): void
@@ -799,8 +791,6 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Only tab, LF and CR count as ASCII control characters; DLE (\x10) and DC3 (\x13) are removed like the others.
-     *
-     * @return void
      */
     public function testControlCharactersDleAndDc3(): void
     {

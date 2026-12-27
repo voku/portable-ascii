@@ -64,8 +64,6 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
      * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores the limit.
      *
      * @runInSeparateProcess
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
     public function testIntlRunsIfTheAsciiCheckFails(): void
@@ -89,9 +87,6 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame('zhong wen', $result);
     }
 
-    /**
-     * @return void
-     */
     public function testResultDoesNotDependOnEarlierCalls(): void
     {
         // the language maps know "L" + U+0302, but not U+0302 alone

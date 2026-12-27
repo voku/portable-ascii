@@ -23,8 +23,6 @@ final class ThirdPartyTransliterationTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Texts with a language: the language map, or for Burmese, the slug.
-     *
-     * @return void
      */
     public function testWithLanguage(): void
     {
@@ -44,8 +42,6 @@ final class ThirdPartyTransliterationTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Texts without a language.
-     *
-     * @return void
      */
     public function testWithoutLanguage(): void
     {
