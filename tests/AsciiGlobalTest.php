@@ -51,7 +51,7 @@ final class AsciiGlobalTest extends \PHPUnit\Framework\TestCase
     {
         $array = ASCII::charsArrayWithMultiLanguageValues();
 
-        static::assertFalse(isset($array[' Euro ']), 'default should not include extra symbols');
+        static::assertArrayNotHasKey(' Euro ', $array, 'default should not include extra symbols');
 
         static::assertSame(
             [
