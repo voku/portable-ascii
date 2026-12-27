@@ -19,4 +19,7 @@ parameters:
         - identifier: impure.static
         - identifier: impure.propertyAssign
         - identifier: possiblyImpure.methodCall
+        # Newer PHPStan 2.x releases no longer report this identifier here;
+        # keep it for older releases without failing on newer ones.
         - identifier: possiblyImpure.functionCall
+          reportUnmatched: false
