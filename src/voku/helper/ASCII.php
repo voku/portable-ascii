@@ -828,8 +828,6 @@ final class ASCII
      *                                              (category "C").</p>
      *
      * @psalm-pure
-     *
-     * @return string
      */
     public static function remove_invisible_characters(
         string $str,
