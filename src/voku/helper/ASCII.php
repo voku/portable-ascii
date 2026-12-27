@@ -1952,7 +1952,6 @@ final class ASCII
 
                     if ($filteredMap === null) {
                         $filteredMap = self::to_ascii_replace_map_of_chars(
-                            $str,
                             $chars,
                             $REPLACE_HELPER_CACHE[$cacheKey],
                             $replace_single_chars_only
@@ -2016,7 +2015,6 @@ final class ASCII
      * @return array<string, string>
      */
     private static function to_ascii_replace_map_of_chars(
-        string $str,
         array $chars,
         array $map,
         bool $replace_single_chars_only
