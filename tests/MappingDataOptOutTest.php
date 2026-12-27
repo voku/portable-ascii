@@ -25,7 +25,7 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testLanguageMapsAreUsedWithoutTheBanks()
+    public function testLanguageMapsAreUsedWithoutTheBanks(): void
     {
         static::assertSame('Dusseldorf', ASCII::to_transliterate('Düsseldorf'));
         static::assertSame('Ellinika', ASCII::to_transliterate('Ελληνικά'));
@@ -36,14 +36,14 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
     /**
      * Without the banks, the language maps have the decomposed letters, and intl composes the others.
      */
-    public function testDecomposedLettersHaveTheSameResult()
+    public function testDecomposedLettersHaveTheSameResult(): void
     {
         static::assertSame('baRi', ASCII::to_transliterate("ব\u{09BE}\u{09A1}\u{09BC}\u{09BF}"));
         static::assertSame(ASCII::to_transliterate('が'), ASCII::to_transliterate("\u{304B}\u{3099}"));
         static::assertSame(ASCII::to_ascii('が', 'ja'), ASCII::to_ascii("\u{304B}\u{3099}", 'ja'));
     }
 
-    public function testIntlOrUnknownForTheRest()
+    public function testIntlOrUnknownForTheRest(): void
     {
         if (\extension_loaded('intl')) {
             static::assertSame('zhong wen kong bai', ASCII::to_transliterate('中文空白'));
@@ -64,11 +64,9 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
      * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores the limit.
      *
      * @runInSeparateProcess
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
-    public function testIntlRunsIfTheAsciiCheckFails()
+    public function testIntlRunsIfTheAsciiCheckFails(): void
     {
         if (!\extension_loaded('intl')) {
             static::markTestSkipped('intl is not loaded');
@@ -89,10 +87,7 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame('zhong wen', $result);
     }
 
-    /**
-     * @return void
-     */
-    public function testResultDoesNotDependOnEarlierCalls()
+    public function testResultDoesNotDependOnEarlierCalls(): void
     {
         // the language maps know "L" + U+0302, but not U+0302 alone
         ASCII::to_transliterate("\u{302}", '!');
@@ -104,12 +99,12 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame('c', ASCII::to_transliterate("\u{A2}", '!', true));
     }
 
-    public function testWhitespaceNormalisationStillApplies()
+    public function testWhitespaceNormalisationStillApplies(): void
     {
         static::assertSame('a b c d', ASCII::to_transliterate("a\u{3000}b\u{1680}c\u{FFA0}d"));
     }
 
-    public function testOutputIsAsciiOnly()
+    public function testOutputIsAsciiOnly(): void
     {
         $str = 'Düsseldorf Ελληνικά русский 中文 नमस्ते 😀 ① ﬁ Ǆ ŉ ẞ ﬃ ﹏ ℃';
 
@@ -117,13 +112,13 @@ final class MappingDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame(1, \preg_match('/^[\x00-\x7F]*$/', ASCII::to_transliterate($str, '?', true)));
     }
 
-    public function testToAsciiDoesNotUseTheBanks()
+    public function testToAsciiDoesNotUseTheBanks(): void
     {
         static::assertSame('Duesseldorf', ASCII::to_ascii('Düsseldorf', 'de'));
         static::assertSame('namaste', ASCII::to_slugify('नमस्ते'));
     }
 
-    public function testToAsciiKeepsValidCharactersNextToMalformedBytes()
+    public function testToAsciiKeepsValidCharactersNextToMalformedBytes(): void
     {
         static::assertSame('Duesseldorf', ASCII::to_ascii("Düsseldorf\xE2\x82", 'de'));
         static::assertSame('hewler', ASCII::to_ascii("هەولێر\xFF", 'ckb'));

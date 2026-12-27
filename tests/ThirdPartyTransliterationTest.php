@@ -23,15 +23,13 @@ final class ThirdPartyTransliterationTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Texts with a language: the language map, or for Burmese, the slug.
-     *
-     * @return void
      */
-    public function testWithLanguage()
+    public function testWithLanguage(): void
     {
         foreach (self::cases() as $source => $languages) {
             unset($languages['']);
             foreach ($languages as $language => $cases) {
-                foreach ($cases as list($str, $expected)) {
+                foreach ($cases as [$str, $expected]) {
                     $actual = $source === 'pid/speakingurl (JavaScript)'
                         ? ASCII::to_slugify($str, '-', $language)
                         : ASCII::to_ascii($str, $language);
@@ -44,17 +42,15 @@ final class ThirdPartyTransliterationTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Texts without a language.
-     *
-     * @return void
      */
-    public function testWithoutLanguage()
+    public function testWithoutLanguage(): void
     {
         if (!\class_exists(\Voku\PortableAsciiMappingData\BankMap::class)) {
             static::markTestSkipped('"voku/portable-ascii-mapping-data" is not installed');
         }
 
         foreach (self::cases() as $source => $languages) {
-            foreach ($languages[''] ?? [] as list($str, $expected)) {
+            foreach ($languages[''] ?? [] as [$str, $expected]) {
                 static::assertSame($expected, ASCII::to_transliterate($str), $source . ': ' . $str);
             }
         }

@@ -11,25 +11,25 @@ use voku\helper\ASCII;
  */
 final class TransliterateTest extends \PHPUnit\Framework\TestCase
 {
-    public function testUtf8()
+    public function testUtf8(): void
     {
         $str = 'testiñg';
         static::assertSame('testing', ASCII::to_transliterate($str));
     }
 
-    public function testAscii()
+    public function testAscii(): void
     {
         $str = 'testing';
         static::assertSame('testing', ASCII::to_transliterate($str));
     }
 
-    public function testInvalidChar()
+    public function testInvalidChar(): void
     {
         $str = "tes\xE9ting";
         static::assertSame('testing', ASCII::to_transliterate($str));
     }
 
-    public function testMalformedUtf8SequencesAreDiscarded()
+    public function testMalformedUtf8SequencesAreDiscarded(): void
     {
         // Malformed UTF-8 is removed during cleaning, regardless of $unknown.
         $tests = [
@@ -47,7 +47,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testCleanRemovesOverlongTwoByteSequences()
+    public function testCleanRemovesOverlongTwoByteSequences(): void
     {
         // C0 and C1 are invalid UTF-8 starters (overlong encodings of ASCII chars).
         // clean() should strip them instead of treating them as valid 2-byte sequences.
@@ -57,7 +57,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame("a\xC2\xA3b", ASCII::clean("a\xC2\xA3b")); // £ sign
     }
 
-    public function testInvalidUtf8SequencesAreDiscardedRegardlessOfUnknown()
+    public function testInvalidUtf8SequencesAreDiscardedRegardlessOfUnknown(): void
     {
         static::assertSame('', ASCII::to_transliterate("\xED\xA0\x80", '?', false));
         static::assertSame('', ASCII::to_transliterate("\xED\xA0\x80", 'X', false));
@@ -75,7 +75,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame('ab', ASCII::to_transliterate("a\xC0\xAFb", 'X', false));
     }
 
-    public function testLeadingMalformedUtf8IsDroppedWhileTrailingAsciiIsPreserved()
+    public function testLeadingMalformedUtf8IsDroppedWhileTrailingAsciiIsPreserved(): void
     {
         static::assertSame('x', ASCII::to_transliterate("\xC0\xAFx", '?', false));
         static::assertSame('x', ASCII::to_transliterate("\xC0\xAFx", 'X', false));
@@ -85,7 +85,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame('x', ASCII::to_transliterate("\xC0\xAFx", '?', false));
     }
 
-    public function testBasicControlCharactersArePreservedDuringTransliteration()
+    public function testBasicControlCharactersArePreservedDuringTransliteration(): void
     {
         $input = "déjà\n\tvu\rStraße";
 
@@ -93,14 +93,14 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame("deja\n\tvu\rStrasse", ASCII::to_transliterate($input, '?', false));
     }
 
-    public function testNonBasicControlCharactersAreStillRemovedDuringTransliteration()
+    public function testNonBasicControlCharactersAreStillRemovedDuringTransliteration(): void
     {
         static::assertSame('dejavu', ASCII::to_transliterate("déjà\x01vu", '?', false));
         static::assertSame('dejavu', ASCII::to_transliterate("déjà\x0Bvu", '?', false));
         static::assertSame('dejavu', ASCII::to_transliterate("déjà\x7Fvu", '?', false));
     }
 
-    public function testWarmUnknownFallbackDoesNotSkipControlByteCleanup()
+    public function testWarmUnknownFallbackDoesNotSkipControlByteCleanup(): void
     {
         static::assertSame('X', ASCII::to_transliterate("😀\x01", 'X', false));
         static::assertSame('X', ASCII::to_transliterate("😀\x01", 'X', false));
@@ -112,7 +112,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     /**
      * Whitespace, typographic punctuation and control characters are cleaned up.
      */
-    public function testCleanupOfTransliterationInput()
+    public function testCleanupOfTransliterationInput(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('pre_clean_transliteration_input');
@@ -127,7 +127,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     /**
      * U+1680, U+3000 and U+FFA0 do not start with 0xC2 or 0xE2.
      */
-    public function testCleanupOfWhitespaceWithOtherLeadingBytes()
+    public function testCleanupOfWhitespaceWithOtherLeadingBytes(): void
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('pre_clean_transliteration_input');
@@ -145,7 +145,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testTransliterateShortcutBranchesStayCorrectAcrossRepeatedCalls()
+    public function testTransliterateShortcutBranchesStayCorrectAcrossRepeatedCalls(): void
     {
         $cases = [
             'long printable ASCII fast path' => [
@@ -173,27 +173,27 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testTransliteratePrintableAsciiBoundaryAndFourByteCodepoints()
+    public function testTransliteratePrintableAsciiBoundaryAndFourByteCodepoints(): void
     {
         static::assertSame(\str_repeat('A', 64), ASCII::to_transliterate(\str_repeat('A', 64), '?', false));
         static::assertSame('A', ASCII::to_transliterate("\xF0\x9D\x90\x80", '?', false));
         static::assertSame('nn', ASCII::to_transliterate('ññ', '?', false));
     }
 
-    public function testUnknownWithPregSpecialCharsIsLiteral()
+    public function testUnknownWithPregSpecialCharsIsLiteral(): void
     {
         static::assertSame('$0', ASCII::to_transliterate('😀', '$0', false));
         static::assertSame('\\1', ASCII::to_transliterate('😀', '\\1', false));
         static::assertSame('${1}', ASCII::to_transliterate('😀', '${1}', false));
     }
 
-    public function testInvalidUtf8SequencesAreDiscardedWhenUnknownNull()
+    public function testInvalidUtf8SequencesAreDiscardedWhenUnknownNull(): void
     {
         static::assertSame('', ASCII::to_transliterate("\xED\xA0\x80", null, false));
         static::assertSame('ab', ASCII::to_transliterate("a\xE0\x80\xAFb", null, false));
     }
 
-    public function testUnknownFallbackWarmCacheRespectsUnknown()
+    public function testUnknownFallbackWarmCacheRespectsUnknown(): void
     {
         static::assertSame('?', ASCII::to_transliterate('😀', '?', false));
         static::assertSame('X', ASCII::to_transliterate('😀', 'X', false));
@@ -201,7 +201,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame('?', ASCII::to_transliterate('😀', '?', false));
     }
 
-    public function testUnknownFallbackWarmCacheStoresUnmappedCharacters()
+    public function testUnknownFallbackWarmCacheStoresUnmappedCharacters(): void
     {
         $input = \str_repeat('😀🚀', 32);
 
@@ -210,7 +210,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame(\str_repeat('????', 32), ASCII::to_transliterate($input, '??', false));
     }
 
-    public function testRepeatedNonAsciiInputStaysCorrect()
+    public function testRepeatedNonAsciiInputStaysCorrect(): void
     {
         $input = \str_repeat('中文😀', 64);
         $withMalformedUtf8 = ASCII::to_transliterate(\str_repeat("中文\xED\xA0\x80", 64), '?', false);
@@ -220,35 +220,35 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertStringNotContainsString('?', $withMalformedUtf8);
     }
 
-    public function testNullUnknownAndNullByteUnknownUseDifferentWarmMaps()
+    public function testNullUnknownAndNullByteUnknownUseDifferentWarmMaps(): void
     {
         static::assertSame('😀', ASCII::to_transliterate('😀', null, false));
         static::assertSame("\x00", ASCII::to_transliterate('😀', "\x00", false));
         static::assertSame('😀', ASCII::to_transliterate('😀', null, false));
     }
 
-    public function testEmptyStr()
+    public function testEmptyStr(): void
     {
         $str = '';
         static::assertEmpty(ASCII::to_transliterate($str));
     }
 
-    public function testNulAndNon7Bit()
+    public function testNulAndNon7Bit(): void
     {
         $str = "a\x00ñ\x00c";
         static::assertSame('anc', ASCII::to_transliterate($str));
     }
 
-    public function testNul()
+    public function testNul(): void
     {
         $str = "a\x00b\x00c";
         static::assertSame('abc', ASCII::to_transliterate($str));
     }
 
-    public function testToTransliterate()
+    public function testToTransliterate(): void
     {
         $testsStrict = [];
-        if (\extension_loaded('intl') === true) {
+        if (\extension_loaded('intl')) {
             // ---
 
             $testString = \file_get_contents(__DIR__ . '/fixtures/sample-unicode-chart.txt');
@@ -432,7 +432,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testCurrency()
+    public function testCurrency(): void
     {
         $tests = [
             '€' => 'EUR',
@@ -482,7 +482,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testKeepInvalidCharsStrict()
+    public function testKeepInvalidCharsStrict(): void
     {
         if (\strtoupper(\substr(\PHP_OS, 0, 3)) === 'WIN') {
             static::markTestSkipped('TODO? -> not working on Windows???');
@@ -491,7 +491,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         static::assertSame('ahbk 😀 ♥ 𐎁 𠾴 ᎈ y', \strtolower(ASCII::to_transliterate('أحبك 😀 ♥ 𐎁 𠾴 ᎈ ý', null, true)));
     }
 
-    public function testKeepInvalidChars()
+    public function testKeepInvalidChars(): void
     {
         if (\strtoupper(\substr(\PHP_OS, 0, 3)) === 'WIN') {
             static::markTestSkipped('TODO? -> not working on Windows???');
@@ -507,11 +507,9 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
      *
      * @param string $str     <p>the string to transliterate</p>
      * @param string $earlier <p>the string of the earlier call</p>
-     *
-     * @return void
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('callHistoryProvider')]
-    public function testResultDoesNotDependOnEarlierCalls(string $str, string $earlier)
+    public function testResultDoesNotDependOnEarlierCalls(string $str, string $earlier): void
     {
         $cold = [];
         foreach ([true, false] as $strict) {
@@ -546,10 +544,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
-    /**
-     * @return void
-     */
-    public function testFallbackStaysTheSame()
+    public function testFallbackStaysTheSame(): void
     {
         // the first call must not make the next one convert the fallback itself
         foreach (['中', 'ä😀!', "\x00", "\x01", "\x7F", "\t", "\n", '?', '!'] as $unknown) {
@@ -562,10 +557,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    /**
-     * @return void
-     */
-    public function testStrictAfterSlugWithTransliterate()
+    public function testStrictAfterSlugWithTransliterate(): void
     {
         $cold = ASCII::to_transliterate('東京', 'cold', true);
 

@@ -11,14 +11,14 @@ use voku\helper\ASCII;
  */
 final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
 {
-    public function testGeneratedDataIsUpToDate()
+    public function testGeneratedDataIsUpToDate(): void
     {
         \exec(\escapeshellarg(\PHP_BINARY) . ' ' . \escapeshellarg(__DIR__ . '/../build/generate_data.php') . ' --check 2>&1', $output, $exitCode);
 
         static::assertSame(0, $exitCode, \implode("\n", $output));
     }
 
-    public function testCentralKurdishSequencesAreUpToDate()
+    public function testCentralKurdishSequencesAreUpToDate(): void
     {
         // skipcq: PHP-A1009 - fixed command: the PHP binary and a repository script, both escaped, no user input
         \exec(\escapeshellarg(\PHP_BINARY) . ' ' . \escapeshellarg(__DIR__ . '/../build/generate_ckb_sequences.php') . ' --check 2>&1', $output, $exitCode);
@@ -26,7 +26,7 @@ final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
         static::assertSame(0, $exitCode, \implode("\n", $output));
     }
 
-    public function testDevanagariMapIsUpToDate()
+    public function testDevanagariMapIsUpToDate(): void
     {
         // skipcq: PHP-A1009 - fixed command: the PHP binary and a repository script, both escaped, no user input
         \exec(\escapeshellarg(\PHP_BINARY) . ' ' . \escapeshellarg(__DIR__ . '/../build/generate_devanagari_map.php') . ' --check 2>&1', $output, $exitCode);
@@ -34,7 +34,7 @@ final class GeneratedDataTest extends \PHPUnit\Framework\TestCase
         static::assertSame(0, $exitCode, \implode("\n", $output));
     }
 
-    public function testAllLanguagesMapsMatchTheLanguageMaps()
+    public function testAllLanguagesMapsMatchTheLanguageMaps(): void
     {
         // letters with a combining mark, and all multi-letter keys of these languages, apply to their language only (see
         // build/generate_data.php)
