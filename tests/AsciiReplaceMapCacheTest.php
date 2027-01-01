@@ -24,7 +24,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
         ?bool $leaveOutAbsentKeys = null
     ): array {
         $method = new \ReflectionMethod(ASCII::class, 'to_ascii_replace_map');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $args = [$str, $cacheKey, $mapByFirstByte];
         if ($leaveOutAbsentKeys !== null) {
@@ -43,7 +43,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
     private static function staticVariables(string $method): array
     {
         $reflection = new \ReflectionMethod(ASCII::class, $method);
-        $reflection->setAccessible(true);
+        self::makeAccessible($reflection);
 
         return $reflection->getStaticVariables();
     }
@@ -259,7 +259,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
     public function testShortStringsWithManyCharactersUseTheMapOfLongStrings(): void
     {
         $replace = new \ReflectionMethod(ASCII::class, 'to_ascii_replace');
-        $replace->setAccessible(true);
+        self::makeAccessible($replace);
 
         // 8 non-ASCII characters: the map of their character sequences; 9: the map of long strings
         $eight = 'Пиво урал';
@@ -293,7 +293,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
     public function testShortStringsWithManyCharactersOfALargeLeadByteSkipTheMapOfLongStrings(): void
     {
         $replace = new \ReflectionMethod(ASCII::class, 'to_ascii_replace');
-        $replace->setAccessible(true);
+        self::makeAccessible($replace);
 
         // a combination that no other test uses: Devanagari with the Kazakh map
         $devanagari = 'नमस्ते नमस्ते';
@@ -317,7 +317,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
     public function testShortStringsWithACharacterWithoutKeyAreNotPrintableAscii(): void
     {
         $replace = new \ReflectionMethod(ASCII::class, 'to_ascii_replace');
-        $replace->setAccessible(true);
+        self::makeAccessible($replace);
 
         $isValidUtf8 = null;
         $isPrintableAscii = null;
@@ -334,7 +334,7 @@ final class AsciiReplaceMapCacheTest extends TestCase
     public function testShortStringsWithoutKeysInTheMapAreCachedToo(): void
     {
         $replace = new \ReflectionMethod(ASCII::class, 'to_ascii_replace');
-        $replace->setAccessible(true);
+        self::makeAccessible($replace);
 
         // characters of a private use area: no key of any map, so the map is empty (not built again the next time)
         $str = "a \u{E000}\u{E001} b";
@@ -412,6 +412,16 @@ final class AsciiReplaceMapCacheTest extends TestCase
             // the same output as in a long string
             static::assertSame(\rtrim(ASCII::to_ascii($str . \str_repeat(' ', 70), 'ru')), ASCII::to_ascii($str, 'ru'));
             static::assertLessThanOrEqual(256, \count(self::staticVariables('to_ascii_replace')['SHORT_SEEN_ONCE']));
+        }
+    }
+
+    /**
+     * @param \ReflectionMethod|\ReflectionProperty $reflection
+     */
+    private static function makeAccessible($reflection): void
+    {
+        if (\PHP_VERSION_ID < 80100) {
+            $reflection->setAccessible(true);
         }
     }
 }
