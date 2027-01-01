@@ -116,7 +116,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('pre_clean_transliteration_input');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         static::assertSame('déjà', $method->invoke(null, 'déjà'));
         static::assertSame('x y', $method->invoke(null, "x\xC2\xA0y"));
@@ -131,7 +131,7 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('pre_clean_transliteration_input');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $cases = [
             'ogham space mark' => "x\xE1\x9A\x80y",
@@ -339,7 +339,6 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
             // Valid defaults
             ''                      => '',
             ' '                     => ' ',
-            null                    => '',
             '1a'                    => '1a',
             '2a'                    => '2a',
             '+1'                    => '+1',
@@ -584,5 +583,15 @@ final class TransliterateTest extends \PHPUnit\Framework\TestCase
     public function it_can_replace_special_characters(string $value, string $expected)
     {
         static::assertSame($expected, ASCII::to_transliterate($value));
+    }
+
+    /**
+     * @param \ReflectionMethod|\ReflectionProperty $reflection
+     */
+    private static function makeAccessible($reflection): void
+    {
+        if (\PHP_VERSION_ID < 80100) {
+            $reflection->setAccessible(true);
+        }
     }
 }

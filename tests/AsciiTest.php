@@ -435,7 +435,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     ): string {
         $reflection = new \ReflectionClass(ASCII::class);
         $method = $reflection->getMethod('to_ascii_replace');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         return $method->invokeArgs(null, [$str, $language, $replaceExtraSymbols, $replaceSingleCharsOnly, &$isValidUtf8]);
     }
@@ -1108,7 +1108,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
 
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('to_transliterate');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $warmMaps = $method->getStaticVariables()['WARM_MAPS'];
         static::assertArrayHasKey("\x01[?]", $warmMaps);
@@ -1146,7 +1146,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $replace = $rc->getMethod('to_ascii_replace');
-        $replace->setAccessible(true);
+        self::makeAccessible($replace);
 
         $isValidUtf8 = null;
         static::assertSame(
@@ -1201,7 +1201,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiLanguageReplacementMap');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $first = $method->invoke(null, 'de', false, false);
         $second = $method->invoke(null, 'de', false, false);
@@ -1214,7 +1214,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('get_language');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         static::assertSame('de', $method->invoke(null, 'DE'));
         static::assertSame('de', $method->invoke(null, 'de-DE'));
@@ -1341,7 +1341,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('get_language');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $before = $method->getStaticVariables()['LANGUAGE_CACHE'] ?? [];
 
@@ -1356,7 +1356,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiAllReplacementMap');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $baseMap = $method->invoke(null, false, false);
         $singleCharBaseMap = $method->invoke(null, false, true);
@@ -1382,7 +1382,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiAllReplacementMap');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $method->invoke(null, true, true);
         $baseMap = $method->invoke(null, false, false);
@@ -1412,7 +1412,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiLanguageReplacementMap');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $germanBase = $method->invoke(null, 'de', false, false);
         $germanExtra = $method->invoke(null, 'de', true, false);
@@ -1436,7 +1436,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('getAsciiLanguageReplacementMap');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $method->invoke(null, 'ru__gost_2000_b', true, true);
         $gostBase = $method->invoke(null, 'ru__gost_2000_b', false, false);
@@ -1467,7 +1467,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('to_ascii_replace');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $valid = null;
         $method->invokeArgs(null, ['Щ∞', 'ru__gost_2000_b', true, true, &$valid]);
@@ -1497,7 +1497,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('filterAsciiReplacementMap');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $filtered = $method->invoke(null, [
             'ä' => 'ae',
@@ -1517,7 +1517,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('filterAsciiReplacementMap');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $filtered = $method->invoke(null, [
             "\n" => 'newline',
@@ -1536,14 +1536,14 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $method = $rc->getMethod('prepareAsciiAndExtrasMaps');
-        $method->setAccessible(true);
+        self::makeAccessible($method);
 
         $mapsProperty = $rc->getProperty('ASCII_MAPS');
         $mapsAndExtrasProperty = $rc->getProperty('ASCII_MAPS_AND_EXTRAS');
         $extrasProperty = $rc->getProperty('ASCII_EXTRAS');
-        $mapsProperty->setAccessible(true);
-        $mapsAndExtrasProperty->setAccessible(true);
-        $extrasProperty->setAccessible(true);
+        self::makeAccessible($mapsProperty);
+        self::makeAccessible($mapsAndExtrasProperty);
+        self::makeAccessible($extrasProperty);
 
         $originalMaps = $mapsProperty->getValue();
         $originalMapsAndExtras = $mapsAndExtrasProperty->getValue();
@@ -1586,7 +1586,7 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
     {
         $rc = new \ReflectionClass(ASCII::class);
         $mapsProperty = $rc->getProperty('ASCII_MAPS');
-        $mapsProperty->setAccessible(true);
+        self::makeAccessible($mapsProperty);
 
         $originalMaps = $mapsProperty->getValue();
         $mapsProperty->setValue(null, null);
@@ -1608,9 +1608,9 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
         $mapsProperty = $rc->getProperty('ASCII_MAPS');
         $mapsAndExtrasProperty = $rc->getProperty('ASCII_MAPS_AND_EXTRAS');
         $extrasProperty = $rc->getProperty('ASCII_EXTRAS');
-        $mapsProperty->setAccessible(true);
-        $mapsAndExtrasProperty->setAccessible(true);
-        $extrasProperty->setAccessible(true);
+        self::makeAccessible($mapsProperty);
+        self::makeAccessible($mapsAndExtrasProperty);
+        self::makeAccessible($extrasProperty);
 
         $originalMaps = $mapsProperty->getValue();
         $originalMapsAndExtras = $mapsAndExtrasProperty->getValue();
@@ -1890,6 +1890,16 @@ final class AsciiTest extends \PHPUnit\Framework\TestCase
                     );
                 }
             }
+        }
+    }
+
+    /**
+     * @param \ReflectionMethod|\ReflectionProperty $reflection
+     */
+    private static function makeAccessible($reflection): void
+    {
+        if (\PHP_VERSION_ID < 80100) {
+            $reflection->setAccessible(true);
         }
     }
 }
